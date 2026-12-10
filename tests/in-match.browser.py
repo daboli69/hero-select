@@ -111,10 +111,15 @@ def verify():
         page.route('**/overfast-api.tekrop.fr/**', lambda route: route.abort())
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
-        page.goto(ARGS.url, wait_until='domcontentloaded')
+        pending_snapshot = []
+        page.route('**/snapshot.json', lambda route: pending_snapshot.append(route))
+        with page.expect_request('**/snapshot.json'):
+            page.goto(ARGS.url, wait_until='domcontentloaded')
         expect(page.locator('#queue')).to_have_value('5v5')
         page.locator('#rank').select_option('platinum')
         page.locator('#map-open').click()
+        expect(page.locator('#map-dialog')).to_be_visible()
+        pending_snapshot.pop().continue_()
         page.locator('#map-search').fill('blizzard world')
         page.locator('[data-map="blizzard-world"]').first.click()
         page.locator('#match-side').select_option('defense')
