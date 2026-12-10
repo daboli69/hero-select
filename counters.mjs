@@ -1,0 +1,288 @@
+import {recommend,compareHero} from './recommend.mjs';
+import {metricBoxes,evidence} from './recommend-ui.mjs';
+import {patchSummary,hudsonTactic} from './season.mjs';
+import {queueRules,slotLabel} from './queues.mjs';
+import counterpickData from './counterpick-data.mjs';
+// Curated ability interactions. These weights express tactical judgment, not measured odds.
+export const SLOT_ROLES=['tank','damage','damage','support','support'];
+export const SLOT_NAMES=['Tank','DPS 1','DPS 2','Support 1','Support 2'];
+const groups={
+ air:['pharah','echo','mercy','jetpack-cat'],
+ dive:['doomfist','dva','winston','wrecking-ball','genji','tracer','reaper','venture','vendetta','hudson'],
+ close:['reinhardt','ramattra','zarya','junker-queen','mei','symmetra','reaper','venture','vendetta','winston'],
+ barrier:['reinhardt','sigma','ramattra','winston'],
+ sustain:['roadhog','mauga','mercy','moira','lifeweaver'],
+ debuff:['ana','junker-queen','ashe','mei'],
+ burst:['roadhog','junkrat','hanzo','widowmaker','bastion'],
+ backline:['ana','zenyatta','widowmaker','hanzo','baptiste','illari'],
+ absorb:['dva','sigma'], reflect:['genji'], turrets:['torbjorn','symmetra','illari'],
+ rifle:['soldier-76','sojourn','cassidy','ashe','bastion','baptiste','orisa'],
+ sniper:['widowmaker','hanzo','ashe'], beam:['symmetra','mei','moira','zarya']
+};
+const rule=(keys,weight,text)=>({keys:Array.isArray(keys)?keys:groups[keys],weight,text});
+const models={
+ 'soldier-76':{good:[rule('air',3,'Use sustained rifle fire to pressure airborne targets.'),rule('close',1,'Sprint between covered angles to keep close-range enemies at a distance.'),rule('turrets',1,'Clear exposed deployables from a safe firing angle.')],bad:[rule('absorb',2,'Matrix or Grasp can deny your firing window; wait for it to end.'),rule('sniper',2,'Avoid a stationary long-range duel with their snipers.')]},
+ ashe:{good:[rule('air',3,'Use scoped rifle shots to contest exposed airborne targets.'),rule('close',1,'Keep range and use Coach Gun to create space.')],bad:[rule('dive',2,'Divers can force you off your angle; save Coach Gun for escape.'),rule('absorb',1,'Dynamite and rifle shots can be denied by defensive cooldowns.')]},
+ cassidy:{good:[rule('dive',3,'Hold Flashbang for an enemy committing into close range.'),rule('air',2,'Use accurate revolver fire when airborne targets enter effective range.')],bad:[rule('sniper',2,'Long sightlines favor their snipers; use cover and shorter angles.'),rule('barrier',1,'A barrier can deny your direct damage; find a safe side angle.')]},
+ widowmaker:{good:[rule('air',3,'Use a covered sniper angle to threaten exposed airborne targets.'),rule('backline',2,'Pressure exposed backline sightlines without walking into their team.')],bad:[rule('dive',3,'Dive pressure can collapse your angle; plan a grapple exit.'),rule('barrier',1,'Barriers can block your sightline; reposition instead of shooting the shield.')]},
+ mei:{good:[rule('close',3,'Use Ice Wall to separate a committed frontliner from their team.'),rule('absorb',2,'Your primary spray offers pressure through projectile-denial windows.'),rule('reflect',2,'Primary spray avoids feeding Deflect with projectiles.')],bad:[rule('air',2,'Your strongest close-range tools struggle to reach airborne targets.'),rule('sniper',1,'Cross open sightlines behind cover; avoid long-range duels.')]},
+ symmetra:{good:[rule('barrier',3,'Use beam pressure on barriers when you can do so safely.'),rule('absorb',2,'Your primary beam is not a projectile for Matrix or Grasp to absorb.'),rule('reflect',2,'Your primary beam can pressure Genji through Deflect.')],bad:[rule('air',3,'Airborne targets can stay outside your primary beam range.'),rule('sniper',2,'Closing distance through a long sightline is risky.')]},
+ torbjorn:{good:[rule('dive',3,'Place your turret to cover your backline and split a diver’s attention.')],bad:[rule('air',1,'An exposed turret is easy to pressure from the air.'),rule('sniper',1,'Keep your turret out of free long-range sightlines.')]},
+ reaper:{good:[rule(['winston','roadhog','mauga'],3,'Use close-range shotgun pressure when the tank commits into your space.'),rule('backline',1,'Approach from cover and keep Wraith Form for your exit.')],bad:[rule('air',3,'Your shotguns offer little pressure against distant airborne targets.'),rule('sniper',2,'Do not cross a long open angle to reach their backline.')]},
+ bastion:{good:[rule('barrier',3,'Use Assault form to force a barrier down during your team’s push.'),rule(['roadhog','mauga'],2,'Punish a large tank caught in the open during your Assault window.')],bad:[rule('absorb',3,'Matrix or Grasp can consume much of your Assault window.'),rule('reflect',2,'Stop firing into Deflect.'),rule('sniper',1,'Use hard cover between firing windows.')]},
+ hanzo:{good:[rule('barrier',2,'Use Storm Arrows to help break a barrier during a coordinated push.'),rule('turrets',2,'Clear exposed deployables from range.')],bad:[rule('dive',2,'Keep a climb or lunge route ready for dive pressure.')]},
+ tracer:{good:[rule('backline',3,'Pressure their backline from a side angle after your team engages.')],bad:[rule('turrets',2,'Turrets reveal and pressure your approach; clear them first.'),rule(['cassidy','brigitte'],3,'Respect close-range control and knockback; bait those cooldowns first.')]},
+ genji:{good:[rule('rifle',2,'Use Deflect to cover an approach against their primary fire, then leave before it expires.'),rule('backline',3,'Use vertical angles to pressure the backline after defensive cooldowns are spent.')],bad:[rule('beam',3,'Their beams or spray bypass your projectile Deflect.'),rule(['brigitte','cassidy'],2,'Close-range control makes a direct engage dangerous.')]},
+ ana:{good:[rule(['orisa','hazard'],2,'Use Biotic Grenade to deny healing when your team is focusing their tank.'),rule('sustain',3,'Use Biotic Grenade to deny healing during a coordinated focus fire.'),rule(['roadhog','mauga','doomfist','wrecking-ball'],2,'Keep Sleep Dart ready for a committed tank or a channelled threat.')],bad:[rule('dive',2,'You have no movement escape; position near cover and a teammate.'),rule(['kiriko'],2,'Suzu can cleanse anti-heal; track it before using Grenade.')]},
+ kiriko:{good:[rule('debuff',3,'Save Protection Suzu to cleanse anti-heal, burning or slows.'),rule('dive',1,'Keep an ally in Swift Step range to escape a committed dive.')],bad:[rule('burst',1,'Suzu timing matters: it cannot rescue an ally after they have already died.')]},
+ brigitte:{good:[rule('dive',3,'Stay near your other support and use Whip Shot to disrupt a diving enemy.')],bad:[rule('air',3,'Your melee tools cannot reliably contest airborne pressure.'),rule('sniper',2,'Avoid exposing your small shield to a long-range firing lane.')]},
+ baptiste:{good:[rule('air',2,'Use burst rifle fire to help your DPS contest airborne targets.'),rule('burst',3,'Place Immortality Field behind cover before lethal burst lands.')],bad:[rule('dive',1,'Exo Boots create space, but do not leave your escape route open.'),rule('debuff',1,'Immortality Field prevents death but does not cleanse anti-heal or restore blocked healing.')]},
+ lucio:{good:[rule('close',3,'Use speed to move your team out of a close-range engagement.'),rule('dive',2,'Use Soundwave to peel a diver and wall ride toward cover.')],bad:[rule('air',1,'Your projectiles are unreliable at contesting distant flying targets.')]},
+ moira:{good:[rule('dive',2,'Save Fade for an escape when a diver commits to you.'),rule('reflect',2,'Biotic Grasp offers damage pressure without firing projectiles into Deflect.')],bad:[rule('air',2,'Your kit offers limited pressure on distant airborne targets.'),rule('debuff',2,'Anti-heal can deny your healing; Fade saves you, not affected teammates.')]},
+ lifeweaver:{good:[rule('burst',2,'Use Life Grip to pull a threatened ally to a safe position before lethal damage.'),rule('close',2,'Use Petal Platform and Life Grip to create distance from a committed front line.')],bad:[rule('dive',1,'Protect your own escape route while you help an ally reposition.')]},
+ juno:{good:[rule('close',2,'Use Hyper Ring to help your team move out of short-range pressure.')],bad:[rule('sniper',2,'Hovering in an open sightline makes you an exposed target.')]},
+ mercy:{good:[rule('air',1,'Damage boost a teammate who can contest the air; this needs an appropriate ally pick.')],bad:[rule('dive',2,'You need safe Guardian Angel targets when divers reach your backline.'),rule('sniper',2,'Keep your flight path out of enemy sniper sightlines.')]}
+};
+const known=new Set(Object.values(groups).flat().concat(...Object.values(models).flatMap(m=>[...m.good,...m.bad].flatMap(r=>r.keys))));
+export function normalizeComp(value,roster,queue){
+ const rules=queueRules(queue);
+ const comp=rules.roles.map(()=>null);
+ if(Array.isArray(value)){
+  value.slice(0,rules.size).forEach((key,index)=>{
+   if(key)comp[index]=selectEnemy(comp,index,key,roster,queue)[index];
+  });
+ }
+ return comp;
+}
+export function selectEnemy(comp,slot,key,roster,queue){
+ const {roles,limits,size}=queueRules(queue);
+ const next=comp.slice();
+ if(!Number.isInteger(slot)||slot<0||slot>=size)return next;
+ if(key===null){next[slot]=null;return next}
+ const hero=roster.find(h=>h.key===key);
+ if(!hero||roles[slot]&&hero.role!==roles[slot])return next;
+ const other=comp.filter((_,index)=>index!==slot);
+ if(other.includes(key)||other.filter(k=>roster.find(h=>h.key===k)?.role===hero.role).length>=limits[hero.role])return next;
+ next[slot]=key;
+ return next;
+}
+export function getCounters({comp,heroes,role,stats=[],pool=null}){const enemies=[...new Set(comp.filter(Boolean))],uncovered=enemies.filter(k=>!known.has(k));const picks=heroes.filter(h=>h.role===role&&models[h.key]&&(!pool||pool.includes(h.key))).map(h=>{const model=models[h.key];const benefits=model.good.map(r=>({...r,enemies:enemies.filter(k=>r.keys.includes(k))})).filter(r=>r.enemies.length);const risks=model.bad.map(r=>({...r,enemies:enemies.filter(k=>r.keys.includes(k))})).filter(r=>r.enemies.length);const score=benefits.reduce((n,r)=>n+r.weight*r.enemies.length,0)-risks.reduce((n,r)=>n+r.weight*r.enemies.length,0);return {hero:h,benefits,risks,score,coverage:new Set(benefits.flatMap(r=>r.enemies)).size,stat:stats?.find(x=>x.hero===h.key)}}).filter(p=>p.benefits.length&&p.score>0).sort((a,b)=>b.score-a.score||b.coverage-a.coverage||(b.stat?.winrate??-1)-(a.stat?.winrate??-1)||a.hero.name.localeCompare(b.hero.name));return {picks,uncovered,knownCount:enemies.length-uncovered.length}}
+export function getSourcedCounters({comp,heroes,role,stats=[],pool=null,data=counterpickData}) {
+ const enemies=[...new Set(comp.filter(Boolean))];
+ const eligible=heroes.filter(h=>h.role===role&&(!pool||pool.includes(h.key)));
+ const uncovered=enemies.filter(k=>!eligible.some(h=>Number.isFinite(data.ratings[k]?.[h.key])));
+ const picks=eligible.map(h=>{
+  const pairs=enemies.map(k=>({enemy:k,rating:k===h.key?5:data.ratings[k]?.[h.key]}));
+  const rated=pairs.filter(p=>Number.isFinite(p.rating));
+  const benefits=rated.filter(p=>p.rating>5).sort((a,b)=>b.rating-a.rating).map(p=>({enemies:[p.enemy],rating:p.rating,text:models[h.key]?.good.find(r=>r.keys.includes(p.enemy))?.text||'Listed as a favorable matchup by CounterPickGG. Use the source link for the matchup explanation.'}));
+  const risks=rated.filter(p=>p.rating<5).sort((a,b)=>a.rating-b.rating).map(p=>({enemies:[p.enemy],rating:p.rating,text:models[h.key]?.bad.find(r=>r.keys.includes(p.enemy))?.text||'CounterPickGG rates this enemy matchup as unfavorable. Avoid a direct duel without a team advantage.'}));
+  return {hero:h,score:rated.reduce((n,p)=>n+p.rating-5,0),benefits,risks,coverage:benefits.length,ratedCount:rated.length,missing:pairs.filter(p=>!Number.isFinite(p.rating)).map(p=>p.enemy),stat:stats?.find(x=>x.hero===h.key)};
+ }).filter(p=>p.benefits.length&&p.score>0).sort((a,b)=>b.score-a.score||b.coverage-a.coverage||b.ratedCount-a.ratedCount||(b.stat?.winrate??-1)-(a.stat?.winrate??-1)||a.hero.name.localeCompare(b.hero.name));
+ return {picks,uncovered,knownCount:enemies.length-uncovered.length};
+}
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function createCounterPanel({
+ catalog,getState,getStats,getTierStats=()=>[],getPool,onSave,getBanned=()=>[],
+ getProtected=()=>[],onContextChange=()=>{},onNewMatch=()=>{}
+}){
+ const roster=catalog.enemyHeroes||catalog.heroes;
+ const $=s=>document.querySelector(s);
+ const hero=key=>roster.find(h=>h.key===key);
+ const normalizeName=name=>name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const roleName=role=>({tank:'Tank',damage:'DPS',support:'Support'})[role];
+ const read=(key,fallback)=>{try{return JSON.parse(sessionStorage.getItem(key))??fallback}catch{return fallback}};
+ const rules=()=>queueRules(getState().queue);
+ const storageKey=(field)=>'hs-'+field+(rules().official?'':':'+getState().queue);
+ let current,comp,allies;
+ function restore(){
+  current=read(storageKey('current'),{});
+  comp=normalizeComp(read(storageKey('enemies'),[]),roster,getState().queue);
+  const stored=read(storageKey('allies'),[]);
+  allies=Array.isArray(stored)?[...new Set(stored.filter(key=>hero(key)))].slice(0,rules().size-1):[];
+ }
+ restore();
+ let picker='enemy',active=null,compact=true;
+ const getAllies=()=>{
+  const capacity={...rules().limits};
+  capacity[getState().role]--;
+  return allies.filter(key=>{
+   const role=hero(key).role;
+   if(getBanned().includes(key)||key===getCurrent()||capacity[role]<=0)return false;
+   capacity[role]--;
+   return true;
+  });
+ };
+ function getCurrent(){
+  const key=current[getState().role];
+  return catalog.heroes.some(h=>h.key===key&&h.role===getState().role)&&!getBanned().includes(key)?key:null;
+ }
+ function save(){
+  try{
+   sessionStorage.setItem(storageKey('enemies'),JSON.stringify(comp));
+   sessionStorage.setItem(storageKey('allies'),JSON.stringify(allies));
+   sessionStorage.setItem(storageKey('current'),JSON.stringify(current));
+  }catch{}
+ }
+ function slots(){
+  return comp.map((key,index)=>`<button class="enemy-slot ${key?'filled':''}" data-enemy-slot="${index}" aria-label="${escape(slotLabel(getState().queue,index))} · ${key?escape(hero(key).name)+', change hero':'choose hero'}">${key?`<img src="${hero(key).image}" alt=""><strong>${escape(hero(key).name)}</strong>`:`<span class="slot-plus">+</span><strong>${escape(slotLabel(getState().queue,index))}</strong>`}</button>`).join('');
+ }
+ function allyChips(teammates){
+  return teammates.map(key=>`<button class="match-chip" data-ally-key="${key}" aria-label="Change teammate ${escape(hero(key).name)}"><img src="${hero(key).image}" alt="">${escape(hero(key).name)}</button>`).join('');
+ }
+ function allyNotes(p){
+  const good=p.allyKnown.filter(pair=>pair.lift>=.5).sort((a,b)=>b.lift-a.lift)[0];
+  const weak=p.allyKnown.filter(pair=>pair.lift<=-.5).sort((a,b)=>a.lift-b.lift)[0];
+  if(!p.allyPairs.length)return 'Add a teammate to check pair fit.';
+  if(!p.allyKnown.length)return 'Limited pair data for these teammates.';
+  const notes=[good&&`Pairs well with ${hero(good.ally).name}`,weak&&`Weaker pairing with ${hero(weak.ally).name}`].filter(Boolean);
+  return notes.join(' · ')||'No clear edge with these teammates.';
+ }
+ function enemyNotes(p){
+  if(!p.pairs.length)return 'Add an enemy when you spot them.';
+  if(!p.knownCount)return 'Limited matchup data for the enemies entered.';
+  const notes=[p.good[0]&&`Good into ${hero(p.good[0].enemy).name}`,p.bad[0]&&`Watch out for ${hero(p.bad[0].enemy).name}`].filter(Boolean);
+  return notes.join(' · ')||'Even matchups in the available data.';
+ }
+ function render(){
+  const state=getState(),banned=getBanned();
+  if(comp.some(key=>key&&banned.includes(key))){comp=comp.map(key=>banned.includes(key)?null:key);save()}
+  if(allies.some(key=>banned.includes(key))){allies=allies.filter(key=>!banned.includes(key));save()}
+  if(banned.includes(current[state.role])){current[state.role]=null;save()}
+  const enemies=comp.filter(Boolean),teammates=getAllies(),own=hero(getCurrent());
+  document.body.classList.toggle('has-enemies',enemies.length>0);
+  document.body.classList.toggle('has-current',!!own);
+  $('#enemy-slots').hidden=!enemies.length;
+  $('#enemy-slots').innerHTML=slots();
+  $('#ally-chips').innerHTML=allyChips(teammates);
+  $('#ally-context').textContent=teammates.length?`${teammates.length} of ${rules().size-1} teammates added`:'Add teammates you know.';
+  $('#enemy-context').textContent=enemies.length?`${enemies.length} of ${rules().size} spotted · add or change anytime`:'Start with any enemy you spot.';
+  $('#counter-team').disabled=!enemies.length;
+  $('#clear-enemies').disabled=!enemies.length&&!allies.length&&!own&&!banned.length&&!getProtected().length;
+  $('#current-hero').innerHTML='<option value="">Choose your hero</option>'+catalog.heroes.filter(h=>h.role===state.role&&!banned.includes(h.key)&&!teammates.includes(h.key)).map(h=>`<option value="${h.key}">${escape(h.name)}</option>`).join('');
+  $('#current-hero').value=own?.key||'';
+  const result=recommend({
+   state,heroes:catalog.heroes,comp,allies:teammates,mapStats:getStats(),tierStats:getTierStats(),banned,
+   pool:$('#counter-only-pool').checked?[...getPool(),own?.key]:null
+  });
+  const comparison=compareHero(result,own?.key);
+  const fit=$('#current-fit');
+  fit.hidden=!own||!comparison.current;
+  fit.innerHTML='';
+  if(!fit.hidden){
+   const p=comparison.current;
+   const scope=enemies.length?'with the heroes entered':teammates.length?'with these teammates':'for this map and rank';
+   const verdict=comparison.action==='stay'?`Stay on ${own.name} ${scope}`:comparison.action==='consider'?`Consider ${comparison.best.hero.name} over ${own.name}`:`Limited fit data for ${own.name}`;
+   fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(verdict)}</strong><p>${escape(allyNotes(p))}</p><p>${escape(enemyNotes(p))}</p></div></div>${metricBoxes(p)}${evidence(p,result.sourceDates)}`;
+  }
+  $('#hudson-match-tip').hidden=!enemies.includes('hudson');
+  $('#hudson-match-tip').textContent=hudsonTactic;
+  $('#counter-context').textContent=enemies.length?'Swap options for the enemies entered':'';
+  $('#counter-source-note').textContent='Map and tier data, teammate pair results, and matchups for the enemies entered.';
+  $('#switch-verdict').hidden=!!own||!enemies.length;
+  $('#switch-verdict').textContent='Choose your hero above to compare it with these options.';
+  const picks=result.picks.filter(p=>p.hero.key!==own?.key);
+  $('#counter-results').innerHTML=!enemies.length?'':picks.length?picks.slice(0,3).map((p,i)=>`
+   <article class="counter-card ${i===0?'best':''}">
+    <div class="counter-card-top"><img src="${p.hero.image}" alt=""><div><h3>${escape(p.hero.name)}</h3></div><button class="save-small" data-counter-save="${p.hero.key}" aria-label="Toggle ${escape(p.hero.name)} in practice pool">${getPool().includes(p.hero.key)?'✓':'+'}</button></div>
+    ${metricBoxes(p)}<p class="counter-coverage">${escape(enemyNotes(p))}</p>
+    ${teammates.length?`<p class="counter-caution">${escape(allyNotes(p))}</p>`:''}
+    ${p.bad[0]&&models[p.hero.key]?.bad.find(r=>r.keys.includes(p.bad[0].enemy))?`<p class="counter-caution">${escape(models[p.hero.key].bad.find(r=>r.keys.includes(p.bad[0].enemy)).text)}</p>`:''}
+    ${patchSummary(p.hero.key,state.queue)?`<p class="patch-highlight">Season 6 · ${escape(patchSummary(p.hero.key,state.queue))}</p>`:''}
+    <button class="play-hero" data-play="${p.hero.key}">Use ${escape(p.hero.name)}</button>
+    ${evidence(p,result.sourceDates)}
+   </article>`).join(''):'<div class="counter-empty"><strong>No qualifying swap with these filters.</strong></div>';
+  if($('#enemy-dialog').open)renderPicker();
+  onContextChange();
+ }
+ function open(mode,index=null){
+  picker=mode;active=index;
+  $('#enemy-search').value='';
+  renderPicker();
+  if(!$('#enemy-dialog').open)$('#enemy-dialog').showModal();
+  $('#enemy-search').focus();
+ }
+ function eligible(h){
+  if(getBanned().includes(h.key))return false;
+  if(picker==='enemy'){
+   const index=active??openSlot(h.role);
+   return selectEnemy(comp,index,h.key,roster,getState().queue)[index]===h.key;
+  }
+  const teammates=getAllies().filter(key=>key!==active);
+  const limit=rules().limits[h.role]-(h.role===getState().role?1:0);
+  return teammates.length<rules().size-1&&h.key!==getCurrent()&&!teammates.includes(h.key)&&teammates.filter(k=>hero(k).role===h.role).length<limit;
+ }
+ function openSlot(role){return comp.findIndex((key,index)=>!key&&(!rules().roles[index]||rules().roles[index]===role))}
+ function renderPicker(){
+  const q=normalizeName($('#enemy-search').value);
+  const editing=active!==null&&(picker==='ally'||!!comp[active]);
+  $('#enemy-picker-title').textContent=picker==='ally'?(editing?'Change teammate':'Add teammate'):active===null?'Add a spotted enemy':`Choose enemy ${slotLabel(getState().queue,active)}`;
+  $('#remove-enemy').hidden=!editing;
+  $('#remove-enemy').disabled=!editing;
+  $('#remove-enemy').textContent=picker==='ally'?'Remove teammate':'Clear this slot';
+  const options=roster.filter(h=>(picker!=='enemy'||active===null||!rules().roles[active]||h.role===rules().roles[active])&&(normalizeName(h.name).includes(q)||normalizeName(h.key).includes(q)));
+  const title=picker==='ally'?'teammate':'enemy';
+  const hasOptions=options.some(eligible);
+  const selected=picker==='ally'?getAllies():comp.filter(Boolean);
+  $('#enemy-picker-slots').hidden=hasOptions||editing||!selected.length;
+  $('#enemy-picker-slots').innerHTML=picker==='ally'?allyChips(selected):slots();
+  $('#enemy-picker-hint').textContent=hasOptions?'Type a name or tap a portrait.':selected.length?`Choose an existing ${title} above to replace them.`:'No available heroes match.';
+
+  $('#enemy-options').innerHTML=options.map(h=>`<button class="enemy-option" data-enemy-hero="${h.key}" ${eligible(h)?'':'disabled'}><img src="${h.image}" alt=""><span>${escape(h.name)}</span><small>${roleName(h.role)}</small></button>`).join('')||'<p class="fineprint">No heroes match that search.</p>';
+ }
+ function choose(key){
+  const selected=hero(key);
+  if(!selected||!eligible(selected))return;
+  if(picker==='ally'){
+   allies=[...getAllies().filter(k=>k!==active),key];
+  }else{
+   const index=active??openSlot(selected.role);
+   comp=selectEnemy(comp,index,key,roster,getState().queue);
+  }
+  save();
+  $('#enemy-dialog').close();
+  render();
+ }
+ function setCurrent(key){
+  const role=getState().role;
+  if(key&&(getBanned().includes(key)||getAllies().includes(key)||!catalog.heroes.some(h=>h.key===key&&h.role===role)))return;
+  current[role]=key||null;save();render();
+ }
+ $('#enemy-start').onclick=()=>open('enemy');
+ $('#ally-start').onclick=()=>open('ally');
+ $('#ally-chips').onclick=e=>{const b=e.target.closest('[data-ally-key]');if(b)open('ally',b.dataset.allyKey)};
+ $('#enemy-slots').onclick=e=>{const b=e.target.closest('[data-enemy-slot]');if(b)open('enemy',Number(b.dataset.enemySlot))};
+ $('#enemy-picker-slots').onclick=e=>{
+  const ally=e.target.closest('[data-ally-key]');
+  const enemy=e.target.closest('[data-enemy-slot]');
+  if(ally)open('ally',ally.dataset.allyKey);
+  else if(enemy)open('enemy',Number(enemy.dataset.enemySlot));
+ };
+ $('#enemy-options').onclick=e=>{const b=e.target.closest('[data-enemy-hero]');if(b&&!b.disabled)choose(b.dataset.enemyHero)};
+ $('#enemy-search').oninput=renderPicker;
+ $('#enemy-search').onkeydown=e=>{if(e.key==='Enter'){const b=$('#enemy-options button:not(:disabled)');if(b){e.preventDefault();choose(b.dataset.enemyHero)}}};
+ $('#remove-enemy').onclick=()=>{
+  if(active===null)return;
+  if(picker==='ally')allies=allies.filter(key=>key!==active);
+  else comp=selectEnemy(comp,active,null,roster,getState().queue);
+  save();$('#enemy-dialog').close();render();
+ };
+ $('#clear-enemies').onclick=()=>{
+  comp=rules().roles.map(()=>null);current={};allies=[];
+  save();
+  try{sessionStorage.removeItem(storageKey('current'));sessionStorage.removeItem(storageKey('allies'))}catch{}
+  render();onNewMatch();
+ };
+ $('#counter-only-pool').onchange=render;
+ $('#current-hero').onchange=e=>setCurrent(e.target.value);
+ $('#counter-results').onclick=e=>{const b=e.target.closest('[data-counter-save]');if(b)onSave(b.dataset.counterSave)};
+ $('#game-view').onclick=()=>{compact=!compact;document.body.classList.toggle('in-game',compact);$('#game-view').textContent=compact?'More stats':'Quick view';$('#game-view').setAttribute('aria-pressed',compact)};
+ $('#counter-method').onclick=()=>$('#about-dialog').showModal();
+ document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||$('#pick-view').hidden)return;
+  if(e.key.toLowerCase()==='e'){e.preventDefault();open('enemy')}
+  else if(e.key.toLowerCase()==='a'){e.preventDefault();open('ally')}
+  else if(/^[1-6]$/.test(e.key)&&Number(e.key)<=rules().size){e.preventDefault();open('enemy',Number(e.key)-1)}
+ });
+ render();
+ return {render,setCurrent,getCurrent,getAllies,restore,getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
+}
