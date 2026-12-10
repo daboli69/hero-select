@@ -1,0 +1,213 @@
+"""Scripted scoreboard scenarios. Run with Python Playwright and Chromium."""
+import argparse
+import json
+import statistics
+from collections import defaultdict
+from time import perf_counter, sleep
+from playwright.sync_api import expect, sync_playwright
+
+CASES = {
+    'one enemy': [('winston', 'win', False)],
+    'gradual lineup': [('winston', 'win', False), ('genji', 'ge', False), ('kiriko', 'ki', False)],
+    'correct a pick': [('genji', 'ge', False), ('pharah', 'ph', True)],
+}
+DEVICE = {
+    'desktop keyboard': dict(viewport={'width': 1280, 'height': 800}),
+    'phone touch': dict(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True),
+}
+
+def trial(page, build, device, steps):
+    desktop = device == 'desktop keyboard'
+    page.add_init_script("""(() => {
+        localStorage.setItem('hs-settings', JSON.stringify({
+          role:'damage',rank:'gold',map:'kings-row',queue:'5v5',platform:'pc',region:'americas',side:'defense'
+        }));
+        sessionStorage.setItem('hs-current', '{"damage":"cassidy"}');
+        sessionStorage.setItem('hs-allies', '["ana"]');
+    })()""")
+    page.route('**/overfast-api.tekrop.fr/**', lambda route: route.abort())
+    page.goto(ARGS.url, wait_until='domcontentloaded')
+    expect(page.locator('#current-hero')).to_have_value('cassidy')
+    # Equal synthetic pacing for physical actions in both builds.
+    def action(operation):
+        sleep(.25)
+        operation()
+
+    phases = defaultdict(float)
+    actions = 0
+    input_errors = 0
+    preexisting = set()
+    start = perf_counter()
+    for enemy, query, replace in steps:
+        access = perf_counter()
+        if replace:
+            chosen = page.locator('#enemy-slots .filled').filter(has_text='Genji')
+            action(chosen.click if desktop else chosen.tap)
+            actions += 1
+        elif desktop and (build == 'baseline' or not preexisting):
+            action(lambda: page.keyboard.press('e'))
+            actions += 1
+        elif not desktop:
+            control = page.locator('#enemy-start' if build == 'baseline' else '#enemy-quick-search')
+            action(control.tap)
+            actions += 1
+        phases['get to search'] += perf_counter()-access
+
+        search = page.locator('#enemy-search' if build == 'baseline' else '#enemy-quick-search')
+        typed = perf_counter()
+        search.press_sequentially(query, delay=80)
+        phases['type search'] += perf_counter()-typed
+        actions += len(query)
+        commit = perf_counter()
+        if desktop:
+            action(lambda: search.press('Enter'))
+        else:
+            result = page.locator(f'[data-enemy-hero="{enemy}"]' if build == 'baseline' else f'[data-quick-enemy="{enemy}"]')
+            action(result.tap)
+        actions += 1
+        phases['commit pick'] += perf_counter()-commit
+        if replace:
+            preexisting.discard('genji')
+        preexisting.add(enemy)
+        actual = set(page.evaluate("JSON.parse(sessionStorage.getItem('hs-enemies') || '[]').filter(Boolean)"))
+        input_errors += len(preexisting.symmetric_difference(actual))
+        inspect = perf_counter()
+        expect(page.locator('#current-fit strong').first).to_be_visible()
+        verdict = page.locator('#current-fit strong').first.inner_text()
+        assert verdict.strip()
+        phases['verdict available'] += perf_counter()-inspect
+    return {'seconds':round(perf_counter()-start, 3), 'inputs':actions, 'input_errors':input_errors,
+            'phase_seconds':{k:round(v, 3) for k,v in phases.items()}}
+
+def run():
+    results = []
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch(executable_path=ARGS.chromium, args=['--no-sandbox'])
+        for device, options in DEVICE.items():
+            for scenario, steps in CASES.items():
+                for _ in range(ARGS.repeats):
+                    page = browser.new_page(**options)
+                    results.append({'device':device,'scenario':scenario,**trial(page, ARGS.build, device, steps)})
+                    page.close()
+        browser.close()
+    print(json.dumps({
+        'build':ARGS.build,
+        'median_seconds':statistics.median(row['seconds'] for row in results),
+        'over_25_seconds':sum(row['seconds']>25 for row in results),
+        'input_errors':sum(row['input_errors'] for row in results),
+        'trials':results,
+    }, indent=2))
+
+def verify():
+    rosters = {
+        '5v5': ['winston', 'genji', 'pharah', 'kiriko', 'mercy'],
+        '6v6-role': ['winston', 'dva', 'genji', 'pharah', 'kiriko', 'mercy'],
+        '6v6-open': ['winston', 'dva', 'genji', 'pharah', 'tracer', 'kiriko'],
+    }
+
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch(executable_path=ARGS.chromium, args=['--no-sandbox'])
+        page = browser.new_page(**DEVICE['phone touch'])
+        page.route('**/overfast-api.tekrop.fr/**', lambda route: route.abort())
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(ARGS.url, wait_until='domcontentloaded')
+        expect(page.locator('#queue')).to_have_value('5v5')
+        page.locator('#rank').select_option('platinum')
+        page.locator('#map-open').click()
+        page.locator('#map-search').fill('blizzard world')
+        page.locator('[data-map="blizzard-world"]').first.click()
+        page.locator('#match-side').select_option('defense')
+        search = page.locator('#enemy-quick-search')
+
+        def enter(enemy):
+            page.locator('#enemy-quick-search').fill(enemy)
+            page.locator(f'[data-quick-enemy="{enemy}"]').tap()
+
+        def actual_lineup(queue):
+            key = 'hs-enemies' if queue == '5v5' else 'hs-enemies:'+queue
+            return set(page.evaluate(
+                "key => JSON.parse(sessionStorage.getItem(key) || '[]').filter(Boolean)", key))
+
+        for queue, enemies in rosters.items():
+            page.locator('#queue').select_option(queue)
+            expect(page.locator('#map-label')).to_have_text('Blizzard World')
+            expect(page.locator('#rank')).to_have_value('platinum')
+            expect(page.locator('#match-side')).to_have_value('defense')
+            page.locator('#current-hero').select_option('cassidy')
+            team = page.locator('.match-team').filter(has=page.locator('#ally-start'))
+            if team.get_attribute('open') is None:
+                team.locator('summary').click()
+            page.locator('#ally-start').click()
+            page.locator('#enemy-search').fill('soldier')
+            page.locator('[data-enemy-hero="soldier-76"]').click()
+            expect(page.locator('#ally-chips')).to_contain_text('Soldier')
+            search.fill('wi')
+            search.press('Enter')
+            expect(page.locator('#quick-enemy-status')).to_have_text('Choose a result or keep typing.')
+            assert not actual_lineup(queue)
+            enter('hudson')
+            expect(page.locator('#current-fit')).to_contain_text('0 of 1 enemies rated')
+            expect(page.locator('#current-fit')).to_contain_text('Weatherproof')
+            expect(page.locator('#current-fit strong').first).to_be_in_viewport()
+            page.locator('#enemy-slots .filled').filter(has_text='Hudson').tap()
+            expect(page.locator('#enemy-quick-label')).to_have_text('Replace Hudson')
+            enter(enemies[0])
+            assert actual_lineup(queue) == {enemies[0]}
+            for enemy in enemies[1:]:
+                enter(enemy)
+            assert actual_lineup(queue) == set(enemies)
+            expect(page.locator('#enemy-context')).to_have_text(f'{len(enemies)}/{len(enemies)} spotted')
+            search.fill('sombra')
+            expect(page.locator('#quick-enemy-status')).to_contain_text('No available hero matches')
+            search.press('Escape')
+            evidence = page.locator('#current-fit summary')
+            evidence.tap()
+            expect(page.locator('#current-fit details')).to_contain_text('soldier-76')
+            expect(page.locator('#current-fit details')).to_contain_text('Counterwatch')
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+            expected = page.evaluate("""async ({queue, enemies}) => {
+                const {recommend}=await import('./recommend.mjs?v=17');
+                const {getSidePlan}=await import('./counter-lookup.mjs?v=17');
+                const catalog=await (await fetch('catalog.json')).json();
+                const state={queue,role:'damage',rank:'platinum',platform:'pc',region:'americas',map:'blizzard-world'};
+                const result=recommend({
+                  state,heroes:catalog.heroes,comp:enemies,allies:['soldier-76'],
+                  sidePlan:hero=>getSidePlan(hero,'defense','hybrid')
+                });
+                return result.picks.find(pick=>pick.hero.key!=='cassidy').hero.name;
+            }""", {'queue':queue, 'enemies':enemies})
+            expect(page.locator('#counter-results h3').first).to_have_text(expected)
+            page.locator('#enemy-slots .filled').filter(has_text='Kiriko').tap()
+            page.locator('#quick-remove').tap()
+            assert actual_lineup(queue) == set(enemies)-{'kiriko'}
+
+        page.locator('#counter-team').click()
+        expect(page.locator('#lookup-side')).to_have_value('defense')
+        expect(page.locator('#lookup-role')).to_have_value('damage')
+        page.locator('[data-tab="pick"]').click()
+        page.locator('#perk-panel summary').tap()
+        expect(page.locator('#perk-context')).to_contain_text('Cassidy')
+        expect(page.locator('#perk-options')).to_contain_text('Bang Bang')
+        expect(page.locator('#perk-options')).to_contain_text('Most picked')
+        expect(page.locator('#perk-options .perk-tier')).to_have_count(2)
+        page.locator('#perk-hero').select_option('hudson')
+        expect(page.locator('#perk-options')).to_contain_text('No recorded pro picks')
+        assert not errors, errors
+        print('Verified all queues, map/rank/side and team fit, partial lineups, corrections, evidence, and perks.')
+        browser.close()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('url')
+    parser.add_argument('build',choices=['baseline','revised'])
+    parser.add_argument('--repeats',type=int,default=3)
+    parser.add_argument('--chromium',default='/usr/bin/chromium')
+    parser.add_argument('--verify',action='store_true',help='Verify the revised match workflow.')
+    ARGS = parser.parse_args()
+    if ARGS.verify:
+        verify()
+    else:
+        run()

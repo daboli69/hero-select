@@ -173,3 +173,52 @@
  .match-inputs .enemy-slots:has(:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
  .patch-results{grid-template-columns:1fr}
 }
+
+.match-playing{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.match-playing .playing-control{margin:0}
+.match-playing select{min-height:42px}
+.match-playing #match-side{min-width:95px}
+.quick-enemy{position:relative;margin-top:10px}
+.quick-enemy-heading,.quick-enemy-entry,.quick-edit-actions{display:flex;align-items:center;gap:8px}
+.quick-enemy-heading{justify-content:space-between;margin-bottom:5px}
+.quick-enemy-heading label{font-weight:650}
+.quick-enemy-heading span,.match-team summary span{color:var(--muted);font-size:.83rem}
+.quick-enemy-entry input{min-width:0;flex:1;min-height:44px;padding:8px 12px;border:1px solid #637185;border-radius:6px;background:#141c29;color:var(--text);font:inherit}
+.quick-enemy-entry input:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.quick-enemy-entry button{min-height:44px}
+.quick-edit-actions button{min-height:40px}
+.quick-enemy-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:5px;margin-top:6px}
+.quick-enemy-choice{min-height:44px;display:flex;gap:6px;align-items:center;padding:4px 7px;text-align:left}
+.quick-enemy-choice img,#enemy-slots .enemy-slot img{width:25px;height:25px;object-fit:contain;border-radius:4px}
+#quick-enemy-status{margin:6px 0 0}
+#enemy-slots{gap:5px}
+#enemy-slots .enemy-slot{min-height:44px;flex-direction:row;gap:5px;padding:4px 6px}
+#enemy-slots .enemy-slot.filled strong{font-size:.78rem}
+#enemy-slots .slot-plus{font-size:1rem}
+.match-fight-tip{color:var(--text)}
+.in-game #current-fit .blend-metrics,.in-game #counter-results .blend-metrics{display:none}
+.in-game #counter-results .counter-card{padding:10px 12px}
+.in-game #counter-results .counter-card h3{font-size:1.05rem}
+.in-game #counter-results .counter-card-top img{width:36px;height:36px}
+.match-team{margin-top:12px}
+.match-team summary{cursor:pointer;padding:8px 0}
+.match-team .match-chips{margin-bottom:8px}
+@media(max-width:660px){
+ .match-playing{gap:6px 14px}
+ .match-playing .playing-control select{max-width:none}
+ #enemy-slots .enemy-slot{min-height:44px}
+}
+
+.perk-panel select{margin-left:8px;min-height:42px}
+.perk-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.perk-tier{padding:10px 12px;border:1px solid #46546a;border-radius:6px;background:#141c29}
+.perk-tier h3,.perk-tier p,.perk-tier ul{margin:0}
+.perk-tier h3{font-size:.95rem}
+.perk-tier small{color:var(--muted);font-weight:400}
+.perk-tier h3 small{margin-left:6px}
+.perk-tier .perk-note{color:var(--green);font-size:.9rem;margin:4px 0}
+.perk-tier ul{list-style:none;padding:0}
+.perk-tier li{border-top:1px solid #354157;padding:6px 0}
+.perk-tier li small{margin-left:6px}
+.perk-tier li p{color:var(--muted);font-size:.85rem;margin-top:2px}
+@media(max-width:660px){.perk-options{grid-template-columns:1fr}}
