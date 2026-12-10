@@ -1,4 +1,4 @@
-import {dataForQueue,scoreMatchup,blendMapWinRate,recommend} from './recommend.mjs';
+import {dataForQueue,scoreMatchup,blendMapWinRate,recommend} from './recommend.mjs?v=17';
 import {queueRules} from './queues.mjs';
 import {patchSummary,hudsonTactic} from './season.mjs';
 import {escape} from './recommend-ui.mjs';
@@ -58,8 +58,8 @@ const mapTactics={
  }
 };
 
-function getSidePlan(hero,side,mapType){
- if(side==='any')return null;
+export function getSidePlan(hero,side,mapType){
+ if(!Object.hasOwn(sidePlans,side))return null;
  const plan=sidePlans[side].find(group=>group.heroes.includes(hero.key));
  const tactics=mapTactics[mapType]?.[side];
  return {
@@ -196,7 +196,7 @@ function matchupSummary(pick){
   </details>`;
 }
 
-export function createCounterLookup({roster,getRank,maps=[],getContext=()=>({}),getMatch=()=>({})}){
+export function createCounterLookup({roster,getRank,maps=[],getContext=()=>({}),getMatch=()=>({}),onSideChange=()=>{}}){
  const $=s=>document.querySelector(s);
  const search=$('#lookup-search'),grid=$('#lookup-roster'),role=$('#lookup-role'),side=$('#lookup-side');
  const selection=$('#lookup-selection'),clear=$('#lookup-clear'),mapType=$('#lookup-map-type');
@@ -360,10 +360,15 @@ export function createCounterLookup({roster,getRank,maps=[],getContext=()=>({}),
   if(matchMedia('(pointer: fine)').matches)search.focus();
  });
  role.addEventListener('change',renderResults);
- side.addEventListener('change',renderResults);
+ side.addEventListener('change',()=>{onSideChange(side.value);renderResults()});
  mapType.addEventListener('change',renderResults);
  return {
-  open(){renderRoster();renderResults();if(matchMedia('(pointer: fine)').matches)search.focus()},
+  open(){
+   const matchSide=getContext().side;
+   if(matchSide)side.value=matchSide;
+   renderRoster();renderResults();
+   if(matchMedia('(pointer: fine)').matches)search.focus();
+  },
   refresh(){updateSelection()},
   loadTeam(keys){
    selected.clear();

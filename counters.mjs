@@ -1,6 +1,7 @@
-import {recommend,compareHero} from './recommend.mjs';
+import {recommend,compareHero} from './recommend.mjs?v=17';
+import {findLookupHeroes,getSidePlan} from './counter-lookup.mjs?v=17';
 import {metricBoxes,evidence} from './recommend-ui.mjs';
-import {patchSummary,hudsonTactic} from './season.mjs';
+import {hudsonTactic} from './season.mjs';
 import {queueRules,slotLabel} from './queues.mjs';
 import counterpickData from './counterpick-data.mjs';
 // Curated ability interactions. These weights express tactical judgment, not measured odds.
@@ -83,7 +84,7 @@ export function getSourcedCounters({comp,heroes,role,stats=[],pool=null,data=cou
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function createCounterPanel({
  catalog,getState,getStats,getTierStats=()=>[],getPool,onSave,getBanned=()=>[],
- getProtected=()=>[],onContextChange=()=>{},onNewMatch=()=>{}
+ getProtected=()=>[],onContextChange=()=>{},onNewMatch=()=>{},onSideChange=()=>{}
 }){
  const roster=catalog.enemyHeroes||catalog.heroes;
  const $=s=>document.querySelector(s);
@@ -93,8 +94,14 @@ export function createCounterPanel({
  const read=(key,fallback)=>{try{return JSON.parse(sessionStorage.getItem(key))??fallback}catch{return fallback}};
  const rules=()=>queueRules(getState().queue);
  const storageKey=(field)=>'hs-'+field+(rules().official?'':':'+getState().queue);
- let current,comp,allies;
+ const quickSearch=$('#enemy-quick-search');
+ let current,comp,allies,quickSlot=null,quickMatches=[];
+ function clearQuickSearch(){
+  quickSlot=null;
+  quickSearch.value='';
+ }
  function restore(){
+  clearQuickSearch();
   current=read(storageKey('current'),{});
   comp=normalizeComp(read(storageKey('enemies'),[]),roster,getState().queue);
   const stored=read(storageKey('allies'),[]);
@@ -137,11 +144,87 @@ export function createCounterPanel({
   const notes=[good&&`Pairs well with ${hero(good.ally).name}`,weak&&`Weaker pairing with ${hero(weak.ally).name}`].filter(Boolean);
   return notes.join(' · ')||'No clear edge with these teammates.';
  }
- function enemyNotes(p){
-  if(!p.pairs.length)return 'Add an enemy when you spot them.';
-  if(!p.knownCount)return 'Limited matchup data for the enemies entered.';
-  const notes=[p.good[0]&&`Good into ${hero(p.good[0].enemy).name}`,p.bad[0]&&`Watch out for ${hero(p.bad[0].enemy).name}`].filter(Boolean);
-  return notes.join(' · ')||'Even matchups in the available data.';
+ function ratedPairs(pick){
+  return pick.pairs.filter(pair=>pair.enemy!==pick.hero.key&&pair.signal!==null);
+ }
+ function enemyNotes(pick){
+  const favorable=pick.good[0],risk=pick.bad[0];
+  if(favorable&&risk)return `Good into ${hero(favorable.enemy).name} · Watch ${hero(risk.enemy).name}`;
+  if(favorable)return `Good into ${hero(favorable.enemy).name}`;
+  if(risk)return `Watch ${hero(risk.enemy).name}`;
+  return ratedPairs(pick).length?'Even in the rated matchups':'Ranked by map and tier fit';
+ }
+ function nextFightTip(pick,enemies){
+  const key=pick.hero.key;
+  const model=models[key];
+  const threats=[...pick.bad.map(pair=>pair.enemy),...enemies];
+  if(enemies.includes('hudson')&&!ratedPairs(pick).some(pair=>pair.enemy==='hudson')){
+   return hudsonTactic;
+  }
+  const tactic=threats.map(enemy=>model?.bad.find(rule=>rule.keys.includes(enemy))).find(Boolean)
+   ??model?.good.find(rule=>enemies.some(enemy=>rule.keys.includes(enemy)));
+  return tactic?.text??pick.sidePlan?.objective??'Start the next fight near cover and keep a route back to your team.';
+ }
+ function renderFit(result,own,comparison,enemies){
+  const fit=$('#current-fit');
+  const pick=comparison.current;
+  fit.hidden=!own||!pick;
+  fit.innerHTML='';
+  if(fit.hidden)return;
+
+  const rated=ratedPairs(pick);
+  const shared=comparison.best&&ratedPairs(comparison.best).some(pair=>rated.some(ownPair=>ownPair.enemy===pair.enemy));
+  const action=enemies.length&&!shared?'limited':comparison.action;
+  const headline=action==='stay'?`Stay on ${own.name}`
+   :action==='consider'?`Consider ${comparison.best.hero.name}`
+   :enemies.length?`Hold ${own.name} for now`:`Playing ${own.name}`;
+  const why=enemies.length
+   ?`${rated.length} of ${enemies.length} enemies rated · ${action==='limited'?'Limited matchup comparison':enemyNotes(pick)}`
+   :`Add a spotted enemy for a stay or swap check.`;
+  const tip=enemies.length?`<p class="match-fight-tip">${escape(nextFightTip(pick,enemies))}</p>`:'';
+  fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(headline)}</strong><p>${escape(why)}</p>${tip}</div></div>
+   ${metricBoxes(pick)}${evidence(pick,result.sourceDates)}`;
+ }
+ function quickCandidate(candidate){
+  const next=comp.slice();
+  if(quickSlot!==null)next[quickSlot]=null;
+  const role=quickSlot===null?null:rules().roles[quickSlot];
+  const index=quickSlot!==null&&(!role||role===candidate.role)?quickSlot:openSlot(candidate.role,next);
+  const updated=selectEnemy(next,index,candidate.key,roster,getState().queue);
+  return updated[index]===candidate.key&&!getBanned().includes(candidate.key)?updated:null;
+ }
+ function renderQuickSearch(){
+  const term=normalizeName(quickSearch.value);
+  const old=quickSlot===null?null:hero(comp[quickSlot]);
+  const editing=quickSlot!==null;
+  const label=old?`Replace ${old.name}`:editing?`Choose ${slotLabel(getState().queue,quickSlot)}`:'Add spotted enemy';
+  $('#enemy-quick-label').textContent=label;
+  $('#quick-edit-actions').hidden=!editing;
+  $('#quick-remove').hidden=!old;
+  $('#quick-remove').textContent=old?`Remove ${old.name}`:'Remove enemy';
+  quickMatches=term?findLookupHeroes(roster,term).filter(candidate=>quickCandidate(candidate)):[];
+  const options=$('#quick-enemy-options'),status=$('#quick-enemy-status');
+  options.hidden=!quickMatches.length;
+  options.innerHTML=quickMatches.slice(0,6).map(candidate=>`<button class="quick-enemy-choice" type="button" data-quick-enemy="${candidate.key}">
+   <img src="${candidate.image}" alt=""><span>${escape(candidate.name)}</span></button>`).join('');
+  status.hidden=!term||!!quickMatches.length;
+  status.textContent=status.hidden?'':'No available hero matches. Check the name, bans, or open team slots.';
+ }
+ function editQuickSlot(slot){
+  quickSlot=slot;
+  quickSearch.value='';
+  renderQuickSearch();
+  quickSearch.focus();
+ }
+ function chooseQuickEnemy(key){
+  const candidate=hero(key);
+  const next=candidate&&quickCandidate(candidate);
+  if(!next)return;
+  comp=next;
+  clearQuickSearch();
+  save();
+  render();
+  if(matchMedia('(pointer: fine)').matches)quickSearch.focus({preventScroll:true});
  }
  function render(){
   const state=getState(),banned=getBanned();
@@ -154,30 +237,23 @@ export function createCounterPanel({
   $('#enemy-slots').hidden=!enemies.length;
   $('#enemy-slots').innerHTML=slots();
   $('#ally-chips').innerHTML=allyChips(teammates);
-  $('#ally-context').textContent=teammates.length?`${teammates.length} of ${rules().size-1} teammates added`:'Add teammates you know.';
-  $('#enemy-context').textContent=enemies.length?`${enemies.length} of ${rules().size} spotted · add or change anytime`:'Start with any enemy you spot.';
+  $('#ally-context').textContent=teammates.length?`· ${teammates.length} added`:'';
+  $('#match-side').value=state.side||'any';
+  $('#enemy-context').textContent=enemies.length?`${enemies.length}/${rules().size} spotted`:`0/${rules().size} spotted`;
   $('#counter-team').disabled=!enemies.length;
   $('#clear-enemies').disabled=!enemies.length&&!allies.length&&!own&&!banned.length&&!getProtected().length;
   $('#current-hero').innerHTML='<option value="">Choose your hero</option>'+catalog.heroes.filter(h=>h.role===state.role&&!banned.includes(h.key)&&!teammates.includes(h.key)).map(h=>`<option value="${h.key}">${escape(h.name)}</option>`).join('');
   $('#current-hero').value=own?.key||'';
+  renderQuickSearch();
+  const mapType=catalog.maps.find(map=>map.key===state.map)?.gamemodes[0];
   const result=recommend({
    state,heroes:catalog.heroes,comp,allies:teammates,mapStats:getStats(),tierStats:getTierStats(),banned,
+   sidePlan:enemies.length?candidate=>getSidePlan(candidate,state.side,mapType):undefined,
    pool:$('#counter-only-pool').checked?[...getPool(),own?.key]:null
   });
   const comparison=compareHero(result,own?.key);
-  const fit=$('#current-fit');
-  fit.hidden=!own||!comparison.current;
-  fit.innerHTML='';
-  if(!fit.hidden){
-   const p=comparison.current;
-   const scope=enemies.length?'with the heroes entered':teammates.length?'with these teammates':'for this map and rank';
-   const verdict=comparison.action==='stay'?`Stay on ${own.name} ${scope}`:comparison.action==='consider'?`Consider ${comparison.best.hero.name} over ${own.name}`:`Limited fit data for ${own.name}`;
-   fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(verdict)}</strong><p>${escape(allyNotes(p))}</p><p>${escape(enemyNotes(p))}</p></div></div>${metricBoxes(p)}${evidence(p,result.sourceDates)}`;
-  }
-  $('#hudson-match-tip').hidden=!enemies.includes('hudson');
-  $('#hudson-match-tip').textContent=hudsonTactic;
-  $('#counter-context').textContent=enemies.length?'Swap options for the enemies entered':'';
-  $('#counter-source-note').textContent='Map and tier data, teammate pair results, and matchups for the enemies entered.';
+  renderFit(result,own,comparison,enemies);
+  $('#counter-context').textContent=enemies.length?'Swap options':'';
   $('#switch-verdict').hidden=!!own||!enemies.length;
   $('#switch-verdict').textContent='Choose your hero above to compare it with these options.';
   const picks=result.picks.filter(p=>p.hero.key!==own?.key);
@@ -186,8 +262,7 @@ export function createCounterPanel({
     <div class="counter-card-top"><img src="${p.hero.image}" alt=""><div><h3>${escape(p.hero.name)}</h3></div><button class="save-small" data-counter-save="${p.hero.key}" aria-label="Toggle ${escape(p.hero.name)} in practice pool">${getPool().includes(p.hero.key)?'✓':'+'}</button></div>
     ${metricBoxes(p)}<p class="counter-coverage">${escape(enemyNotes(p))}</p>
     ${teammates.length?`<p class="counter-caution">${escape(allyNotes(p))}</p>`:''}
-    ${p.bad[0]&&models[p.hero.key]?.bad.find(r=>r.keys.includes(p.bad[0].enemy))?`<p class="counter-caution">${escape(models[p.hero.key].bad.find(r=>r.keys.includes(p.bad[0].enemy)).text)}</p>`:''}
-    ${patchSummary(p.hero.key,state.queue)?`<p class="patch-highlight">Season 6 · ${escape(patchSummary(p.hero.key,state.queue))}</p>`:''}
+    ${p.sidePlan?.label?`<p class="counter-caution">${escape(p.sidePlan.label)} on ${escape(state.side)}</p>`:''}
     <button class="play-hero" data-play="${p.hero.key}">Use ${escape(p.hero.name)}</button>
     ${evidence(p,result.sourceDates)}
    </article>`).join(''):'<div class="counter-empty"><strong>No qualifying swap with these filters.</strong></div>';
@@ -211,7 +286,7 @@ export function createCounterPanel({
   const limit=rules().limits[h.role]-(h.role===getState().role?1:0);
   return teammates.length<rules().size-1&&h.key!==getCurrent()&&!teammates.includes(h.key)&&teammates.filter(k=>hero(k).role===h.role).length<limit;
  }
- function openSlot(role){return comp.findIndex((key,index)=>!key&&(!rules().roles[index]||rules().roles[index]===role))}
+ function openSlot(role,team=comp){return team.findIndex((key,index)=>!key&&(!rules().roles[index]||rules().roles[index]===role))}
  function renderPicker(){
   const q=normalizeName($('#enemy-search').value);
   const editing=active!==null&&(picker==='ally'||!!comp[active]);
@@ -238,6 +313,7 @@ export function createCounterPanel({
    const index=active??openSlot(selected.role);
    comp=selectEnemy(comp,index,key,roster,getState().queue);
   }
+  clearQuickSearch();
   save();
   $('#enemy-dialog').close();
   render();
@@ -250,7 +326,40 @@ export function createCounterPanel({
  $('#enemy-start').onclick=()=>open('enemy');
  $('#ally-start').onclick=()=>open('ally');
  $('#ally-chips').onclick=e=>{const b=e.target.closest('[data-ally-key]');if(b)open('ally',b.dataset.allyKey)};
- $('#enemy-slots').onclick=e=>{const b=e.target.closest('[data-enemy-slot]');if(b)open('enemy',Number(b.dataset.enemySlot))};
+ $('#enemy-slots').onclick=e=>{const b=e.target.closest('[data-enemy-slot]');if(b)editQuickSlot(Number(b.dataset.enemySlot))};
+ quickSearch.oninput=renderQuickSearch;
+ quickSearch.onkeydown=event=>{
+  if(event.key==='Escape'){
+   event.preventDefault();clearQuickSearch();renderQuickSearch();
+  }
+  if(event.key!=='Enter')return;
+  event.preventDefault();
+  const term=normalizeName(quickSearch.value);
+  if(!term)return;
+  const names=hero=>[normalizeName(hero.name),normalizeName(hero.key)];
+  const exact=quickMatches.find(candidate=>names(candidate).includes(term));
+  const prefixes=quickMatches.filter(candidate=>names(candidate).some(name=>name.startsWith(term)));
+  const match=exact??(prefixes.length===1?prefixes[0]:quickMatches.length===1?quickMatches[0]:null);
+  if(match){chooseQuickEnemy(match.key);return}
+  if(quickMatches.length){
+   $('#quick-enemy-status').hidden=false;
+   $('#quick-enemy-status').textContent='Choose a result or keep typing.';
+  }
+ };
+ $('#quick-enemy-options').onclick=event=>{
+  const button=event.target.closest('[data-quick-enemy]');
+  if(button)chooseQuickEnemy(button.dataset.quickEnemy);
+ };
+ $('#quick-cancel').onclick=()=>{clearQuickSearch();renderQuickSearch();quickSearch.focus()};
+ $('#quick-remove').onclick=()=>{
+  if(quickSlot===null||!comp[quickSlot])return;
+  comp=selectEnemy(comp,quickSlot,null,roster,getState().queue);
+  clearQuickSearch();
+  save();
+  render();
+  quickSearch.focus();
+ };
+ $('#match-side').onchange=event=>onSideChange(event.target.value);
  $('#enemy-picker-slots').onclick=e=>{
   const ally=e.target.closest('[data-ally-key]');
   const enemy=e.target.closest('[data-enemy-slot]');
@@ -267,7 +376,7 @@ export function createCounterPanel({
   save();$('#enemy-dialog').close();render();
  };
  $('#clear-enemies').onclick=()=>{
-  comp=rules().roles.map(()=>null);current={};allies=[];
+  comp=rules().roles.map(()=>null);current={};allies=[];clearQuickSearch();
   save();
   try{sessionStorage.removeItem(storageKey('current'));sessionStorage.removeItem(storageKey('allies'))}catch{}
   render();onNewMatch();
@@ -279,9 +388,9 @@ export function createCounterPanel({
  $('#counter-method').onclick=()=>$('#about-dialog').showModal();
  document.addEventListener('keydown',e=>{
   if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||$('#pick-view').hidden)return;
-  if(e.key.toLowerCase()==='e'){e.preventDefault();open('enemy')}
+  if(e.key.toLowerCase()==='e'){e.preventDefault();quickSearch.focus()}
   else if(e.key.toLowerCase()==='a'){e.preventDefault();open('ally')}
-  else if(/^[1-6]$/.test(e.key)&&Number(e.key)<=rules().size){e.preventDefault();open('enemy',Number(e.key)-1)}
+  else if(/^[1-6]$/.test(e.key)&&Number(e.key)<=rules().size){e.preventDefault();editQuickSlot(Number(e.key)-1)}
  });
  render();
  return {render,setCurrent,getCurrent,getAllies,restore,getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
