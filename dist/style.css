@@ -209,16 +209,11 @@
  #enemy-slots .enemy-slot{min-height:44px}
 }
 
-.perk-panel select{margin-left:8px;min-height:42px}
-.perk-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-.perk-tier{padding:10px 12px;border:1px solid #46546a;border-radius:6px;background:#141c29}
-.perk-tier h3,.perk-tier p,.perk-tier ul{margin:0}
-.perk-tier h3{font-size:.95rem}
-.perk-tier small{color:var(--muted);font-weight:400}
-.perk-tier h3 small{margin-left:6px}
-.perk-tier .perk-note{color:var(--green);font-size:.9rem;margin:4px 0}
-.perk-tier ul{list-style:none;padding:0}
-.perk-tier li{border-top:1px solid #354157;padding:6px 0}
-.perk-tier li small{margin-left:6px}
-.perk-tier li p{color:var(--muted);font-size:.85rem;margin-top:2px}
-@media(max-width:660px){.perk-options{grid-template-columns:1fr}}
+.perk-panel{margin:8px 0}
+.perk-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.perk-heading h3{font-size:.88rem;margin:0}
+.perk-heading a{font-size:.75rem;color:var(--muted)}
+.perk-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.perk-tier{display:flex;flex-direction:column;gap:2px;padding:6px 9px;border:1px solid #46546a;border-radius:6px;background:#141c29;overflow-wrap:anywhere}
+.perk-tier strong{font-size:.91rem}
+.perk-level,.perk-tier small{color:var(--muted);font-size:.72rem}
