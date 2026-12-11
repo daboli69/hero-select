@@ -75,6 +75,9 @@ def trial(page, build, device, steps):
         expect(page.locator('#current-fit strong').first).to_be_visible()
         verdict = page.locator('#current-fit strong').first.inner_text()
         assert verdict.strip()
+        reason = page.locator('#current-fit .fit-hero p').filter(has_text='enemies rated').first
+        expect(reason).to_be_visible()
+        assert reason.inner_text().strip()
         phases['verdict available'] += perf_counter()-inspect
     return {'seconds':round(perf_counter()-start, 3), 'inputs':actions, 'input_errors':input_errors,
             'phase_seconds':{k:round(v, 3) for k,v in phases.items()}}
@@ -187,6 +190,9 @@ def verify():
             page.locator('#enemy-slots .filled').filter(has_text='Kiriko').tap()
             page.locator('#quick-remove').tap()
             assert actual_lineup(queue) == set(enemies)-{'kiriko'}
+            page.locator('[data-repeat="kiriko"]').tap()
+            assert actual_lineup(queue) == set(enemies)
+            expect(page.locator('#train-hero')).to_have_attribute('href','trainer.html?hero=cassidy')
 
         page.locator('#counter-team').click()
         expect(page.locator('#lookup-side')).to_have_value('defense')

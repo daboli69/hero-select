@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sensitivity trainer · Hero Select</title><link rel="stylesheet" href="style.css?v=20"><style>
+main{max-width:950px;margin:auto;padding:20px}h1{font-size:clamp(28px,5vw,48px)}.settings{display:flex;gap:12px;flex-wrap:wrap}.settings label{display:grid;gap:4px}.settings input,.settings select{max-width:145px;padding:8px}.training{border:1px solid #405069;background:#152032;border-radius:8px;padding:14px;margin:12px 0}canvas{display:block;width:100%;height:auto;background:#101723;border-radius:6px}#status{min-height:2.6em}button{min-height:42px}#answer{color:#c3eece}a{color:#ffae80}
+</style></head><body><main><a href="./">← Hero Select</a><h1>Sensitivity trainer</h1><div class="settings">
+<label>Hero<select id="hero"><option value="tracer">Tracer</option><option value="cassidy">Cassidy</option><option value="soldier-76">Soldier: 76</option><option value="ana">Ana</option></select></label>
+<label id="modefield">Aim mode<select id="mode"><option>Unscoped</option><option>Scoped</option></select></label>
+<label>DPI<input id="dpi" type="number" min="1" value="800"></label><label>Overwatch sensitivity<input id="sens" type="number" min=".01" step=".01" value="4"></label>
+<label id="scopefield">Relative scoped %<input id="scope" type="number" min=".01" max="100" value="40" step=".01"></label></div>
+<p id="units"></p><section class="training"><p id="drill"></p><p id="status" role="status"></p><button id="go">Calibrate mouse</button> <button id="reset">Restart</button><canvas id="arena" width="900" height="420" aria-label="Aim drill with center crosshair"></canvas></section>
+<section id="answer" aria-live="polite"></section><button id="confirm" hidden>Confirmed in Practice Range</button>
+<script type="module" src="trainer.mjs"></script></main></body></html>

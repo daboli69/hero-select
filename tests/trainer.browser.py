@@ -1,0 +1,33 @@
+import sys
+from playwright.sync_api import sync_playwright,expect
+url=sys.argv[1].rstrip('/')+'/trainer.html'
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    page=b.new_page()
+    page.goto(url+'?hero=ana')
+    expect(page.locator('#hero')).to_have_value('ana')
+    page.locator('#mode').select_option('Scoped')
+    expect(page.locator('#scope')).to_be_visible()
+    expect(page.locator('#units')).to_contain_text('108.2 cm/360')
+    page.locator('#hero').select_option('cassidy')
+    expect(page.locator('#scope')).to_be_hidden()
+    expect(page.locator('#units')).to_contain_text('43.3 cm/360')
+    page.clock.install()
+    page.locator('#go').click()
+    expect(page.locator('#status')).to_contain_text('one sweep')
+    page.evaluate("""document.dispatchEvent(new MouseEvent('mousemove',{movementX:3150}))""")
+    page.evaluate("""document.querySelector('canvas').dispatchEvent(new MouseEvent('mousedown'))""")
+    expect(page.locator('#units')).to_contain_text('315 browser counts/cm')
+    for _ in range(10):
+        page.locator('#go').click()
+        page.clock.run_for(9100)
+    expect(page.locator('#answer')).to_contain_text('Keep 4 sensitivity')
+    expect(page.locator('#answer')).to_contain_text('Pending Practice Range')
+    page.locator('#confirm').click()
+    expect(page.locator('#answer')).to_contain_text('Confirmed in Practice Range')
+    page.reload()
+    page.locator('#hero').select_option('cassidy')
+    expect(page.locator('#answer')).to_contain_text('Keep 4')
+    page.locator('#hero').select_option('tracer')
+    expect(page.locator('#answer')).to_be_empty()
+    print('Verified hero, scope, physical-sweep conversion, ten blocks, baseline, persistence and confirmation')
