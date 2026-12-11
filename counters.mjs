@@ -176,13 +176,15 @@ export function createCounterPanel({
   const shared=comparison.best&&ratedPairs(comparison.best).some(pair=>rated.some(ownPair=>ownPair.enemy===pair.enemy));
   const action=enemies.length&&!shared?'limited':comparison.action;
   const headline=action==='stay'?`Stay on ${own.name}`
-   :action==='consider'?`Consider ${comparison.best.hero.name}`
+   :action==='consider'?`Consider swapping off ${own.name}`
    :enemies.length?`Hold ${own.name} for now`:`Playing ${own.name}`;
   const why=enemies.length
    ?`${rated.length} of ${enemies.length} enemies rated · ${action==='limited'?'Limited matchup comparison':enemyNotes(pick)}`
    :`Add a spotted enemy for a stay or swap check.`;
+  const backup=result.picks.find(p=>p.hero.key!==own.key);
+  const alternative=enemies.length&&backup?`<p>Best alternative · ${escape(backup.hero.name)} · ${escape(enemyNotes(backup))}</p>`:'';
   const tip=enemies.length?`<p class="match-fight-tip">${escape(nextFightTip(pick,enemies))}</p>`:'';
-  fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(headline)}</strong><p>${escape(why)}</p>${tip}</div></div>
+  fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(headline)}</strong>${alternative}<p>${escape(why)}</p>${tip}</div></div>
    ${metricBoxes(pick)}${evidence(pick,result.sourceDates)}`;
  }
  function quickCandidate(candidate){
@@ -221,6 +223,8 @@ export function createCounterPanel({
   const next=candidate&&quickCandidate(candidate);
   if(!next)return;
   comp=next;
+  const recent=read('hs-recent-enemies',[]);
+  try{sessionStorage.setItem('hs-recent-enemies',JSON.stringify([key,...recent.filter(k=>k!==key)].slice(0,3)))}catch{}
   clearQuickSearch();
   save();
   render();
@@ -232,6 +236,9 @@ export function createCounterPanel({
   if(allies.some(key=>banned.includes(key))){allies=allies.filter(key=>!banned.includes(key));save()}
   if(banned.includes(current[state.role])){current[state.role]=null;save()}
   const enemies=comp.filter(Boolean),teammates=getAllies(),own=hero(getCurrent());
+  $('#train-hero').href='trainer.html'+(own?'?hero='+encodeURIComponent(own.key):'');
+  const recent=read('hs-recent-enemies',[]).map(hero).filter(h=>h&&quickCandidate(h));
+  $('#recent-enemies').innerHTML=recent.length?'Recent '+recent.map(h=>`<button type="button" data-repeat="${h.key}">${escape(h.name)}</button>`).join(' '):'';
   document.body.classList.toggle('has-enemies',enemies.length>0);
   document.body.classList.toggle('has-current',!!own);
   $('#enemy-slots').hidden=!enemies.length;
@@ -327,6 +334,7 @@ export function createCounterPanel({
  $('#ally-start').onclick=()=>open('ally');
  $('#ally-chips').onclick=e=>{const b=e.target.closest('[data-ally-key]');if(b)open('ally',b.dataset.allyKey)};
  $('#enemy-slots').onclick=e=>{const b=e.target.closest('[data-enemy-slot]');if(b)editQuickSlot(Number(b.dataset.enemySlot))};
+ $('#recent-enemies').onclick=e=>{const b=e.target.closest('[data-repeat]');if(b)chooseQuickEnemy(b.dataset.repeat)};
  quickSearch.oninput=renderQuickSearch;
  quickSearch.onkeydown=event=>{
   if(event.key==='Escape'){

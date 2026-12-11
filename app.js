@@ -7,7 +7,7 @@ import {createBanPanel} from './bans.mjs';
 import {recommend} from './recommend.mjs?v=17';
 import {preMatchCard} from './recommend-ui.mjs';
 import {renderSources} from './sources.mjs';
-import {createCounterPanel} from './counters.mjs?v=17';
+import {createCounterPanel} from './counters.mjs?v=20';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
