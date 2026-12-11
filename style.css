@@ -298,10 +298,10 @@
 .torb-turret summary{cursor:pointer}
 .torb-turret summary span{display:block;margin-top:2px}
 .torb-turret p{margin:6px 0}
-#torb-practice,#climb-view{max-width:800px;margin:14px 0 20px}
-.torb-backup,#climb-summary,.climb-form,.climb-row{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:12px;margin:8px 0}
-.torb-backup h3,#climb-summary h2{margin:0}
-.torb-backup p,#climb-summary p{margin:6px 0}
+#practice-backups,#climb-view{max-width:800px;margin:14px 0 20px}
+.practice-backup,#climb-summary,.climb-form,.climb-row{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:12px;margin:8px 0}
+.practice-backup h3,#climb-summary h2{margin:0}
+.practice-backup p,#climb-summary p{margin:6px 0}
 .climb-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px;align-items:end}
 .climb-form label{display:grid;gap:3px;font-size:.86rem}
 .climb-form input,.climb-form select,.climb-form button,.climb-row button{min-height:44px;padding:6px 8px}
@@ -404,3 +404,6 @@ body.match-focused>header,body.match-focused>main>:not(#live-match){display:none
 .match-shortcuts-off .map-field kbd{display:none}
 #fight-actions #match-focus-toggle{min-height:44px;padding:5px 9px}
 #settings-dialog .shortcut-preference{display:flex;align-items:center;gap:7px;min-height:44px}
+
+.practice-main-control{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0;font-weight:600}
+.practice-main-control select{min-height:44px;max-width:100%;background:#182132;color:var(--text);border:1px solid #637185;border-radius:5px;padding:6px 10px}
