@@ -7,7 +7,7 @@ import {createBanPanel} from './bans.mjs';
 import {recommend} from './recommend.mjs?v=17';
 import {preMatchCard} from './recommend-ui.mjs';
 import {renderSources} from './sources.mjs';
-import {createCounterPanel} from './counters.mjs?v=22';
+import {createCounterPanel} from './counters.mjs?v=23';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -100,7 +100,7 @@ function switchView(next){
  document.body.classList.toggle('carry-open',view==='carry');
  $('#season-view').hidden=view!=='season';
  $('#match-setup').hidden=view==='season';
- $('#pick-intro').hidden=view!=='pick';
+ $('#setup-playing').hidden=view!=='pick';
  document.body.classList.toggle('counters-open',view==='counters');
  for(const button of $$('[data-tab]')){
   const active=button.dataset.tab===view;
@@ -133,7 +133,11 @@ $('#counter-team').onclick=()=>{
  switchView('counters');
  $('#counters-view').scrollIntoView({block:'start'});
 };
-$$('[data-role]').forEach(b=>b.onclick=()=>{state.role=b.dataset.role;persist();render()});$('#rank').onchange=e=>{state.rank=e.target.value;persist();loadStats()};$('#map-open').onclick=openMaps;$('#map-search').oninput=renderMaps;$('#map-filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;renderMaps()}};$('#map-dialog').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;state.map=b.dataset.map;recent=[state.map,...recent.filter(k=>k!==state.map)].slice(0,4);write('hs-recent',recent);persist();$('#map-dialog').close();loadStats()});$('#refresh').onclick=()=>loadStats(true);$('#map-picks-toggle').onclick=toggleMapPicks;$('#only-pool').onchange=()=>render();$('#settings').onclick=()=>{$('#platform').value=state.platform;$('#region').value=state.region;$('#minimum').value=state.minimum??48;$('#settings-dialog').showModal()};$('#save-settings').onclick=()=>{state.platform=$('#platform').value;state.region=$('#region').value;state.minimum=Number($('#minimum').value);persist();$('#settings-dialog').close();loadStats()};$('#about').onclick=()=>$('#about-dialog').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());$$('[data-tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.tab));$('#carry-difficulty').onchange=renderCarryView;$('#open-practice').onclick=()=>switchView('practice');$('#back-pick').onclick=()=>switchView('pick');document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){
+$$('[data-role]').forEach(b=>b.onclick=()=>{state.role=b.dataset.role;persist();render()});$('#rank').onchange=e=>{state.rank=e.target.value;persist();loadStats()};$('#map-open').onclick=openMaps;$('#fight-map').onclick=openMaps;$('#enemy-shortcut').onclick=()=>{
+ const search=$('#enemy-quick-search');
+ search.scrollIntoView({block:'center'});
+ search.focus({preventScroll:true});
+};$('#map-search').oninput=renderMaps;$('#map-filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;renderMaps()}};$('#map-dialog').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;state.map=b.dataset.map;recent=[state.map,...recent.filter(k=>k!==state.map)].slice(0,4);write('hs-recent',recent);persist();$('#map-dialog').close();loadStats()});$('#refresh').onclick=()=>loadStats(true);$('#map-picks-toggle').onclick=toggleMapPicks;$('#only-pool').onchange=()=>render();$('#settings').onclick=()=>{$('#platform').value=state.platform;$('#region').value=state.region;$('#minimum').value=state.minimum??48;$('#settings-dialog').showModal()};$('#save-settings').onclick=()=>{state.platform=$('#platform').value;state.region=$('#region').value;state.minimum=Number($('#minimum').value);persist();$('#settings-dialog').close();loadStats()};$('#about').onclick=()=>$('#about-dialog').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());$$('[data-tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.tab));$('#carry-difficulty').onchange=renderCarryView;$('#open-practice').onclick=()=>switchView('practice');$('#back-pick').onclick=()=>switchView('pick');document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){
  counterPanel?.setCurrent(play.dataset.play);
  if(counterPanel?.getCurrent()===play.dataset.play){
   $('#fight-check').scrollIntoView({block:'start'});
