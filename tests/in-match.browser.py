@@ -223,6 +223,40 @@ def verify():
         expect(page.locator('#perk-panel')).to_be_visible()
         expect(page.locator('#perk-options .perk-tier strong')).to_have_count(2)
         assert not errors, errors
+
+        familiar = browser.new_page(**DEVICE['phone touch'])
+        familiar.route('**/overfast-api.tekrop.fr/**', lambda route: route.abort())
+        familiar.add_init_script("""if (!localStorage.getItem('hs-pool')) {
+            localStorage.setItem('hs-pool', '["mei","ashe","ana"]');
+            localStorage.setItem('hs-settings', '{"rank":"gold","map":"kings-row","side":"defense"}');
+        }""")
+        familiar.goto(ARGS.url)
+        for queue in rosters:
+            familiar.locator('#queue').select_option(queue)
+            familiar.locator('#current-hero').select_option('cassidy')
+            search = familiar.locator('#enemy-quick-search')
+            search.fill('winston')
+            familiar.locator('[data-quick-enemy="winston"]').tap()
+            fit = familiar.locator('#current-fit')
+            expect(fit).to_contain_text('Practice pool')
+            if queue == '5v5':
+                expect(fit.locator('strong').first).to_have_text('Consider Mei')
+                expect(familiar.locator('#counter-results h3').first).to_have_text('Torbjörn')
+            else:
+                assert fit.locator('strong').first.inner_text() in {'Consider Mei','Consider Ashe','Stay on Cassidy'}
+            assert not familiar.locator('#counter-only-pool').is_checked()
+            familiar.locator('#enemy-slots .filled').filter(has_text='Winston').tap()
+            search.fill('hudson')
+            familiar.locator('[data-quick-enemy="hudson"]').tap()
+            familiar.reload()
+            expect(familiar.locator('#queue')).to_have_value(queue)
+            expect(familiar.locator('#rank')).to_have_value('gold')
+            expect(familiar.locator('#map-label')).to_have_text('King’s Row')
+            expect(familiar.locator('#match-side')).to_have_value('defense')
+            expect(familiar.locator('#current-hero')).to_have_value('cassidy')
+            expect(fit.locator('strong').first).to_have_text('Stay on Cassidy')
+            expect(fit).to_contain_text('0 of 1 enemies rated for Cassidy')
+        print('Verified practical pool verdict and corrections after reload in all queues.')
         print('Verified all queues, map/rank/side and team fit, partial lineups, corrections, evidence, and perks.')
         browser.close()
 

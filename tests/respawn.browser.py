@@ -35,7 +35,7 @@ def show(page, locator):
         gestures += 1
 
 
-def attempt(page, url, steps, budget, touch):
+def attempt(page, url, steps, budget, touch, practical):
     page.add_init_script("""(() => {
         localStorage.setItem('hs-settings', JSON.stringify({
           role:'damage',rank:'gold',map:'kings-row',queue:'5v5',platform:'pc',region:'americas',side:'defense'
@@ -43,13 +43,16 @@ def attempt(page, url, steps, budget, touch):
         sessionStorage.setItem('hs-current', '{"damage":"cassidy"}');
         sessionStorage.setItem('hs-allies', '["ana"]');
     })()""")
+    if practical:
+        page.add_init_script("localStorage.setItem('hs-pool','[\"cassidy\",\"mei\",\"ashe\"]')")
     page.route('**/overfast-api.tekrop.fr/**', lambda route: route.abort())
     page.goto(url, wait_until='domcontentloaded')
     page.wait_for_function("document.querySelector('#current-hero').value === 'cassidy'")
     page.evaluate('scrollTo(0, 0)')
     search = page.locator('#enemy-quick-search')
     entry = review = access = 0.0
-    entry_scrolls = review_scrolls = errors = 0
+    entry_scrolls = review_scrolls = errors = filter_uses = 0
+    filter_time = 0.0
     expected = set()
     for enemy, prefix, wrong_enemy in steps:
         start = perf_counter()
@@ -81,16 +84,32 @@ def attempt(page, url, steps, budget, touch):
         reason = page.locator('#current-fit .fit-hero p').first
         review_scrolls += show(page, verdict)
         review_scrolls += show(page, reason)
-        assert verdict.inner_text().strip() and reason.inner_text().strip()
+        answer = verdict.inner_text().strip()
+        if practical and answer.startswith('Consider ') and answer.removeprefix('Consider ') not in {'Mei','Ashe'}:
+            filter_start = perf_counter()
+            filter_uses += 1
+            toggle = page.locator('#counter-only-pool').locator('..')
+            review_scrolls += show(page, toggle)
+            sleep(ACTION_DELAY)
+            (toggle.tap if touch else toggle.click)()
+            review_scrolls += show(page, verdict)
+            review_scrolls += show(page, reason)
+            filter_time += perf_counter() - filter_start
+            answer = verdict.inner_text().strip()
+        if practical:
+            assert answer in {'Stay on Cassidy','Consider Mei','Consider Ashe'}, answer
+        assert answer and reason.inner_text().strip()
         review += perf_counter() - start
     return dict(entry=entry, entry_access=access, find_verdict=review, total=entry + review,
                 entry_scrolls=entry_scrolls, review_scrolls=review_scrolls, errors=errors,
+                filter_time=filter_time, filter_uses=filter_uses,
                 window=budget, missed_window=entry + review > budget)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('url')
+    parser.add_argument('--practical', action='store_true', help='Require a named swap from a seeded practice pool.')
     parser.add_argument('--repeats', type=int, default=3)
     args = parser.parse_args()
     results = []
@@ -100,7 +119,7 @@ def main():
             for name, (budget, steps) in CASES.items():
                 for _ in range(args.repeats):
                     page = browser.new_page(**opts)
-                    results.append(dict(device=device, case=name, **attempt(page, args.url, steps, budget, opts.get('has_touch', False))))
+                    results.append(dict(device=device, case=name, **attempt(page, args.url, steps, budget, opts.get('has_touch', False), args.practical)))
                     page.close()
         browser.close()
     print(json.dumps({'median_total': median(row['total'] for row in results),

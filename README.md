@@ -63,3 +63,17 @@ To reproduce the rolling comparison, run
 Use the November 28 deployed data archive (workspace site revision
 `1340ae0`), with Counterwatch Gold 5v5 slice versions 141 and 154. Gold is
 the default tier used for the audit.
+
+### Practical swaps and Cassidy confirmation
+
+When you have saved heroes for your selected role, the first stay-or-swap
+verdict checks those heroes. The full swap list is still available below.
+Use the scoreboard simulation with the seeded practice pool by adding
+`--practical` to the command above.
+
+Cassidy's browser drill can shortlist one sensitivity for a separate
+Practice Range check. Record four matched blocks per day and run two days
+with reversed setting order and a fresh target sequence. The trainer
+records paired time-to-first-hit gains and first-shot hits. A change needs
+at least a 5% and 50 ms speed gain on each day, a speed gain in at least
+three of the four pairs, and no daily drop in first-shot hits.

@@ -165,7 +165,7 @@ export function createCounterPanel({
    ??model?.good.find(rule=>enemies.some(enemy=>rule.keys.includes(enemy)));
   return tactic?.text??pick.sidePlan?.objective??'Start the next fight near cover and keep a route back to your team.';
  }
- function renderFit(result,own,comparison,enemies){
+ function renderFit(result,own,comparison,enemies,usingPool){
   const fit=$('#current-fit');
   const pick=comparison.current;
   fit.hidden=!own||!pick;
@@ -187,11 +187,12 @@ export function createCounterPanel({
    reason=edge.gain>.08?`Better rated against ${hero(edge.enemy).name}.`
     :`Better overall fit with ${hero(edge.enemy).name} spotted.`;
   }else if(enemies.length){
-   reason=action==='limited'?nextFightTip(pick,enemies):enemyNotes(pick);
+   reason=nextFightTip(pick,enemies);
   }
-  const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}</p>`:'';
+  const poolNote=usingPool&&enemies.length?' · Practice pool':'';
+  const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}</p>`:'';
   fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(headline)}</strong><p>${escape(reason)}</p>${coverage}</div></div>
-   ${metricBoxes(pick)}${evidence(pick,result.sourceDates)}`;
+   ${metricBoxes(pick)}${evidence(action==='consider'?alternative:pick,result.sourceDates)}`;
  }
  function quickCandidate(candidate){
   const next=comp.slice();
@@ -270,8 +271,11 @@ export function createCounterPanel({
    sidePlan:enemies.length?candidate=>getSidePlan(candidate,state.side,mapType):undefined,
    pool:$('#counter-only-pool').checked?[...getPool(),own?.key]:null
   });
-  const comparison=compareHero(result,own?.key);
-  renderFit(result,own,comparison,enemies);
+  const saved=getPool();
+  const usingPool=!!own&&saved.some(key=>hero(key)?.role===state.role);
+  const picksForVerdict=usingPool?result.picks.filter(p=>p.hero.key===own.key||saved.includes(p.hero.key)):result.picks;
+  const comparison=compareHero({...result,picks:picksForVerdict},own?.key);
+  renderFit(result,own,comparison,enemies,usingPool);
   $('#counter-context').textContent=enemies.length?'Swap options':'';
   $('#switch-verdict').hidden=!!own||!enemies.length;
   $('#switch-verdict').textContent='Choose your hero above to compare it with these options.';
