@@ -27,3 +27,39 @@ node --test tests/*.test.mjs
 ```
 
 [Blizzard Season 6 patch notes](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2026/12/)
+
+## In-match verification
+
+With a current hero selected, Quick pick puts enemy entry and the stay-or-swap
+verdict above the match settings. Tap an enemy chip to correct it.
+
+Run the scoreboard simulations with Python Playwright and Chromium using
+`python tests/respawn.browser.py https://daboli69.github.io/hero-select/`.
+The clock measures scripted entry and finding the answer. The simulated
+deadlines are 8 seconds for single-enemy and correction scenarios and 20
+seconds for the gradual lineup scenario.
+
+### Matchup evidence audit
+
+- Counterwatch's dated Gold 5v5 and 6v6 slices publish opponent IDs, sample
+  counts and observed win rates. These pairs pool maps, sides, regions,
+  platforms and game types. The 6v6 rows also pool both queue formats.
+  The two Gold extracts published December 10 contain 3,078 and 2,995
+  rows respectively, including mirrors and thin samples. Row counts
+  represent matchup entries, with matches able to contribute to several entries.
+- Counterwatch's patch segments contain hero-level matches and wins by
+  format, rank and game type. The tested segments have no opposing hero or
+  map column. The regular map rows have no opponent column.
+- The November 27 and December 10 rolling pair extracts overlap. The
+  candidate's agreement with the later pooled rates rose from 48.45% to
+  49.82% across 10,857 within-role hero comparisons for 54 enemies. The
+  95% interval from resampling enemy groups was +0.98 to +1.76 percentage
+  points. This describes sensitivity to the enemies sampled. Overlapping
+  matches and missing map-specific pair results prevent patch or map validation.
+  Estimating the effect of swapping would require pre- and post-swap observations.
+
+To reproduce the rolling comparison, run
+`node scripts/check-matchup-samples.mjs FROZEN_DIST EARLIER_SLICE LATER_SLICE`.
+Use the November 28 deployed data archive (workspace site revision
+`1340ae0`), with Counterwatch Gold 5v5 slice versions 141 and 154. Gold is
+the default tier used for the audit.

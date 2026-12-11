@@ -143,6 +143,8 @@ def verify():
             expect(page.locator('#rank')).to_have_value('platinum')
             expect(page.locator('#match-side')).to_have_value('defense')
             page.locator('#current-hero').select_option('cassidy')
+            page.evaluate('scrollTo(0, 0)')
+            expect(page.locator('#live-match #enemy-quick-search')).to_be_in_viewport()
             team = page.locator('.match-team').filter(has=page.locator('#ally-start'))
             if team.get_attribute('open') is None:
                 team.locator('summary').click()
@@ -155,13 +157,21 @@ def verify():
             expect(page.locator('#quick-enemy-status')).to_have_text('Choose a result or keep typing.')
             assert not actual_lineup(queue)
             enter('hudson')
-            expect(page.locator('#current-fit')).to_contain_text('0 of 1 enemies rated')
-            expect(page.locator('#current-fit')).to_contain_text('Weatherproof')
+            expect(page.locator('#current-fit')).to_contain_text('0 of 1 enemies rated for Cassidy')
+            expect(page.locator('#current-fit strong').first).to_have_text('Stay on Cassidy')
+            expect(page.locator('#current-fit p').first).to_contain_text('Hudson')
             expect(page.locator('#current-fit strong').first).to_be_in_viewport()
             page.locator('#enemy-slots .filled').filter(has_text='Hudson').tap()
             expect(page.locator('#enemy-quick-label')).to_have_text('Replace Hudson')
             enter(enemies[0])
             assert actual_lineup(queue) == {enemies[0]}
+            expect(page.locator('#current-fit')).to_contain_text('1 of 1 enemies rated for Cassidy')
+            verdict = page.locator('#current-fit strong').first.inner_text()
+            if verdict.startswith('Consider '):
+                assert verdict == 'Consider '+page.locator('#counter-results h3').first.inner_text()
+                expect(page.locator('#current-fit p').first).to_contain_text('Winston')
+            else:
+                assert verdict == 'Stay on Cassidy'
             for enemy in enemies[1:]:
                 enter(enemy)
             assert actual_lineup(queue) == set(enemies)
@@ -209,7 +219,8 @@ def verify():
         expect(page.locator('#perk-panel')).to_be_hidden()
         page.locator('#clear-enemies').click()
         page.locator('#top-picks [data-play]').first.click()
-        expect(page.locator('#perk-panel')).to_be_in_viewport()
+        expect(page.locator('#live-match #enemy-quick-search')).to_be_in_viewport()
+        expect(page.locator('#perk-panel')).to_be_visible()
         expect(page.locator('#perk-options .perk-tier strong')).to_have_count(2)
         assert not errors, errors
         print('Verified all queues, map/rank/side and team fit, partial lineups, corrections, evidence, and perks.')

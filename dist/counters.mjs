@@ -173,18 +173,24 @@ export function createCounterPanel({
   if(fit.hidden)return;
 
   const rated=ratedPairs(pick);
-  const shared=comparison.best&&ratedPairs(comparison.best).some(pair=>rated.some(ownPair=>ownPair.enemy===pair.enemy));
-  const action=enemies.length&&!shared?'limited':comparison.action;
-  const headline=action==='stay'?`Stay on ${own.name}`
-   :action==='consider'?`Consider swapping off ${own.name}`
-   :enemies.length?`Hold ${own.name} for now`:`Playing ${own.name}`;
-  const why=enemies.length
-   ?`${rated.length} of ${enemies.length} enemies rated · ${action==='limited'?'Limited matchup comparison':enemyNotes(pick)}`
-   :`Add a spotted enemy for a stay or swap check.`;
-  const backup=result.picks.find(p=>p.hero.key!==own.key);
-  const alternative=enemies.length&&backup?`<p>Best alternative · ${escape(backup.hero.name)} · ${escape(enemyNotes(backup))}</p>`:'';
-  const tip=enemies.length?`<p class="match-fight-tip">${escape(nextFightTip(pick,enemies))}</p>`:'';
-  fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(headline)}</strong>${alternative}<p>${escape(why)}</p>${tip}</div></div>
+  const alternative=comparison.best;
+  const shared=alternative? ratedPairs(alternative).flatMap(pair=>{
+   const current=rated.find(ownPair=>ownPair.enemy===pair.enemy);
+   return current?[{enemy:pair.enemy,gain:pair.signal-current.signal}]:[];
+  }):[];
+  const action=enemies.length&&!shared.length?'limited':comparison.action;
+  const headline=!enemies.length?`Playing ${own.name}`
+   :action==='consider'?`Consider ${alternative.hero.name}`:`Stay on ${own.name}`;
+  let reason='Add a spotted enemy for a stay or swap check.';
+  if(enemies.length&&action==='consider'){
+   const edge=shared.sort((a,b)=>b.gain-a.gain)[0];
+   reason=edge.gain>.08?`Better rated against ${hero(edge.enemy).name}.`
+    :`Better overall fit with ${hero(edge.enemy).name} spotted.`;
+  }else if(enemies.length){
+   reason=action==='limited'?nextFightTip(pick,enemies):enemyNotes(pick);
+  }
+  const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}</p>`:'';
+  fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(headline)}</strong><p>${escape(reason)}</p>${coverage}</div></div>
    ${metricBoxes(pick)}${evidence(pick,result.sourceDates)}`;
  }
  function quickCandidate(candidate){
@@ -230,12 +236,18 @@ export function createCounterPanel({
   render();
   if(matchMedia('(pointer: fine)').matches)quickSearch.focus({preventScroll:true});
  }
+ function placeFightCheck(own){
+  const check=$('#fight-check');
+  const destination=own&&compact?$('#live-match'):$('.match-inputs');
+  if(check.parentElement!==destination)destination.append(check);
+ }
  function render(){
   const state=getState(),banned=getBanned();
   if(comp.some(key=>key&&banned.includes(key))){comp=comp.map(key=>banned.includes(key)?null:key);save()}
   if(allies.some(key=>banned.includes(key))){allies=allies.filter(key=>!banned.includes(key));save()}
   if(banned.includes(current[state.role])){current[state.role]=null;save()}
   const enemies=comp.filter(Boolean),teammates=getAllies(),own=hero(getCurrent());
+  placeFightCheck(own);
   $('#train-hero').href='trainer.html'+(own?'?hero='+encodeURIComponent(own.key):'');
   const recent=read('hs-recent-enemies',[]).map(hero).filter(h=>h&&quickCandidate(h));
   $('#recent-enemies').innerHTML=recent.length?'Recent '+recent.map(h=>`<button type="button" data-repeat="${h.key}">${escape(h.name)}</button>`).join(' '):'';
@@ -392,7 +404,7 @@ export function createCounterPanel({
  $('#counter-only-pool').onchange=render;
  $('#current-hero').onchange=e=>setCurrent(e.target.value);
  $('#counter-results').onclick=e=>{const b=e.target.closest('[data-counter-save]');if(b)onSave(b.dataset.counterSave)};
- $('#game-view').onclick=()=>{compact=!compact;document.body.classList.toggle('in-game',compact);$('#game-view').textContent=compact?'More stats':'Quick view';$('#game-view').setAttribute('aria-pressed',compact)};
+ $('#game-view').onclick=()=>{compact=!compact;document.body.classList.toggle('in-game',compact);$('#game-view').textContent=compact?'More stats':'Quick view';$('#game-view').setAttribute('aria-pressed',compact);placeFightCheck(getCurrent())};
  $('#counter-method').onclick=()=>$('#about-dialog').showModal();
  document.addEventListener('keydown',e=>{
   if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||$('#pick-view').hidden)return;
