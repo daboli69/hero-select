@@ -3,6 +3,7 @@ import {findLookupHeroes,getSidePlan} from './counter-lookup.mjs?v=17';
 import {metricBoxes,evidence} from './recommend-ui.mjs';
 import {hudsonTactic} from './season.mjs';
 import {queueRules,slotLabel} from './queues.mjs';
+import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=24';
 import counterpickData from './counterpick-data.mjs';
 // Curated ability interactions. These weights express tactical judgment, not measured odds.
 export const SLOT_ROLES=['tank','damage','damage','support','support'];
@@ -163,6 +164,11 @@ export function createCounterPanel({
   }
   const tactic=threats.map(enemy=>model?.bad.find(rule=>rule.keys.includes(enemy))).find(Boolean)
    ??model?.good.find(rule=>enemies.some(enemy=>rule.keys.includes(enemy)));
+  if(key==='torbjorn'&&torbContext(getState())){
+   if(enemies.some(enemy=>groups.air.includes(enemy)))return 'Hold a covered corner. Let the turret catch their landing or doorway approach.';
+   if(enemies.includes('sigma'))return 'Play a covered side angle. Save Overload for when Sigma pushes past cover.';
+   return 'Set the turret on the route into your supports and fight from a different angle.';
+  }
   return tactic?.text??pick.sidePlan?.objective??'Start the next fight near cover and keep a route back to your team.';
  }
  function renderFit(result,own,comparison,enemies,usingPool){
@@ -192,7 +198,7 @@ export function createCounterPanel({
   const poolNote=usingPool&&enemies.length?' · Practice pool':'';
   const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}</p>`:'';
   fit.innerHTML=`<div class="fit-hero"><img src="${own.image}" alt=""><div><strong aria-live="polite">${escape(headline)}</strong><p>${escape(reason)}</p>${coverage}</div></div>
-   ${metricBoxes(pick)}${evidence(action==='consider'?alternative:pick,result.sourceDates)}`;
+   ${metricBoxes(pick)}${turretTip(getState(),own.key)}${evidence(action==='consider'?alternative:pick,result.sourceDates)}`;
  }
  function quickCandidate(candidate){
   const next=comp.slice();
@@ -287,8 +293,11 @@ export function createCounterPanel({
    pool:$('#counter-only-pool').checked?[...getPool(),own?.key]:null
   });
   const saved=getPool();
+  const isTorb=own?.key==='torbjorn'&&torbContext(state);
   const usingPool=!!own&&saved.some(key=>hero(key)?.role===state.role);
-  const picksForVerdict=usingPool?result.picks.filter(p=>p.hero.key===own.key||saved.includes(p.hero.key)):result.picks;
+  const currentPick=result.all.find(p=>p.hero.key===own?.key);
+  const picksForVerdict=result.picks.filter(p=>p.hero.key===own?.key||
+   (isTorb?saved.includes(p.hero.key)&&torbSwapAllowed(currentPick,p):!usingPool||saved.includes(p.hero.key)));
   const comparison=compareHero({...result,picks:picksForVerdict},own?.key);
   renderFit(result,own,comparison,enemies,usingPool);
   $('#counter-context').textContent=enemies.length?'Swap options':'';
