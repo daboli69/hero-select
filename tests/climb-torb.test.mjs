@@ -15,7 +15,7 @@ assert.equal(turretTip({...state,side:'offense'},'torbjorn'),'');
 assert(torbSwapAllowed({pairs:[{enemy:'pharah',signal:-.4}]},{pairs:[{enemy:'pharah',signal:.4}]}));
 assert(!torbSwapAllowed({pairs:[{enemy:'tracer',signal:.35}]},{pairs:[{enemy:'tracer',signal:.8}]}));
 
-const current={tier:'platinum',division:1,progress:20};
+const current={tier:'emerald',division:1,progress:20};
 const target={tier:'diamond',division:5,progress:0};
 const games=changes=>changes.map((change,index)=>({change,at:new Date(Date.UTC(2026,11,1,index)).toISOString()}));
 assert.equal(rankPoints(target)-rankPoints(current),80);

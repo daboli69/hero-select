@@ -1,6 +1,6 @@
 # Hero Select
 
-A static Overwatch companion for map picks, team counters, ban suggestions, and practice. Set your competitive queue, rank, map, and role before the match. Add enemies as you spot them, then choose **Counter this team** to compare your current hero and possible swaps.
+A static Overwatch companion for map picks, team counters, ban suggestions, and practice. Set your competitive queue, rank, map, and role before the match. Choose **Tank**, **DPS**, or **Support**, then use a map pick or choose your current hero to open Match view. Everyone can use the same public link with their own browser preferences.
 
 ## Season 6
 
@@ -78,11 +78,9 @@ records paired time-to-first-hit gains and first-shot hits. A change needs
 at least a 5% and 50 ms speed gain on each day, a speed gain in at least
 three of the four pairs, and no daily drop in first-shot hits.
 
-## Platinum Torbjörn and climb tracking
+## Practice backups and climb tracking
 
-Set 5v5 Role Queue, Platinum, and DPS to see Torbjörn practice backups in
-**Practice pool**. The practice card uses the selected map and the official and
-community sources available for that scope. In the PC Americas King’s Row
+Choose a base hero in **Practice pool** to find backups for that hero in your selected role. Recommendations use the selected queue, rank, map, and the applicable official and community evidence. Your practice hero and data rank are remembered for the selected role or ladder. The Platinum 5v5 Torbjörn preset retains its specific practice cues. In the PC Americas King’s Row
 bundled data, Ashe covered Pharah and Echo, and Mei covered the Sigma scenario.
 Live rates, map, bans, teammates, and the practice pool can affect results.
 The match card considers a saved backup only when it has a rated edge against
@@ -96,9 +94,7 @@ A current-patch replay and custom lobby are still needed to check that each
 spot acquires the same route and measure how each is cleared. The callout is
 limited to Platinum 5v5 Torbjörn on defense.
 
-**Climb** stores results manually in the current browser, separately by role.
-It uses the last 20–40 signed changes available for that role once at least
-20 have been logged. Match histories can record one swap and can be corrected
+**Climb** stores results manually in the current browser. Each Role Queue keeps independent Tank, DPS, and Support histories. Open Queue uses one ladder with any hero or role. Existing entries and targets are treated as 5v5 Role Queue. Each estimate uses the last 20–40 signed changes for that ladder once at least 20 have been logged. Match histories can record one swap and can be corrected
 after saving. The model resamples short groups of games and reports the middle
 80% of estimated pace as a game-count range only when the lower pace is
 positive. Use the number shown by Overwatch, and record a draw as a draw.

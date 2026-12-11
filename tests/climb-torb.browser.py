@@ -36,8 +36,8 @@ with sync_playwright() as p:
     expect(page.locator('#current-fit strong').first).to_have_text('Stay on Torbjörn')
     expect(page.locator('#current-fit')).to_contain_text('turret catch')
     page.locator('[data-tab=practice]').tap()
-    expect(page.locator('#torb-practice article h3')).to_have_text(['Ashe · Contest flyers','Mei · Pressure Sigma’s choke'])
-    page.locator('#torb-practice [data-save=ashe]').tap()
+    expect(page.locator('#practice-backups article h3')).to_have_text(['Ashe · Contest flyers','Mei · Pressure Sigma’s choke'])
+    page.locator('#practice-backups [data-save=ashe]').tap()
     page.locator('[data-tab=pick]').tap()
     expect(page.locator('#current-fit strong').first).to_have_text('Consider Ashe')
 
