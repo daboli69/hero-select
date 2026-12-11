@@ -1,4 +1,5 @@
 import {cm360,decide,drills,order,tracking} from './trainer-model.mjs';
+import {renderCassidyRange} from './cassidy-range.mjs?v=22';
 const $=id=>document.getElementById(id);
 const canvas=$('arena'),ctx=canvas.getContext('2d');
 const factors=[.95,1,1.05],period=1500,targets=6;
@@ -22,6 +23,18 @@ const shown=n=>Number(n.toFixed(2));
 function status(text){$('status').textContent=text}
 function displaySaved(){
  let result;try{result=JSON.parse(localStorage.getItem(key()))}catch{}
+ if(hero()==='cassidy'){
+  $('confirm').hidden=true;
+  $('answer').textContent=result?.message?(result.baseline===result.setting?'Browser result. ':result.range?.length===2?'Browser result and Practice Range check below. ':'Browser result · Pending Practice Range check. ')+result.message:'';
+  if(result?.message&&!Number.isFinite(result.baseline)){
+   $('answer').textContent+=' Run the browser drill again to start a two-day check.';
+  }
+  renderCassidyRange($('cassidy-range'),result,updated=>{
+   localStorage.setItem(key(),JSON.stringify(updated));displaySaved();
+  });
+  return;
+ }
+ $('cassidy-range').hidden=true;
  $('answer').textContent=result?.message?(result.confirmed?'Confirmed in Practice Range. ':'Pending Practice Range confirmation. ')+result.message:'';
  $('confirm').hidden=!result?.message||result.confirmed;
 }
@@ -93,8 +106,8 @@ function finish(){
   const mean=k=>subset.reduce((n,r)=>n+r[k],0)/subset.length;
   return `${Math.round(mean('time'))} ms ${tracking(hero())?'to acquire':'to hit'}, ${Math.round(mean('accuracy')*100)}% ${tracking(hero())?'on target':'first-shot hits'}${hero()==='cassidy'?', '+Math.round(mean('overshoot')*100)+'% overshot':''}`;
  };
- const message=`${chosen===1?'Keep':'Try'} ${setting}${scoped()?'% relative scoped sensitivity':' sensitivity'} at ${$('dpi').value} DPI${scoped()?' and '+$('sens').value+' base sensitivity':''}. Baseline averaged ${summary(1)}. ${chosen===1?'Neither adjustment consistently improved speed while preserving accuracy.':'Suggested setting averaged '+summary(chosen)+'.'} Practice Range: ${drills[hero()]} Repeat at baseline and the suggested value on another day.`;
- localStorage.setItem(key(),JSON.stringify({message,confirmed:false,setting,rows,date:new Date().toISOString()}));displaySaved();
+ const message=`${chosen===1?'Keep':hero()==='cassidy'?'Finalist':'Try'} ${setting}${scoped()?'% relative scoped sensitivity':' sensitivity'} at ${$('dpi').value} DPI${scoped()?' and '+$('sens').value+' base sensitivity':''}. Baseline averaged ${summary(1)}. ${chosen===1?'Neither adjustment consistently improved speed while preserving accuracy.':'Suggested setting averaged '+summary(chosen)+'.'} ${hero()==='cassidy'?'':`Practice Range: ${drills[hero()]} Repeat at baseline and the suggested value on another day.`}`;
+ localStorage.setItem(key(),JSON.stringify({message,confirmed:false,baseline:exact(1),dpi:Number($('dpi').value),setting,rows,date:new Date().toISOString()}));displaySaved();
  $('go').disabled=true;stage='done';status('Session complete.');
 }
 $('go').onclick=async()=>{
