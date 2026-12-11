@@ -108,8 +108,8 @@ function renderTorbPractice(){
  panel.innerHTML=`<h2>Torbjörn backups to practice</h2><p>Platinum 5v5 · ${esc(map().name)} · Community matchup ratings and map/rank results.</p>
   ${backups.length?backups.map(({pick,label,pairs,when,drill,review,sourceDates})=>`<article class="torb-backup"><h3>${esc(pick.hero.name)} · ${label}</h3>
    <p>${esc(when)}</p><p><strong>Drill</strong> ${esc(drill)}</p><p><strong>Replay check</strong> ${esc(review)}</p>
-   <p class="fineprint">${pool.includes(pick.hero.key)?'In your practice pool':'Practice candidate'} · Higher matchup rating than Torbjörn into ${pairs.map(pair=>esc(cat.enemyHeroes.find(enemy=>enemy.key===pair.enemy)?.name??pair.enemy)).join(' and ')}.</p>
-   ${saveButton(pick.hero.key,'outline-button',true)}${evidence(pick,sourceDates)}</article>`).join(''):'<p>No backup clears the available matchup and map/rank filters.</p>'}`;
+   <p class="fineprint">${pool.includes(pick.hero.key)?'Saved match backup':'Practice candidate'} · Higher matchup rating than Torbjörn into ${pairs.map(pair=>esc(cat.enemyHeroes.find(enemy=>enemy.key===pair.enemy)?.name??pair.enemy)).join(' and ')}.</p>
+   <button class="outline-button" type="button" data-save="${pick.hero.key}">${pool.includes(pick.hero.key)?'Remove from match backups':'Use as a match backup'}</button>${evidence(pick,sourceDates)}</article>`).join(''):'<p>No backup clears the available matchup and map/rank filters.</p>'}`;
 }
 function refreshWhenDue(){
  if(document.visibilityState==='visible'&&queueRules(state.queue).official&&!loading&&Date.now()-refreshAttempt>=3600000)loadStats();
