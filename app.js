@@ -7,7 +7,7 @@ import {createBanPanel} from './bans.mjs';
 import {recommend} from './recommend.mjs?v=17';
 import {preMatchCard} from './recommend-ui.mjs';
 import {renderSources} from './sources.mjs';
-import {createCounterPanel} from './counters.mjs?v=24';
+import {createCounterPanel} from './counters.mjs?v=25';
 import {createFreshness} from './freshness.mjs?v=24';
 import {createClimb} from './climb.mjs?v=24';
 import {torbBackups,torbContext} from './torb.mjs?v=24';
@@ -116,6 +116,7 @@ function refreshWhenDue(){
 }
 function switchView(next){
  view=next;
+ if(next!=='pick')counterPanel?.exitFocus();
  $('#pick-view').hidden=view!=='pick';
  $('#live-match').hidden=view!=='pick';
  $('#practice-view').hidden=view!=='practice';
@@ -165,13 +166,13 @@ $$('[data-role]').forEach(b=>b.onclick=()=>{state.role=b.dataset.role;persist();
  const search=$('#enemy-quick-search');
  search.scrollIntoView({block:'center'});
  search.focus({preventScroll:true});
-};$('#map-search').oninput=renderMaps;$('#map-filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;renderMaps()}};$('#map-dialog').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;state.map=b.dataset.map;recent=[state.map,...recent.filter(k=>k!==state.map)].slice(0,4);write('hs-recent',recent);persist();$('#map-dialog').close();loadStats()});$('#refresh').onclick=()=>loadStats(true);$('#map-picks-toggle').onclick=toggleMapPicks;$('#only-pool').onchange=()=>render();$('#settings').onclick=()=>{$('#platform').value=state.platform;$('#region').value=state.region;$('#minimum').value=state.minimum??48;$('#settings-dialog').showModal()};$('#save-settings').onclick=()=>{state.platform=$('#platform').value;state.region=$('#region').value;state.minimum=Number($('#minimum').value);persist();$('#settings-dialog').close();loadStats()};$('#about').onclick=()=>$('#about-dialog').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());$$('[data-tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.tab));$('#carry-difficulty').onchange=renderCarryView;$('#open-practice').onclick=()=>switchView('practice');$('#back-pick').onclick=()=>switchView('pick');document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){
+};$('#map-search').oninput=renderMaps;$('#map-filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;renderMaps()}};$('#map-dialog').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;state.map=b.dataset.map;recent=[state.map,...recent.filter(k=>k!==state.map)].slice(0,4);write('hs-recent',recent);persist();$('#map-dialog').close();loadStats()});$('#refresh').onclick=()=>loadStats(true);$('#map-picks-toggle').onclick=toggleMapPicks;$('#only-pool').onchange=()=>render();$('#settings').onclick=()=>{$('#match-shortcuts').checked=state.shortcuts!==false;$('#platform').value=state.platform;$('#region').value=state.region;$('#minimum').value=state.minimum??48;$('#settings-dialog').showModal()};$('#save-settings').onclick=()=>{state.shortcuts=$('#match-shortcuts').checked;state.platform=$('#platform').value;state.region=$('#region').value;state.minimum=Number($('#minimum').value);persist();$('#settings-dialog').close();loadStats()};$('#about').onclick=()=>$('#about-dialog').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());$$('[data-tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.tab));$('#carry-difficulty').onchange=renderCarryView;$('#open-practice').onclick=()=>switchView('practice');$('#back-pick').onclick=()=>switchView('pick');document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){
  counterPanel?.setCurrent(play.dataset.play);
  if(counterPanel?.getCurrent()===play.dataset.play){
   $('#fight-check').scrollIntoView({block:'start'});
   toast('Playing '+hero(play.dataset.play).name);
  }
-}const b=e.target.closest('[data-save]');if(b){const k=b.dataset.save;if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}const s=e.target.closest('[data-session]');if(s){const k=s.dataset.session;sessions[k]=(sessions[k]||0)+1;write('hs-sessions',sessions);renderPractice();toast('Practice session logged')}});$('#practice-list').addEventListener('input',e=>{if(e.target.dataset.note){notes[e.target.dataset.note+':'+state.map]=e.target.value;write('hs-notes',notes)}});document.addEventListener('keydown',e=>{if((view==='pick'||view==='counters')&&e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();openMaps()}});render();
+}const b=e.target.closest('[data-save]');if(b){const k=b.dataset.save;if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}const s=e.target.closest('[data-session]');if(s){const k=s.dataset.session;sessions[k]=(sessions[k]||0)+1;write('hs-sessions',sessions);renderPractice();toast('Practice session logged')}});$('#practice-list').addEventListener('input',e=>{if(e.target.dataset.note){notes[e.target.dataset.note+':'+state.map]=e.target.value;write('hs-notes',notes)}});document.addEventListener('keydown',e=>{if(state.shortcuts!==false&&(view==='pick'||view==='counters')&&e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();openMaps()}});render();
 try{
  const response=await fetch('snapshot.json');
  if(response.ok){
