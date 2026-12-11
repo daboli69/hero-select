@@ -1,3 +1,4 @@
+import {torbContext} from '../dist/torb.mjs';
 import {queueRules,queues,roleNames} from '../dist/queues.mjs';
 import {season,renderSeason} from '../dist/season.mjs';
 import vm from 'node:vm';import fs from 'node:fs';import assert from 'node:assert/strict';
@@ -6,7 +7,7 @@ const base=new URL('../dist/',import.meta.url),catalog=JSON.parse(fs.readFileSyn
 const nodes=new Map();const node=s=>{if(!nodes.has(s))nodes.set(s,{innerHTML:'',textContent:'',value:'',checked:false,hidden:false,disabled:false,open:false,style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},setAttribute(){},addEventListener(){},focus(){},showModal(){this.open=true},close(){this.open=false},scrollIntoView(){},append(child){child.parentElement=this},contains(){return false}});return nodes.get(s)};
 const document={querySelector:s=>s==='dialog[open]'?[...nodes.values()].find(n=>n.open):node(s),querySelectorAll:()=>[],addEventListener(){},body:{classList:{toggle(){}}},activeElement:{tagName:'BODY'}};globalThis.document=document;
 const local=new Map(),session=new Map();globalThis.sessionStorage={getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)};
-const ctx=vm.createContext({document,localStorage:{getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v)},sessionStorage,URLSearchParams,AbortController,setTimeout,clearTimeout,console,queueRules,queues,roleNames,season,renderSeason,recommend,preMatchCard,createCounterPanel,renderSources(){},fetch:()=>Promise.reject(Error('offline'))});
+const ctx=vm.createContext({document,localStorage:{getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v)},sessionStorage,URLSearchParams,AbortController,setTimeout,clearTimeout,console,queueRules,queues,roleNames,season,renderSeason,recommend,preMatchCard,createCounterPanel,torbContext,renderSources(){},fetch:()=>Promise.reject(Error('offline'))});
 vm.runInContext(fs.readFileSync(new URL('app.js',base),'utf8').replace(/^import .*;\n/gm,'').split('init().catch(')[0],ctx);
 vm.runInContext(`cat=${JSON.stringify(catalog)};stats=${JSON.stringify(snap.data)};stamp=${JSON.stringify(snap.fetchedAt)};render()`,ctx);
 assert(node('#top-picks').innerHTML.includes('BEST BALANCE'));assert(node('#top-picks').innerHTML.includes('data-play'));assert(node('#top-picks').innerHTML.includes('TIER WR'));

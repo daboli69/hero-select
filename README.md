@@ -77,3 +77,46 @@ with reversed setting order and a fresh target sequence. The trainer
 records paired time-to-first-hit gains and first-shot hits. A change needs
 at least a 5% and 50 ms speed gain on each day, a speed gain in at least
 three of the four pairs, and no daily drop in first-shot hits.
+
+## Platinum Torbjörn and climb tracking
+
+Set 5v5 Role Queue, Platinum, and DPS to see Torbjörn practice backups in
+**Practice pool**. The practice card uses the selected map and the official and
+community sources available for that scope. In the PC Americas King’s Row
+bundled data, Ashe covered Pharah and Echo, and Mei covered the Sigma scenario.
+Live rates, map, bans, teammates, and the practice pool can affect results.
+The match card considers a saved backup only when it has a rated edge against
+a spotted enemy that is a weak matchup for Torbjörn.
+
+The King’s Row Point A defense callout is a provisional Hotel flank placement.
+The comparison is the inside point-side doorway versus the objective-side wall
+outside the same exit. Both are intended to cover the same doorway. The audit
+had zero verified contested fights and zero verified uncontested fights.
+A current-patch replay and custom lobby are still needed to check that each
+spot acquires the same route and measure how each is cleared. The callout is
+limited to Platinum 5v5 Torbjörn on defense.
+
+**Climb** stores results manually in the current browser, separately by role.
+It uses the last 20–40 signed changes available for that role once at least
+20 have been logged. Match histories can record one swap and can be corrected
+after saving. The model resamples short groups of games and reports the middle
+80% of estimated pace as a game-count range only when the lower pace is
+positive. Use the number shown by Overwatch, and record a draw as a draw.
+The estimate assumes comparable matchmaking and rank modifiers and cannot
+attribute an outcome to a hero in a swapped game.
+
+### Freshness audit · December 11, 2026
+
+| Source | Published scope and data date | Deployed import or fetch | Refresh |
+| --- | --- | --- | --- |
+| Blizzard via OverFast | Competitive 5v5; upstream sample date unavailable | Live response per platform, region, tier and map. Built-in fallback is Gold PC Americas King’s Row, fetched Dec 10 at 21:50 UTC. | Open, filter change, manual refresh, and a check each hour the browser tab is active. An overdue tab checks on becoming visible. |
+| OWTICS | Season 6 (tier and region, with per-map rows); exact day unavailable | Imported Dec 10 at 21:51 UTC | Manual snapshot |
+| Counterwatch | Rolling community 5v5, selected tier; Platinum v154 generated Dec 10 at 07:51 UTC. Public manifest offered v155 on Dec 11. | Imported Dec 10 at 21:51 UTC | Manual snapshot |
+| CounterPickGG | General matchup ratings; underlying rating date unavailable | Imported Dec 10 at 21:51 UTC | Manual snapshot |
+
+GitHub Actions history before this change showed Pages deployments and no
+scheduled imports. **Data & method → Data freshness** shows the local
+per-scope request times and the bundled snapshot versions. The browser tests
+simulate an hourly request and a 503 to verify that the map and rank caches
+retain their last good values. Closed browsers leave snapshot refresh to
+manual publishing.

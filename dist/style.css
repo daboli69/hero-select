@@ -285,3 +285,21 @@
  .in-game #pick-view>.content-grid .section-title h2{font-size:25px;line-height:1.08;margin-top:4px}
  .in-game #pick-view>.content-grid .map-pick-actions{gap:4px}
 }
+
+.torb-turret{grid-column:1/-1;background:#203039;border:1px solid #4b6568;border-radius:5px;padding:6px 8px;font-size:.82rem}
+.torb-turret summary{cursor:pointer}
+.torb-turret summary span{display:block;margin-top:2px}
+.torb-turret p{margin:6px 0}
+#torb-practice,#climb-view{max-width:800px;margin:14px 0 20px}
+.torb-backup,#climb-summary,.climb-form,.climb-row{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:12px;margin:8px 0}
+.torb-backup h3,#climb-summary h2{margin:0}
+.torb-backup p,#climb-summary p{margin:6px 0}
+.climb-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px;align-items:end}
+.climb-form label{display:grid;gap:3px;font-size:.86rem}
+.climb-form input,.climb-form select,.climb-form button,.climb-row button{min-height:44px;padding:6px 8px}
+.climb-form button,.climb-row button{background:#303f55;border-radius:4px}
+.climb-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.climb-row small{display:block;color:var(--muted);margin-top:3px}
+.source-freshness{margin:10px 0}
+.source-freshness dt{font-weight:700;margin-top:10px}
+.source-freshness dd{margin-left:0;color:var(--muted)}

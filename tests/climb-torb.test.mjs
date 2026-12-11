@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {climbEstimate,rankPoints} from '../dist/climb-model.mjs';
+import {torbBackups,torbSwapAllowed,turretTip} from '../dist/torb.mjs';
+
+const state={queue:'5v5',rank:'platinum',role:'damage',map:'kings-row',side:'defense',region:'americas',platform:'pc'};
+const {heroes}=JSON.parse(readFileSync(new URL('../dist/catalog.json',import.meta.url)));
+const backups=torbBackups({state,heroes});
+assert.deepEqual(backups.map(row=>row.pick.hero.key),['ashe','mei']);
+assert(backups.every(row=>row.pairs.length&&row.pick.primaryMap&&row.pick.primaryTier));
+assert(torbBackups({state,heroes,banned:['ashe']}).every(row=>row.pick.hero.key!=='ashe'));
+assert.deepEqual(torbBackups({state:{...state,rank:'gold'},heroes}),[]);
+assert.match(turretTip(state,'torbjorn'),/Hotel/);
+assert.equal(turretTip({...state,side:'offense'},'torbjorn'),'');
+assert(torbSwapAllowed({pairs:[{enemy:'pharah',signal:-.4}]},{pairs:[{enemy:'pharah',signal:.4}]}));
+assert(!torbSwapAllowed({pairs:[{enemy:'tracer',signal:.35}]},{pairs:[{enemy:'tracer',signal:.8}]}));
+
+const current={tier:'platinum',division:1,progress:20};
+const target={tier:'diamond',division:5,progress:0};
+const games=changes=>changes.map((change,index)=>({change,at:new Date(Date.UTC(2026,11,1,index)).toISOString()}));
+assert.equal(rankPoints(target)-rankPoints(current),80);
+assert.equal(climbEstimate([],current,target).status,'missing');
+assert.equal(climbEstimate(games([12,12,12]),current,target).status,'thin');
+assert.equal(climbEstimate(games(Array(22).fill(0)),current,target).status,'flat');
+assert.equal(climbEstimate(games(Array(22).fill(-5)),current,target).status,'flat');
+const steady=climbEstimate(games(Array(25).fill(10)),current,target);
+assert.deepEqual([steady.status,steady.low,steady.high],['estimated',8,8]);
+const positive=climbEstimate(games([...Array(15).fill(10),...Array(10).fill(5)]),current,target);
+assert(positive.high>positive.low);
+assert.equal(climbEstimate(games([...Array(11).fill(12),...Array(10).fill(-12)]),current,target).status,'uncertain');
+assert.equal(climbEstimate(games(Array(22).fill(5)),target,target).status,'reached');

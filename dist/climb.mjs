@@ -1,0 +1,148 @@
+import {climbEstimate,rankLabel,rankPoints,results,tiers,validRank} from './climb-model.mjs';
+import {escape} from './recommend-ui.mjs';
+
+const storageKey='hs-climb-v1';
+const roles={damage:'DPS',support:'Support',tank:'Tank'};
+const capital=value=>value[0].toUpperCase()+value.slice(1);
+const date=value=>new Date(value).toLocaleDateString();
+const tierOptions=tiers.map(tier=>`<option value="${tier}">${capital(tier)}</option>`).join('');
+const divisionOptions=[5,4,3,2,1].map(n=>`<option>${n}</option>`).join('');
+
+export function createClimb({root,catalog,getContext}){
+ let data={entries:[],targets:{}};
+ try{
+  const stored=JSON.parse(localStorage.getItem(storageKey));
+  if(Array.isArray(stored?.entries)&&stored.targets)data=stored;
+ }catch{}
+ let editing=null,renderedContext;
+ const contextKey=({queue,role,map,rank,hero})=>[queue,role,map,rank,hero].join(':');
+ const roster=catalog.enemyHeroes??catalog.heroes;
+ const hero=key=>roster.find(entry=>entry.key===key);
+ const map=key=>catalog.maps.find(entry=>entry.key===key)?.name??'Map unavailable';
+
+ root.innerHTML=`<h1>Climb tracker</h1>
+ <p class="fineprint">5v5 Role Queue · Saved in this browser</p>
+ <div id="climb-summary"></div>
+ <form id="climb-target" class="climb-form">
+  <label>Target tier <select name="tier">${tierOptions}</select></label>
+  <label>Division <select name="division">${divisionOptions}</select></label>
+  <button type="submit">Save target</button>
+ </form>
+ <h2 id="climb-form-title">Log a match</h2><p id="climb-context"></p>
+ <form id="climb-form" class="climb-form">
+  <label>Result <select name="result" required><option value="">Choose result</option>${results.map(value=>`<option value="${value}">${capital(value)}</option>`).join('')}</select></label>
+  <label>Tier after match <select name="tier">${tierOptions}</select></label>
+  <label>Division <select name="division">${divisionOptions}</select></label>
+  <label>Progress in division (%) <input name="progress" type="number" min="0" max="100" required></label>
+  <label>Change shown (± points) <input name="change" type="number" min="-500" max="500" placeholder="Optional"></label>
+  <label>Started on <select name="hero"></select></label>
+  <label>Switched to <select name="swap"></select></label>
+  <button type="submit">Save match</button><button type="button" id="climb-cancel" hidden>Cancel edit</button>
+ </form>
+ <p id="climb-message" role="status"></p>
+ <section aria-labelledby="climb-games-title"><h2 id="climb-games-title">Recent games</h2><div id="climb-games"></div></section>
+ <section aria-labelledby="climb-heroes-title"><h2 id="climb-heroes-title">Hero results</h2><div id="climb-heroes"></div></section>`;
+ const $=selector=>root.querySelector(selector);
+ const form=$('#climb-form'),targetForm=$('#climb-target');
+ function save(next){
+  try{localStorage.setItem(storageKey,JSON.stringify(next))}
+  catch{$('#climb-message').textContent='Could not save this entry in your browser.';return false}
+  data=next;
+  return true;
+ }
+ function render(){
+  const context=getContext();
+  renderedContext=contextKey(context);
+  const previous=data.entries.filter(entry=>entry.role===context.role);
+  const latest=previous.at(-1);
+  const target=data.targets[context.role]??{tier:'diamond',division:5,progress:0};
+  const report=climbEstimate(previous,latest?.rank,target);
+  const estimates={
+   missing:'Log the signed progress shown after your games to start an estimate.',
+   thin:'The estimate needs 20 logged games with a progress change.',
+   flat:'Recent progress is flat or declining.',
+   uncertain:'Recent gains vary too much to estimate a game count.',
+   reached:'Target reached.',
+   estimated:`About ${report.low}–${report.high} games at your recent pace.`
+  };
+  const gap=latest?Math.max(0,rankPoints(target)-rankPoints(latest.rank)):null;
+  $('#climb-summary').innerHTML=`<h2>${roles[context.role]} · ${latest?`${rankLabel(latest.rank)} · ${latest.rank.progress}%`:'Rank pending first entry'}</h2>
+   <p><strong>${estimates[report.status]}</strong> Target ${rankLabel(target)}${gap===null?'':` · ${gap} points to target`}.</p>
+   ${report.count?`<p class="fineprint">${report.count} matches with a progress change · ${date(report.first)}–${date(report.last)} · ${report.mean>=0?'+':''}${report.mean.toFixed(1)} points/game.</p>`:''}
+   <details><summary>How the estimate works</summary><p>Uses up to 40 logged changes for this role. A division counts as 100 points. The range uses the middle 80% of estimated pace from resampled groups of five games. It assumes your pace and rank modifiers stay similar. Log consecutive games and leave Change blank when Overwatch omits it.</p></details>`;
+  targetForm.elements.tier.value=target.tier;
+  targetForm.elements.division.value=target.division;
+  $('#climb-games').innerHTML=previous.length?previous.slice(-15).reverse().map(entry=>`<div class="climb-row"><span><strong>${capital(entry.result)} · ${rankLabel(entry.rank)} · ${entry.rank.progress}%</strong>
+   <small>${date(entry.at)} · ${escape(map(entry.map))} · ${escape(hero(entry.hero)?.name??'Hero unlogged')}${entry.swap?' → '+escape(hero(entry.swap)?.name??'Hero unlogged'):''}
+   ${Number.isFinite(entry.change)?' · '+(entry.change>=0?'+':'')+entry.change+' points':''}</small></span>
+   <button type="button" data-climb-edit="${escape(entry.id)}" aria-label="Edit ${entry.result} on ${escape(map(entry.map))}">Edit</button></div>`).join(''):'<p>No matches logged for this role.</p>';
+  const counts=new Map();
+  for(const entry of previous){
+   for(const key of new Set([entry.hero,entry.swap].filter(Boolean))){
+    const count=counts.get(key)??{win:0,loss:0,draw:0,swaps:0};
+    count[entry.result]++;
+    if(entry.swap)count.swaps++;
+    counts.set(key,count);
+   }
+  }
+  $('#climb-heroes').innerHTML=counts.size?`<p class="fineprint">A swapped game counts for each logged hero in that game.</p>
+   ${[...counts].map(([key,count])=>`<p>${escape(hero(key)?.name??key)} · ${count.win}W ${count.loss}L ${count.draw}D · ${count.swaps} with swaps</p>`).join('')}`:'<p>No hero results yet.</p>';
+
+  const entry=editing&&data.entries.find(game=>game.id===editing);
+  const match=entry??context;
+  const initial=entry?.rank??latest?.rank??{tier:context.rank,division:5,progress:''};
+  const options=roster.filter(item=>item.role===match.role).map(item=>`<option value="${item.key}">${escape(item.name)}</option>`).join('');
+  form.elements.hero.innerHTML='<option value="">Unlogged</option>'+options;
+  form.elements.swap.innerHTML='<option value="">No swap logged</option>'+options;
+  $('#climb-context').textContent=`${map(match.map)} · ${roles[match.role]}${!entry&&context.queue!=='5v5'?' · Select 5v5 Role Queue to log a game.':''}`;
+  form.elements.tier.value=tiers.includes(initial.tier)?initial.tier:'platinum';
+  form.elements.division.value=initial.division;
+  form.elements.progress.value=initial.progress;
+  form.elements.result.value=entry?.result??'';
+  form.elements.change.value=entry?.change??'';
+  form.elements.hero.value=match.hero??'';
+  form.elements.swap.value=entry?.swap??'';
+  $('#climb-form-title').textContent=entry?'Edit match':'Log a match';
+  $('#climb-cancel').hidden=!entry;
+  form.querySelector('[type=submit]').disabled=!entry&&context.queue!=='5v5';
+ }
+ targetForm.onsubmit=event=>{
+  event.preventDefault();
+  const {role}=getContext();
+  const rank={tier:targetForm.elements.tier.value,division:Number(targetForm.elements.division.value),progress:0};
+  if(validRank(rank)&&save({...data,targets:{...data.targets,[role]:rank}}))render();
+ };
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const match=editing?data.entries.find(game=>game.id===editing):getContext();
+  if(!match||(!editing&&match.queue!=='5v5'))return;
+  const values=new FormData(form);
+  const rank={tier:values.get('tier'),division:Number(values.get('division')),progress:Number(values.get('progress'))};
+  if(!validRank(rank)||!results.includes(values.get('result')))return;
+  const change=values.get('change')===''?null:Number(values.get('change'));
+  const started=values.get('hero')||null,swapped=values.get('swap')||null;
+  if(swapped&&swapped===started){
+   $('#climb-message').textContent='Choose a different hero for the swap.';
+   return;
+  }
+  const entry={id:editing??crypto.randomUUID(),at:editing?match.at:new Date().toISOString(),role:match.role,map:match.map,
+   result:values.get('result'),rank,change,hero:started,swap:swapped};
+  const entries=editing?data.entries.map(game=>game.id===editing?entry:game):[...data.entries,entry];
+  if(!save({...data,entries}))return;
+  editing=null;
+  render();
+  $('#climb-message').textContent='Match saved.';
+ };
+ root.onclick=event=>{
+  const button=event.target.closest('[data-climb-edit]');
+  if(button){
+   editing=button.dataset.climbEdit;
+   render();
+   form.elements.result.focus();
+  }
+  if(event.target.id==='climb-cancel'){editing=null;render()}
+ };
+ return {render,sync(){
+  if(renderedContext!==contextKey(getContext()))render();
+ }};
+}
