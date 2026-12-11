@@ -25,10 +25,10 @@
 .match-chips:empty{display:none}
 .match-chip{display:inline-flex;align-items:center;gap:6px;border-radius:5px;border:1px solid #4f7068;background:#20342f;padding:4px 8px;color:#dcece4;min-height:34px;font-size:13px}
 .match-chip img{width:26px;height:26px;object-fit:contain}
-.match-inputs .enemy-slot{min-height:54px;padding:5px 8px;flex-direction:row;justify-content:start;gap:7px}
-.match-inputs .enemy-slot img{width:29px;height:29px}
-.match-inputs .enemy-slot strong{font-size:12px}
-.match-inputs .enemy-slot .slot-plus{font-size:20px}
+#fight-check .enemy-slot{min-height:54px;padding:5px 8px;flex-direction:row;justify-content:start;gap:7px}
+#fight-check .enemy-slot img{width:29px;height:29px}
+#fight-check .enemy-slot strong{font-size:12px}
+#fight-check .enemy-slot .slot-plus{font-size:20px}
 .current-fit{display:grid;grid-template-columns:1fr auto;gap:4px 14px;background:#111c23;border:1px solid #3e6a61;border-radius:6px;padding:12px;margin:4px 0}
 .fit-hero{display:flex;align-items:center;gap:10px}
 .fit-hero img{width:46px;height:46px;object-fit:contain;border-radius:5px;background:#233a42}
@@ -39,7 +39,7 @@
 .enemy-option small{font-size:10px;color:var(--muted)}
 #counter-panel:not(:has(.counter-card)) .counter-toolbar{display:none}
 @media(max-width:660px){
- .match-inputs .enemy-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #fight-check .enemy-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
  .match-inputs .playing-control select{max-width:calc(100% - 58px)}
  .current-fit{grid-template-columns:1fr}
  .current-fit .blend-metrics{justify-content:flex-start;gap:18px;padding-left:56px}
@@ -150,7 +150,7 @@
 .queue-bar p{color:var(--muted);font-size:.85rem;margin:0 0 .65rem}
 .counter-actions{flex-wrap:wrap;justify-content:flex-end}
 #counter-team:not(:disabled){border-color:var(--orange);color:var(--orange)}
-.match-inputs .enemy-slots:has(:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
+#fight-check .enemy-slots:has(:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
 .lookup-current{padding:.75rem;border:1px solid var(--line);border-radius:.4rem;color:var(--green);font-size:.92rem}
 .counters-open #match-setup{margin-bottom:1.3rem}
 .patch-highlight{color:var(--muted);font-size:.8rem;margin:.6rem 0}
@@ -170,7 +170,7 @@
 @media(max-width:760px){
  .queue-bar{align-items:start;flex-direction:column;gap:.35rem}
  .queue-bar p{margin:0}
- .match-inputs .enemy-slots:has(:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #fight-check .enemy-slots:has(:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
  .patch-results{grid-template-columns:1fr}
 }
 
@@ -195,7 +195,6 @@
 #enemy-slots .enemy-slot{min-height:44px;flex-direction:row;gap:5px;padding:4px 6px}
 #enemy-slots .enemy-slot.filled strong{font-size:.78rem}
 #enemy-slots .slot-plus{font-size:1rem}
-.match-fight-tip{color:var(--text)}
 .in-game #current-fit .blend-metrics,.in-game #counter-results .blend-metrics{display:none}
 .in-game #counter-results .counter-card{padding:10px 12px}
 .in-game #counter-results .counter-card h3{font-size:1.05rem}
@@ -217,3 +216,8 @@
 .perk-tier{display:flex;flex-direction:column;gap:2px;padding:6px 9px;border:1px solid #46546a;border-radius:6px;background:#141c29;overflow-wrap:anywhere}
 .perk-tier strong{font-size:.91rem}
 .perk-level,.perk-tier small{color:var(--muted);font-size:.72rem}
+
+#live-match:empty{display:none}
+#live-match #fight-check{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:16px}
+#live-match .quick-enemy{margin-top:0}
+#fight-check #enemy-slots{margin-top:6px}
