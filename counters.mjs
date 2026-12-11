@@ -239,8 +239,23 @@ export function createCounterPanel({
  }
  function placeFightCheck(own){
   const check=$('#fight-check');
-  const destination=own&&compact?$('#live-match'):$('.match-inputs');
+  const inMatch=own&&compact;
+  const destination=inMatch?$('#live-match'):$('.match-inputs');
   if(check.parentElement!==destination)destination.append(check);
+
+  const controls=$('#match-playing');
+  const controlsDestination=inMatch?$('#live-controls'):$('#setup-playing');
+  if(controls.parentElement!==controlsDestination){
+   const focused=controls.contains(document.activeElement)?document.activeElement:null;
+   controlsDestination.append(controls);
+   focused?.focus({preventScroll:true});
+  }
+  const mapButton=$('#fight-map');
+  mapButton.hidden=!inMatch;
+  if(inMatch)mapButton.textContent=catalog.maps.find(map=>map.key===getState().map)?.name??'Map';
+  const restart=$('#clear-enemies');
+  const restartPlace=inMatch?$('#fight-actions'):$('#reset-match-place');
+  if(restart.parentElement!==restartPlace)restartPlace.append(restart);
  }
  function render(){
   const state=getState(),banned=getBanned();
@@ -262,7 +277,7 @@ export function createCounterPanel({
   $('#enemy-context').textContent=enemies.length?`${enemies.length}/${rules().size} spotted`:`0/${rules().size} spotted`;
   $('#counter-team').disabled=!enemies.length;
   $('#clear-enemies').disabled=!enemies.length&&!allies.length&&!own&&!banned.length&&!getProtected().length;
-  $('#current-hero').innerHTML='<option value="">Choose your hero</option>'+catalog.heroes.filter(h=>h.role===state.role&&!banned.includes(h.key)&&!teammates.includes(h.key)).map(h=>`<option value="${h.key}">${escape(h.name)}</option>`).join('');
+  $('#current-hero').innerHTML='<option value="">Choose hero</option>'+catalog.heroes.filter(h=>h.role===state.role&&!banned.includes(h.key)&&!teammates.includes(h.key)).map(h=>`<option value="${h.key}">${escape(h.name)}</option>`).join('');
   $('#current-hero').value=own?.key||'';
   renderQuickSearch();
   const mapType=catalog.maps.find(map=>map.key===state.map)?.gamemodes[0];

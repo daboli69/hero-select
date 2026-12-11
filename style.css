@@ -221,3 +221,67 @@
 #live-match #fight-check{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:16px}
 #live-match .quick-enemy{margin-top:0}
 #fight-check #enemy-slots{margin-top:6px}
+
+/* Put map, queue and role in one set of controls, and keep the active
+   match controls alongside the verdict on a phone or second monitor. */
+.in-game .setup,.setup{margin:12px 0 14px;padding:12px;gap:9px 12px}
+.setup{grid-template-columns:minmax(155px,1.3fr) minmax(175px,1fr) minmax(180px,1fr) minmax(90px,.5fr)}
+.setup label{margin-bottom:4px}
+.setup select,.setup #map-open,.setup .segments button{min-height:44px}
+.setup #map-open{padding:8px 12px}
+#setup-playing{grid-column:span 2;min-width:0}
+#setup-playing:empty{display:none}
+.setup-info{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:span 2}
+#setup-playing:empty + .setup-info,.counters-open .setup-info,.carry-open .setup-info{grid-column:1/-1}
+.setup-info p{margin:0;color:var(--muted);font-size:.8rem}
+.setup-info .settings-button,.setup-info #enemy-shortcut{min-height:44px;flex-shrink:0;padding:4px 8px}
+.has-current #enemy-shortcut,body:has(#pick-view[hidden]) #enemy-shortcut{display:none}
+#setup-playing .match-playing{gap:7px 12px}
+#setup-playing .playing-control,#live-controls .playing-control{display:flex;flex:1 1 125px;flex-wrap:nowrap;min-width:0;margin:0}
+#setup-playing .playing-control label,#live-controls .playing-control label{flex-shrink:0;margin:0}
+#setup-playing select,#live-controls select{flex:1;min-width:0;max-width:none;min-height:44px;padding:6px 8px}
+#live-controls{display:flex;align-items:center;gap:8px;margin-top:7px}
+.match-inputs #live-controls{display:none}
+#live-controls #match-playing{flex:1;gap:6px 12px}
+#fight-map{min-height:44px;padding:5px 10px}
+#live-match #fight-check #enemy-slots .enemy-slot:not(.filled){display:none}
+#live-match #fight-check .current-fit{margin:5px 0}
+#live-match #fight-check .perk-panel{margin:7px 0 0}
+.in-game #pick-view>.content-grid{margin:0 0 16px}
+.in-game #pick-view>.content-grid .section-title{margin-bottom:6px}
+.in-game #pick-view>.content-grid #data-status{margin:0 0 7px}
+#counter-panel{margin-top:14px}
+
+@media(max-width:760px){
+ .setup,.carry-open .setup{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .setup .map-field{grid-column:auto}
+ #setup-playing,.setup-info{grid-column:1/-1}
+ #live-controls{flex-wrap:wrap}
+ #live-controls #match-playing{flex-basis:235px}
+ #live-controls #fight-map{max-width:100%}
+}
+@media(max-width:360px){
+ #live-controls #match-playing{flex-basis:100%}
+ .setup .segments button{padding-inline:5px}
+ .setup-info{flex-wrap:wrap;gap:4px}
+ .setup-info p{flex-basis:100%}
+}
+
+
+#fight-actions{display:flex;align-items:center;gap:9px}
+#fight-actions .text-button{min-height:44px}
+
+@media(max-width:760px){
+ .in-game #top-picks{grid-template-columns:1fr;gap:8px}
+ .in-game #top-picks .hero-card{display:grid;grid-template-columns:78px minmax(0,1fr)}
+ .in-game #top-picks .hero-art{height:auto;min-height:92px}
+ .in-game #top-picks .hero-art img{position:absolute;inset:0;object-fit:cover;transform:none}
+ .in-game #top-picks .card-tag{display:none}
+ .in-game #top-picks .hero-info{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:8px}
+ .in-game #top-picks .hero-info h3{font-size:21px}
+ .in-game #top-picks .hero-info .blend-metrics{grid-column:1;grid-row:2;margin:0;gap:5px;justify-content:flex-start}
+ .in-game #top-picks .hero-info .play-hero{grid-column:2;grid-row:1/span 2;min-height:44px;margin:0;width:auto;padding:6px 8px}
+ .in-game #top-picks .patch-highlight,.in-game #top-picks .blend-evidence{grid-column:1/-1}
+ .in-game #pick-view>.content-grid .section-title h2{font-size:25px;line-height:1.08;margin-top:4px}
+ .in-game #pick-view>.content-grid .map-pick-actions{gap:4px}
+}
