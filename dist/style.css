@@ -407,3 +407,58 @@ body.match-focused>header,body.match-focused>main>:not(#live-match){display:none
 
 .practice-main-control{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0;font-weight:600}
 .practice-main-control select{min-height:44px;max-width:100%;background:#182132;color:var(--text);border:1px solid #637185;border-radius:5px;padding:6px 10px}
+
+/* Keep the next decision in the same place as search results come and go. */
+#live-match #fight-check .current-fit{
+ margin:0 0 10px;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;
+ padding:10px 12px 4px;
+ border-left:4px solid var(--green);
+}
+#live-match #fight-check .current-fit:has([data-decision=swap]){
+ background:#241f20;
+ border-color:#875634;
+ border-left-color:var(--orange);
+}
+#live-match .fit-hero strong{font-size:1.25rem;line-height:1.15;color:var(--green)}
+#live-match [data-decision=swap] strong{color:#ffab74}
+#live-match .fit-hero p:first-of-type{font-size:.95rem;color:#f1f3fa;line-height:1.3}
+#live-match .fit-hero p+p{color:#b9c5d5;font-size:.8rem}
+.accept-swap{
+ color:#161820;background:var(--orange);font-weight:700;
+ border:none;border-radius:6px;padding:6px 12px;overflow-wrap:anywhere;
+}
+#live-match .current-fit .blend-evidence{margin:0}
+#live-match .blend-evidence summary{font-size:.86rem}
+#undo-enemy{padding:5px 9px;color:#ffba8e}
+#enemy-quick-search{font-size:16px}
+@media(max-width:760px){
+ #live-match #fight-check .current-fit{grid-template-columns:minmax(0,1fr);padding:9px 9px 3px}
+ .accept-swap{width:100%}
+ #setup-playing .playing-control,#live-controls .playing-control{
+  align-items:stretch;flex-direction:column;gap:4px;flex-basis:110px;
+ }
+ #setup-playing select,#live-controls select{width:100%;flex:auto}
+ #setup-playing .playing-control:first-child,#live-controls .playing-control:first-child{flex-grow:2}
+ .quick-enemy-entry{gap:5px}
+ .quick-enemy-entry #enemy-start{padding-inline:10px}
+ .quick-enemy-entry input{padding-inline:7px}
+ .setup-info{flex-wrap:wrap}
+ .setup-info p{flex-basis:100%}
+}
+@media(max-width:520px){
+ header,.in-game header{
+  grid-template-columns:44px minmax(0,1fr);padding:0 3%;gap:0 6px;min-height:88px;
+ }
+ header .brand{font-size:0;letter-spacing:0;justify-content:center;height:44px}
+ header .brand-symbol{margin:0}
+ header .source-button{grid-column:1;grid-row:2;width:44px;height:44px}
+ header nav{grid-column:2;grid-row:1/3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+ header .nav{min-height:44px;overflow-wrap:anywhere}
+ header .nav.active{background:#242938}
+ #match-setup:has(#queue option[value="5v5"]:checked) #queue-scope{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+ }
+ .setup select{padding-inline:6px}
+}

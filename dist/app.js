@@ -7,7 +7,7 @@ import {createBanPanel} from './bans.mjs';
 import {recommend} from './recommend.mjs?v=17';
 import {preMatchCard} from './recommend-ui.mjs';
 import {renderSources} from './sources.mjs';
-import {createCounterPanel} from './counters.mjs?v=26';
+import {createCounterPanel} from './counters.mjs?v=27';
 import {createFreshness} from './freshness.mjs?v=24';
 import {createClimb} from './climb.mjs?v=26';
 import {climbTrack} from './climb-model.mjs?v=26';
