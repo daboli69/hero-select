@@ -6,8 +6,40 @@ import {escape} from './recommend-ui.mjs';
 const roleNames={tank:'Tank',damage:'DPS',support:'Support'};
 const normalize=value=>value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
 
+const aliases=new Map(Object.entries({
+ monkey:'winston',ball:'wrecking-ball',hammond:'wrecking-ball',hog:'roadhog',
+ queen:'junker-queen',jq:'junker-queen',kiri:'kiriko',brig:'brigitte',
+ rein:'reinhardt',torb:'torbjorn',cass:'cassidy',cree:'cassidy',bap:'baptiste',
+ widow:'widowmaker',soldier:'soldier-76',zen:'zenyatta',rat:'junkrat',sig:'sigma',
+ sym:'symmetra',doom:'doomfist',ram:'ramattra',zar:'zarya',weaver:'lifeweaver'
+}));
+
+// Parse the whole line before committing it. Ambiguous prefixes need a tap.
+export function lineupNames(roster,query){
+ const words=query.trim().split(/[\s,;]+/).filter(Boolean);
+ if(words.length<2||words.length>18)return [];
+ const heroes=[];
+ for(let i=0;i<words.length;){
+  let found;
+  for(let n=Math.min(3,words.length-i);n>0;n--){
+   const term=normalize(words.slice(i,i+n).join(''));
+   if(!term)return [];
+   const exact=roster.find(h=>[normalize(h.name),normalize(h.key)].includes(term));
+   found=exact||(n===1&&roster.find(h=>h.key===aliases.get(term)));
+   if(!found&&n===1&&term.length>=2){
+    const options=roster.filter(h=>normalize(h.name).startsWith(term)||normalize(h.key).startsWith(term));
+    if(options.length===1)found=options[0];
+   }
+   if(found){heroes.push(found);i+=n;break}
+  }
+  if(!found)return [];
+ }
+ return heroes.length>1?heroes:[];
+}
+
 export function findLookupHeroes(roster,query){
  const term=normalize(query);
+ if(aliases.has(term))return roster.filter(h=>h.key===aliases.get(term));
  const matches=roster.filter(h=>normalize(h.name).includes(term)||normalize(h.key).includes(term));
  const relevance=h=>[normalize(h.name),normalize(h.key)].some(label=>label===term)?2:
   [normalize(h.name),normalize(h.key)].some(label=>label.startsWith(term))?1:0;
@@ -333,7 +365,21 @@ export function createCounterLookup({roster,getRank,maps=[],getContext=()=>({}),
  }
  search.addEventListener('input',renderRoster);
  search.addEventListener('keydown',event=>{
-  if(event.key==='Enter'&&search.value.trim()&&matches.length){
+  if(event.isComposing||event.key!=='Enter')return;
+  const group=lineupNames(roster,search.value);
+  if(group.length){
+   event.preventDefault();
+   const next=new Set([...selected,...group.map(h=>h.key)]);
+   if(next.size>queueRules(getContext().queue).size){
+    $('#lookup-status').textContent='Too many enemies. Remove one first.';
+    return;
+   }
+   next.forEach(key=>selected.add(key));
+   search.value='';
+   renderRoster();renderResults();
+   return;
+  }
+  if(search.value.trim()&&matches.length){
    event.preventDefault();
    if(toggle(matches[0].key,false)){
     search.value='';
