@@ -33,8 +33,8 @@ with sync_playwright() as p:
 
     page.locator('#enemy-quick-search').fill('pharah')
     page.locator('[data-quick-enemy=pharah]').tap()
-    expect(page.locator('#current-fit strong').first).to_have_text('Stay on Torbjörn')
-    expect(page.locator('#current-fit')).to_contain_text('turret catch')
+    expect(page.locator('#current-fit strong').first).to_have_text('Consider Widowmaker')
+    expect(page.locator('#current-fit')).to_contain_text('Pharah')
     page.locator('[data-tab=practice]').tap()
     expect(page.locator('#practice-backups article h3')).to_have_text(['Ashe · Contest flyers','Mei · Pressure Sigma’s choke'])
     page.locator('#practice-backups [data-save=ashe]').tap()

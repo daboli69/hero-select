@@ -1,5 +1,5 @@
 import {recommend,compareHero} from './recommend.mjs?v=17';
-import {findLookupHeroes,getSidePlan} from './counter-lookup.mjs?v=17';
+import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=28';
 import {metricBoxes,evidence} from './recommend-ui.mjs';
 import {hudsonTactic} from './season.mjs';
 import {queueRules,slotLabel} from './queues.mjs';
@@ -212,7 +212,7 @@ export function createCounterPanel({
   }
   const poolNote=usingPool&&enemies.length?' · Practice pool':'';
   const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}</p>`:'';
-  const message=`${headline}. ${reason}${enemies.length?' Spotted '+enemies.map(key=>hero(key).name).join(', ')+'.':''}`;
+  const message=`${action==="consider"?"Playing "+own.name+". ":""}${headline}. ${reason}${enemies.length?' Spotted '+enemies.map(key=>hero(key).name).join(', ')+'.':''}`;
   const status=$('#match-verdict');
   if(status.textContent!==message)status.textContent=message;
   const swap=enemies.length&&action==='consider'?alternative.hero:null;
@@ -232,8 +232,8 @@ export function createCounterPanel({
    if(detail.className===focusedDetail)detail.querySelector('summary').focus({preventScroll:true});
   }
  }
- function quickCandidate(candidate,slot=quickSlot){
-  const next=comp.slice();
+ function quickCandidate(candidate,slot=quickSlot,team=comp){
+  const next=team.slice();
   if(slot!==null)next[slot]=null;
   const role=slot===null?null:rules().roles[slot];
   const index=slot!==null&&(!role||role===candidate.role)?slot:openSlot(candidate.role,next);
@@ -255,6 +255,25 @@ export function createCounterPanel({
   quickSearch.setAttribute('aria-activedescendant',id);
   option.scrollIntoView({block:'nearest'});
  }
+ function batchEnemies(){
+  if(quickSlot!==null)return [];
+  return lineupNames(roster,quickSearch.value);
+ }
+ function submitGroup(group){
+  let next=comp;
+  for(const h of group){
+   if(next.includes(h.key))continue;
+   next=quickCandidate(h,null,next);
+   if(!next){
+    const status=$('#quick-enemy-status');
+    status.hidden=false;
+    status.textContent='Cannot add '+h.name+'. Check bans and open slots. No changes made.';
+    return;
+   }
+  }
+  if(next!==comp)changeEnemies(next);
+  clearQuickSearch();save();render();revealVerdict();
+ }
  function renderQuickSearch(){
   highlightQuickMatch(-1);
   const term=normalizeName(quickSearch.value);
@@ -271,6 +290,15 @@ export function createCounterPanel({
   quickSearch.setAttribute('aria-expanded',String(!options.hidden));
   options.innerHTML=quickMatches.slice(0,6).map(candidate=>`<button class="quick-enemy-choice" type="button" role="option" tabindex="-1" aria-selected="false" id="quick-option-${candidate.key}" data-quick-enemy="${candidate.key}">
    <img src="${candidate.image}" alt=""><span>${escape(candidate.name)}</span></button>`).join('');
+  const group=batchEnemies();
+  if(group.length){
+   quickMatches=[];
+   options.hidden=false;
+   quickSearch.setAttribute('aria-expanded','true');
+   options.innerHTML=`<button role="option" aria-selected="false" class="quick-enemy-choice" type="button" data-group>Add ${group.map(h=>escape(h.name)).join(' + ')}</button>`;
+   status.hidden=true;
+   return;
+  }
   status.hidden=!term||!!quickMatches.length;
   status.textContent=status.hidden?'':'No available hero matches. Check the name, bans, or open team slots.';
  }
@@ -285,8 +313,8 @@ export function createCounterPanel({
   try{sessionStorage.setItem('hs-recent-enemies',JSON.stringify([key,...recent.filter(k=>k!==key)].slice(0,3)))}catch{}
  }
  function revealVerdict(){
-  const headline=$('#live-match .fit-hero');
-  if(headline)headline.scrollIntoView({block:'nearest'});
+  const target=$('#live-match .fit-hero')||$('#live-match #fast-swaps');
+  if(target)target.scrollIntoView?.({block:'nearest'});
  }
  function chooseQuickEnemy(key){
   const candidate=hero(key);
@@ -314,7 +342,7 @@ export function createCounterPanel({
   const inMatch=own&&compact;
   if(!inMatch&&focusedMatch)setMatchFocus(false);
   $('#match-focus-toggle').hidden=!inMatch;
-  const destination=inMatch?$('#live-match'):$('.match-inputs');
+  const destination=compact?$('#live-match'):$('.match-inputs');
   if(check.parentElement!==destination)destination.append(check);
 
   const controls=$('#match-playing');
@@ -376,13 +404,28 @@ export function createCounterPanel({
   const usingPool=!!own&&saved.some(key=>hero(key)?.role===state.role);
   const currentPick=result.all.find(p=>p.hero.key===own?.key);
   const picksForVerdict=result.picks.filter(p=>p.hero.key===own?.key||
-   (isTorb?saved.includes(p.hero.key)&&torbSwapAllowed(currentPick,p):!usingPool||saved.includes(p.hero.key)));
+   (isTorb?(!usingPool||saved.includes(p.hero.key))&&torbSwapAllowed(currentPick,p):!usingPool||saved.includes(p.hero.key)));
   const comparison=compareHero({...result,picks:picksForVerdict},own?.key);
   renderFit(result,own,comparison,enemies,usingPool);
   $('#counter-context').textContent=enemies.length?'Swap options':'';
   $('#switch-verdict').hidden=!!own||!enemies.length;
   $('#switch-verdict').textContent='Choose your hero above to compare it with these options.';
   const picks=result.picks.filter(p=>p.hero.key!==own?.key);
+  const strip=$('#fast-swaps');
+  strip.hidden=!enemies.length||!compact;
+  if(!strip.hidden){
+   const primary=$('#current-fit .accept-swap')?.dataset?.play;
+   const available=picks.filter(p=>p.hero.key!==primary);
+   const edges=available.filter(p=>p.good.length&&p.matchScore>0);
+   const options=(edges.length?edges:available).slice(0,3);
+   const title=edges.length?'Counter picks':'Alternatives · no clear edge';
+   strip.innerHTML=options.length?`<div class="swap-title"><strong>${title}</strong><span>${roleName(state.role)} · Tap to play</span></div>
+    <div class="swap-list">${options.map(p=>`<button type="button" data-play="${p.hero.key}">
+     <img src="${p.hero.image}" alt=""><strong>${escape(p.hero.name)}</strong>
+     <small>${escape(enemyNotes(p))}</small>
+    </button>`).join('')}</div>`:
+    '<small>No other qualifying picks. Check role, pool or rank filters.</small>';
+  }
   $('#counter-results').innerHTML=!enemies.length?'':picks.length?picks.slice(0,3).map((p,i)=>`
    <article class="counter-card ${i===0?'best':''}">
     <div class="counter-card-top"><img src="${p.hero.image}" alt=""><div><h3>${escape(p.hero.name)}</h3></div><button class="save-small" data-counter-save="${p.hero.key}" aria-label="Toggle ${escape(p.hero.name)} in practice pool">${getPool().includes(p.hero.key)?'✓':'+'}</button></div>
@@ -398,6 +441,7 @@ export function createCounterPanel({
  function open(mode,index=null){
   picker=mode;active=index;
   $('#enemy-role-filter').value='all';
+  $('#multi-add').checked=false;
   $('#enemy-search').value='';
   renderPicker();
   if(!$('#enemy-dialog').open)$('#enemy-dialog').showModal();
@@ -413,14 +457,19 @@ export function createCounterPanel({
  }
  function openSlot(role,team=comp){return team.findIndex((key,index)=>!key&&(!rules().roles[index]||rules().roles[index]===role))}
  function renderPicker(){
-  const q=normalizeName($('#enemy-search').value);
+  const q=$('#enemy-search').value;
+  const multi=picker==='enemy'&&active===null;
+  $('#multi-label').hidden=!multi;
+  $('#multi-done').hidden=!multi||!$('#multi-add').checked;
+  $('#multi-done').textContent='Done · '+comp.filter(Boolean).length+'/'+rules().size;
+  $('#enemy-picker-hint').hidden=multi;
   const editing=active!==null&&(picker==='ally'||!!comp[active]);
   $('#enemy-picker-title').textContent=picker==='ally'?(editing?'Change teammate':'Add teammate'):active===null?'Add a spotted enemy':editing?`Replace ${hero(comp[active]).name}`:`Choose enemy ${slotLabel(getState().queue,active)}`;
   $('#remove-enemy').hidden=!editing;
   $('#remove-enemy').disabled=!editing;
   $('#remove-enemy').textContent=picker==='ally'?'Remove teammate':'Clear this slot';
   const filter=$('#enemy-role-filter').value;
-  const options=roster.filter(h=>(filter==='all'||h.role===filter)&&(normalizeName(h.name).includes(q)||normalizeName(h.key).includes(q)));
+  const options=findLookupHeroes(roster,q).filter(h=>filter==='all'||h.role===filter);
   const title=picker==='ally'?'teammate':'enemy';
   const hasOptions=options.some(eligible);
   const selected=picker==='ally'?getAllies():comp.filter(Boolean);
@@ -428,7 +477,7 @@ export function createCounterPanel({
   $('#enemy-picker-slots').innerHTML=picker==='ally'?allyChips(selected):slots();
   $('#enemy-picker-hint').textContent=hasOptions?'Type a name or tap a portrait.':selected.length?`Choose an existing ${title} above to replace them.`:'No available heroes match.';
 
-  $('#enemy-options').innerHTML=options.map(h=>`<button class="enemy-option" data-enemy-hero="${h.key}" ${eligible(h)?'':'disabled'}><img src="${h.image}" alt=""><span>${escape(h.name)}</span><small>${roleName(h.role)}</small></button>`).join('')||'<p class="fineprint">No heroes match that search.</p>';
+  $('#enemy-options').innerHTML=options.map(h=>`<button class="enemy-option" data-enemy-hero="${h.key}" ${eligible(h)?'':'disabled'} ${multi&&comp.includes(h.key)?'aria-pressed="true"':''}><img src="${h.image}" alt=""><span>${escape(h.name)}</span><small>${roleName(h.role)}</small></button>`).join('')||'<p class="fineprint">No heroes match that search.</p>';
  }
  function choose(key){
   const selected=hero(key);
@@ -441,6 +490,12 @@ export function createCounterPanel({
   }
   clearQuickSearch();
   save();
+  if(picker==='enemy'&&active===null&&$('#multi-add').checked&&comp.includes(null)){
+   $('#enemy-search').value='';
+   render();
+   if(!globalThis.matchMedia?.('(pointer: coarse)').matches)$('#enemy-search').focus();
+   return;
+  }
   $('#enemy-dialog').close();
   render();
   if(picker==='enemy')revealVerdict();
@@ -480,6 +535,8 @@ export function createCounterPanel({
   event.preventDefault();
   const term=normalizeName(quickSearch.value);
   if(!term)return;
+  const group=batchEnemies();
+  if(group.length){submitGroup(group);return}
   const names=hero=>[normalizeName(hero.name),normalizeName(hero.key)];
   const exact=quickMatches.find(candidate=>names(candidate).includes(term));
   const prefixes=quickMatches.filter(candidate=>names(candidate).some(name=>name.startsWith(term)));
@@ -491,6 +548,7 @@ export function createCounterPanel({
   }
  };
  $('#quick-enemy-options').onclick=event=>{
+  if(event.target.closest('[data-group]')){submitGroup(batchEnemies());return}
   const button=event.target.closest('[data-quick-enemy]');
   if(button)chooseQuickEnemy(button.dataset.quickEnemy);
  };
@@ -512,6 +570,8 @@ export function createCounterPanel({
   else if(enemy)open('enemy',Number(enemy.dataset.enemySlot));
  };
  $('#enemy-options').onclick=e=>{const b=e.target.closest('[data-enemy-hero]');if(b&&!b.disabled)choose(b.dataset.enemyHero)};
+ $('#multi-add').onchange=renderPicker;
+ $('#multi-done').onclick=()=>{$('#enemy-dialog').close();revealVerdict()};
  $('#enemy-search').oninput=renderPicker;
  $('#enemy-role-filter').onchange=renderPicker;
  $('#enemy-search').onkeydown=e=>{if(e.key==='Enter'){const b=$('#enemy-options button:not(:disabled)');if(b){e.preventDefault();choose(b.dataset.enemyHero)}}};
