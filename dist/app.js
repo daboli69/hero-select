@@ -1,33 +1,33 @@
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs';
-import {createPerkPanel} from './perks.mjs?v=19';
-import {renderCarry} from './carry.mjs';
-import {createCounterLookup} from './counter-lookup.mjs?v=28';
-import {createBanPanel} from './bans.mjs';
-import {recommend} from './recommend.mjs?v=17';
-import {preMatchCard} from './recommend-ui.mjs';
-import {renderSources} from './sources.mjs';
-import {createCounterPanel} from './counters.mjs?v=29';
-import {createFreshness} from './freshness.mjs?v=24';
-import {createClimb} from './climb.mjs?v=29';
+import {createPerkPanel} from './perks.mjs?v=30';
+import {renderCarry} from './carry.mjs?v=30';
+import {createCounterLookup} from './counter-lookup.mjs?v=30';
+import {createBanPanel} from './bans.mjs?v=30';
+import {recommend} from './recommend.mjs?v=30';
+import {preMatchCard} from './recommend-ui.mjs?v=30';
+import {renderSources} from './sources.mjs?v=30';
+import {createCounterPanel} from './counters.mjs?v=30';
+import {createFreshness} from './freshness.mjs?v=30';
+import {createClimb} from './climb.mjs?v=30';
 import {climbTrack} from './climb-model.mjs?v=26';
-import {practiceBackups} from './practice-backups.mjs?v=26';
-import {torbBackups,torbContext} from './torb.mjs?v=24';
-import {evidence} from './recommend-ui.mjs';
+import {practiceBackups} from './practice-backups.mjs?v=30';
+import {torbBackups,torbContext} from './torb.mjs?v=30';
+import {evidence} from './recommend-ui.mjs?v=30';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const title=s=>s.charAt(0).toUpperCase()+s.slice(1);
-let cat, state={queue:'5v5',role:'damage',side:'any',rank:'gold',map:'kings-row',platform:'pc',region:'americas',...read('hs-settings',{})}, pool=read('hs-pool',[]),notes=read('hs-notes',{}),sessions=read('hs-sessions',{}),recent=read('hs-recent',[]),stats=null,tierStats=null,stamp=null,cached=false,loading=false,request=0,mode='All',view='pick';
+let cat, state={queue:'5v5',role:'damage',side:'any',rank:'gold',map:'kings-row',platform:'pc',region:'americas',...read('hs-settings',{})}, pool=read('hs-pool',[]),notes=read('hs-notes',{}),sessions=read('hs-sessions',{}),recent=read('hs-recent',[]),stats=null,tierStats=null,mode='All',view='pick';
 let practiceMains=read('hs-practice-mains',{});
 let counterPanel,banPanel,counterLookup,perkPanel,freshnessPanel,climb;
-let refreshAttempt=0, refreshFailed=false, sourceMeta={};
+
 const defaultMapPickCount=6;
 let showAllMapPicks=false;
 let timer;function toast(t){$('#toast').textContent=t;$('#toast').classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('visible'),2200)}
-const hero=k=>cat.heroes.find(h=>h.key===k),map=()=>cat.maps.find(m=>m.key===state.map),key=()=>['hs-stats-s6',state.platform,state.region,state.rank,state.map].join(':');
-const pct=n=>Number(n).toFixed(1)+'%';const time=s=>new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const hero=k=>cat.heroes.find(h=>h.key===k),map=()=>cat.maps.find(m=>m.key===state.map);
+const pct=n=>Number(n).toFixed(1)+'%';
 function persist(){write('hs-settings',state)}
 function restorePreferredRank(){
  const saved=state.rankPreferences?.[climbTrack(state)];
@@ -44,29 +44,7 @@ function setMatchSide(side){
  persist();
  counterPanel?.render();
 }
-function sorted(){return (stats||[]).filter(x=>hero(x.hero)?.role===state.role).sort((a,b)=>b.winrate-a.winrate||b.pickrate-a.pickrate||a.hero.localeCompare(b.hero))}
-function valid(d){return Array.isArray(d)&&d.length>0&&d.every(x=>typeof x.hero==='string'&&Number.isFinite(x.winrate)&&x.winrate>=0&&x.winrate<=100&&Number.isFinite(x.pickrate)&&x.pickrate>=0&&x.pickrate<=100)}
-async function loadStats(force=false){
- const id=++request,k=key(),tierKey=['hs-tier-s6',state.platform,state.region,state.rank].join(':');
- stats=null;tierStats=null;stamp=null;cached=false;loading=false;refreshFailed=false;sourceMeta={};
- if(!queueRules(state.queue).official){render();return}
- loading=true;refreshAttempt=Date.now();
- const old=read(k,null),oldTier=read(tierKey,null);
- if(old&&valid(old.data)){stats=old.data;stamp=old.fetchedAt;cached=true;sourceMeta.map={fetchedAt:stamp,cached:true}}
- if(oldTier&&valid(oldTier.data)){tierStats=oldTier.data;sourceMeta.tier={fetchedAt:oldTier.fetchedAt,cached:true}}
- render();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
- const base={platform:state.platform,gamemode:'competitive',region:state.region,competitive_division:state.rank};
- const fetchRows=async params=>{const res=await fetch('https://overfast-api.tekrop.fr/heroes/stats?'+new URLSearchParams(params),{signal:controller.signal,cache:force?'reload':'default'});if(!res.ok)throw Error('Stats unavailable');const d=await res.json();if(!valid(d))throw Error('Unusable data');return d};
- try{const results=await Promise.allSettled([fetchRows({...base,map:state.map}),fetchRows(base)]);if(id!==request)return;
-  const fetchedAt=new Date().toISOString();
-  if(results[0].status==='fulfilled'){stats=results[0].value;stamp=fetchedAt;cached=false;write(k,{data:stats,fetchedAt})}
-  if(results[1].status==='fulfilled'){tierStats=results[1].value;write(tierKey,{data:tierStats,fetchedAt})}
-  for(const [index,scope] of ['map','tier'].entries()){
-   sourceMeta[scope]=results[index].status==='fulfilled'?{fetchedAt}:{...sourceMeta[scope],failed:true};
-  }
-  loading=false;refreshFailed=results.some(r=>r.status==='rejected');render();
- }finally{clearTimeout(timeout)}
-}
+function loadStats(){render()}
 function saveButton(k,cls='save-small',labelled=false){
  const saved=pool.includes(k);
  const label=`${saved?'Remove':'Add'} ${esc(hero(k).name)} ${saved?'from':'to'} practice pool`;
@@ -75,14 +53,11 @@ function saveButton(k,cls='save-small',labelled=false){
 }
 function render(){const m=map();$$('[data-role]').forEach(b=>{b.classList.toggle('selected',b.dataset.role===state.role);b.setAttribute('aria-pressed',b.dataset.role===state.role)});$('#queue').value=state.queue;$('#rank').value=state.rank;
 const rules=queueRules(state.queue);
-$('#queue-scope').textContent=rules.official?'Season 6 · Competitive stats by platform, region and rank':state.queue==='6v6-role'
- ?'2 tanks · 2 DPS · 2 supports · Test through '+season.roleQueueTestEnd+' · Pooled 6v6 stats'
- :'Open roles · Up to 2 tanks · Pooled 6v6 stats';
+$('#queue-scope').textContent=rules.official&&state.platform==='pc'?'Season 6 only · OWTICS · '+title(state.region):'Season 6 rates unavailable · General tactics only';
 $('#settings-label').textContent=rules.official?(state.platform==='pc'?'PC':'Console')+' · '+title(state.region):'Preferences';
-$('#map-label').textContent=m.name;$('#map-card').style.backgroundImage=`url("${m.image}")`;$('#map-name').textContent=m.name;$('#map-mode').textContent=m.gamemodes[0];$('#map-location').textContent=m.location;$('#rank-context').textContent=`${title(state.rank)} · ${roleNames[state.role]}`;$('#refresh').disabled=loading;$('#refresh').hidden=!rules.official;
-const status=$('#data-status');status.classList.toggle('error',refreshFailed);
+$('#map-label').textContent=m.name;$('#map-card').style.backgroundImage=`url("${m.image}")`;$('#map-name').textContent=m.name;$('#map-mode').textContent=m.gamemodes[0];$('#map-location').textContent=m.location;$('#rank-context').textContent=`${title(state.rank)} · ${roleNames[state.role]}`;$('#refresh').hidden=true;
 if(counterPanel)counterPanel.render();else renderPicks();
-renderPool();renderPractice();renderSources({catalog:cat,state});freshnessPanel?.render(state,sourceMeta);
+renderPool();renderPractice();renderSources({catalog:cat,state});freshnessPanel?.render(state);
 if(view==='practice')renderBackupPractice();
 if(view==='climb')climb?.sync();
 if(view==='carry')renderCarryView();
@@ -97,13 +72,15 @@ function renderPicks(){
  const allies=counterPanel?.getAllies()||[];
  const blend=recommend({state,heroes:cat.heroes,allies,mapStats:stats,tierStats,pool:$('#only-pool').checked?pool:null,banned:banPanel?.getBanned()||[]});
 const filtered=blend.picks;
-$('#data-status').textContent=`Map + ${title(state.rank)}${allies.length?' + team fit':''} · ${stats?(cached?'cached OverFast':'OverFast fetched')+' '+time(stamp):queueRules(state.queue).official?'Season 6 source snapshots':'Counterwatch 6v6 rolling sample · both queues and all game types'}${loading?' · refreshing…':$('#data-status').classList.contains?.('error')?' · live refresh partly unavailable':''}`;
+$('#data-status').textContent=blend.all.some(p=>p.primaryMap)?
+ `Season 6 · ${title(state.rank)} · OWTICS snapshot ${blend.sourceDates.owtics.slice(0,10)}`:
+ 'No verified Season 6 rates for this selection. Choose your hero and add enemies for general counter advice.';
 const toggle=$('#map-picks-toggle');
 toggle.hidden=filtered.length<=defaultMapPickCount;
 toggle.setAttribute('aria-expanded',String(!toggle.hidden&&showAllMapPicks));
 toggle.textContent=showAllMapPicks?`Show top ${defaultMapPickCount}`:`Show all ${filtered.length} picks`;
 const visible=showAllMapPicks?filtered:filtered.slice(0,defaultMapPickCount);
-$('#top-picks').innerHTML=visible.length?visible.map((p,i)=>preMatchCard(p,i,saveButton,blend.sourceDates,state.queue)).join(''):`<div class="empty-state"><h3>No hero meets the current filters</h3>${$('#only-pool').checked?'Add more heroes to your pool or disable My pool only.':'Try lowering the minimum tier win rate in Match preferences. Missing data is never treated as a winning record.'}</div>`;
+$('#top-picks').innerHTML=visible.length?visible.map((p,i)=>preMatchCard(p,i,saveButton,blend.sourceDates,state.queue)).join(''):!blend.all.some(p=>p.primaryMap)?'':`<div class="empty-state"><h3>No hero meets the current filters</h3>${$('#only-pool').checked?'Add more heroes to your pool or disable My pool only.':'Try lowering the minimum tier win rate in Match preferences. Missing data is never treated as a winning record.'}</div>`;
 $('#ranking').innerHTML=blend.all.map((p,i)=>`<tr class="${p.qualifies?'':'below-threshold'}"><td>${i+1}</td><td><div class="table-hero"><img src="${p.hero.image}" alt="" loading="lazy">${esc(p.hero.name)}</div>${!p.qualifies?'<small>Below minimum or missing evidence</small>':''}</td><td class="table-win">${Number.isFinite(p.primaryMap?.rate)?pct(p.primaryMap.rate):'—'}</td><td>${Number.isFinite(p.primaryTier?.rate)?pct(p.primaryTier.rate):'—'}</td><td>${saveButton(p.hero.key)}</td></tr>`).join('');
 }
 function toggleMapPicks(){
@@ -112,7 +89,7 @@ function toggleMapPicks(){
 }
 function renderPool(){$('#pool-count').textContent=pool.length;$('#pool-preview').innerHTML=pool.length?`<div class="pool-avatars">${pool.slice(0,8).map(k=>`<img src="${hero(k).image}" alt="${esc(hero(k).name)}" title="${esc(hero(k).name)}">`).join('')}</div>`:'<span class="empty-pool">Tap + on a hero to start your pool.</span>'}
 const drills={sharpshooter:'Spend 5 minutes tracking and flicking in the practice range. In your next match, choose a covered sightline before each fight.',flanker:'Practice an engage and an escape route. In your next match, wait until your team engages before taking your angle.',specialist:'Explore two useful positions on this map in a custom game. Rehearse moving safely between them.',tactician:'Rehearse your key cooldown in the practice range. In your next match, stay within reach of cover and save a cooldown for pressure.',initiator:'Rehearse an engage from cover and the route you will take back to your team.',stalwart:'Practice holding one corner and backing up before your defensive cooldowns run out.',brawler:'Pick one covered route into close range and practice disengaging before you run out of cooldowns.',survivor:'Practice escaping pressure while keeping an ally in range. Review one death and identify an earlier safe exit.'};
-function renderPractice(){const fitted=recommend({state,heroes:cat.heroes,mapStats:stats,tierStats}).all;const ordered=fitted.filter(p=>pool.includes(p.hero.key)).map(p=>p.hero.key);$('#practice-list').innerHTML=ordered.length?ordered.map(k=>{const h=hero(k),s=fitted.find(p=>p.hero.key===k)?.primaryMap;return `<article class="practice-card"><div class="practice-head"><img src="${h.image}" alt=""><div><h3>${esc(h.name)}</h3><p>${roleNames[state.role]} · ${title(h.subrole||'hero')}</p></div><button class="remove" data-save="${k}" aria-label="Remove ${esc(h.name)} from pool">×</button></div><div class="practice-stat">${s?pct(s.rate)+' win rate':'Win rate unavailable'} <span class="fineprint">· ${esc(map().name)}${cached?' · cached':''}</span></div><p><strong>Next practice goal</strong><br>${esc(drills[h.subrole]||drills.specialist)}</p><label for="note-${k}">Your focus for ${esc(map().name)}</label><textarea id="note-${k}" data-note="${k}" placeholder="e.g. Take high ground before the fight…">${esc(notes[k+':'+state.map]||'')}</textarea><div class="session-row"><span>${sessions[k]||0} practice sessions logged</span><button data-session="${k}">Log a session</button></div></article>`}).join(''):`<div class="empty-state"><h3>Your ${roleNames[state.role]} pool starts here.</h3>Head to Quick pick and tap + beside a hero. Your saved picks and notes will be ready next time.</div>`}
+function renderPractice(){const fitted=recommend({state,heroes:cat.heroes,mapStats:stats,tierStats}).all;const ordered=fitted.filter(p=>pool.includes(p.hero.key)).map(p=>p.hero.key);$('#practice-list').innerHTML=ordered.length?ordered.map(k=>{const h=hero(k),s=fitted.find(p=>p.hero.key===k)?.primaryMap;return `<article class="practice-card"><div class="practice-head"><img src="${h.image}" alt=""><div><h3>${esc(h.name)}</h3><p>${roleNames[state.role]} · ${title(h.subrole||'hero')}</p></div><button class="remove" data-save="${k}" aria-label="Remove ${esc(h.name)} from pool">×</button></div><div class="practice-stat">${s?pct(s.rate)+' win rate':'Win rate unavailable'} <span class="fineprint">· ${esc(map().name)}</span></div><p><strong>Next practice goal</strong><br>${esc(drills[h.subrole]||drills.specialist)}</p><label for="note-${k}">Your focus for ${esc(map().name)}</label><textarea id="note-${k}" data-note="${k}" placeholder="e.g. Take high ground before the fight…">${esc(notes[k+':'+state.map]||'')}</textarea><div class="session-row"><span>${sessions[k]||0} practice sessions logged</span><button data-session="${k}">Log a session</button></div></article>`}).join(''):`<div class="empty-state"><h3>Your ${roleNames[state.role]} pool starts here.</h3>Head to Quick pick and tap + beside a hero. Your saved picks and notes will be ready next time.</div>`}
 function renderBackupPractice(){
  const panel=$('#practice-backups'),select=$('#practice-main');
  const options=cat.heroes.filter(item=>item.role===state.role);
@@ -133,9 +110,6 @@ function renderBackupPractice(){
    <p>${esc(when)}</p><p><strong>Drill</strong> ${esc(drill??drills[pick.hero.subrole]??drills.specialist)}</p><p><strong>Replay check</strong> ${esc(review)}</p>
    <p class="fineprint">${pool.includes(pick.hero.key)?'Saved match backup':'Practice candidate'} · Higher matchup rating than ${esc(main.name)} into ${pairs.map(pair=>esc(cat.enemyHeroes.find(enemy=>enemy.key===pair.enemy)?.name??pair.enemy)).join(' and ')}.</p>
    <button class="outline-button" type="button" data-save="${pick.hero.key}">${pool.includes(pick.hero.key)?'Remove from match backups':'Use as a match backup'}</button>${evidence(pick,sourceDates)}</article>`).join(''):'<p>No backup has enough matchup and map evidence for these filters. You can still save any hero from Quick pick.</p>'}`;
-}
-function refreshWhenDue(){
- if(document.visibilityState==='visible'&&queueRules(state.queue).official&&!loading&&Date.now()-refreshAttempt>=3600000)loadStats();
 }
 function resetMatch(){
  banPanel.reset();
@@ -225,19 +199,6 @@ $('#rank').onchange=event=>rememberRank(event.target.value);$('#map-open').oncli
   toast('Playing '+hero(play.dataset.play).name);
  }
 }const b=e.target.closest('[data-save]');if(b){const k=b.dataset.save;if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}const s=e.target.closest('[data-session]');if(s){const k=s.dataset.session;sessions[k]=(sessions[k]||0)+1;write('hs-sessions',sessions);renderPractice();toast('Practice session logged')}});$('#practice-list').addEventListener('input',e=>{if(e.target.dataset.note){notes[e.target.dataset.note+':'+state.map]=e.target.value;write('hs-notes',notes)}});document.addEventListener('keydown',e=>{if(state.shortcuts!==false&&(view==='pick'||view==='counters')&&e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();openMaps()}});render();
-try{
- const response=await fetch('snapshot.json');
- if(response.ok){
-  const snap=await response.json();
-  const snapshotKey=['hs-stats-s6',snap.filters.platform,snap.filters.region,snap.filters.rank,snap.filters.map].join(':');
-  const previous=read(snapshotKey,{});
-  const lastGoodDate=valid(previous.data)?Date.parse(previous.fetchedAt):NaN;
-  if(valid(snap.data)&&Number.isFinite(Date.parse(snap.fetchedAt))&&
-   (!Number.isFinite(lastGoodDate)||Date.parse(snap.fetchedAt)>lastGoodDate))write(snapshotKey,snap);
- }
-}catch{}
-if(request===0)loadStats();
-setInterval(refreshWhenDue,60000);
-document.addEventListener('visibilitychange',refreshWhenDue);
+loadStats();
 }
 init().catch(error=>{console.error(error);$('#data-status').textContent='The app could not load its hero catalog. Please reload the page.'});

@@ -24,14 +24,18 @@ const thin=clone();thin.community.ranks.gold.matchups.enemy.alpha.users=20;asser
 // Validate full production slices, exact scopes, source orientation and output across settings.
 assert.equal(DATA_SOURCES.owtics.regions.americas.gold['kings-row'].tier,'GOLD');assert(DATA_SOURCES.owtics.regions.americas.gold.all.rows.length>=39);
 assert.equal(DATA_SOURCES.counterpick.ratings.genji.mei,9);
-const withheld=new Set(['asia/grandmaster/grimsvotn','asia/grandmaster/midtown']);
+import {seasonId,verifiedRegions} from '../dist/season-scope.mjs';
+import bans from '../dist/banrate-data.mjs';
+assert.deepEqual(verifiedRegions({americas:{gold:{old:{season:'U2Vhc29uOlMyNU0x'},unknown:{},ok:{season:seasonId}}}}),{americas:{gold:{ok:{season:seasonId}}}});
 for(const region of ['americas','europe','asia'])for(const rank of catalog.ranks)for(const map of catalog.maps){
  const key=`${region}/${rank}/${map.key}`,ow=DATA_SOURCES.owtics.regions[region][rank][map.key];
- if(withheld.has(key)){assert.equal(ow,undefined,'Previous-season slices stay out');continue}
+ assert.equal(ow.season,seasonId,key);
+ assert.equal(DATA_SOURCES.owtics.regions[region][rank].all.season,seasonId);
+ assert.equal(bans.regions[region][rank].season,seasonId);
  assert(ow?.rows?.length>0,key);
  for(const r of ow.rows)assert(r[1]>=0&&r[1]<=100);
 }
-let prod={...state,map:'kings-row'};const before=recommend({state:prod,heroes:catalog.heroes});assert(before.picks.length>=3);const after=recommend({state:prod,heroes:catalog.heroes,comp:['winston','genji','tracer','ana','mercy']});assert(after.picks.length>=3);assert(after.picks.every(p=>p.qualifies&&Number.isFinite(p.score)));assert(after.all.some(p=>p.sources.includes('OWTICS')&&p.sources.includes('Counterwatch')&&p.sources.includes('CounterPickGG')));
+let prod={...state,map:'kings-row'};const before=recommend({state:prod,heroes:catalog.heroes});assert(before.picks.length>=3);const after=recommend({state:prod,heroes:catalog.heroes,comp:['winston','genji','tracer','ana','mercy']});assert(after.picks.length>=3);assert(after.picks.every(p=>p.qualifies&&Number.isFinite(p.score)));assert(after.all.some(p=>p.sources.includes('OWTICS')&&!p.sources.includes('Counterwatch')&&p.sources.includes('CounterPickGG')));
 const start=performance.now();for(let i=0;i<100;i++)recommend({state:prod,heroes:catalog.heroes,comp:['winston','genji','tracer','ana','mercy']});const per=(performance.now()-start)/100;assert(per<100);console.log(`Passed combined engine: maps, ranks, each source, counters, minimum records, stays/swaps, missing data and scope isolation. Local calculation ${per.toFixed(2)} ms per composition.`);
 
 const teamData=clone();
@@ -42,14 +46,17 @@ assert.equal(team.picks[0].knownCount,0);
 assert.deepEqual(team.picks[0].allyKnown,[{ally:'partner',lift:9,sample:600}]);
 assert(!run({allies:['alpha']}).all.some(p=>p.hero.key==='alpha'),'An occupied hero cannot be recommended');
 assert.equal(run({allies:['unknown'],comp:['unknown']}).picks[0].score,run().picks[0].score,'Unknown allies and enemies add no score or penalty');
-assert(DATA_SOURCES.community.ranks.gold.synergyDate);
-assert(Object.keys(DATA_SOURCES.community.ranks.gold.synergies).length>30);
+assert.deepEqual(DATA_SOURCES.community.ranks,{});
+const unverified=[{hero:'torbjorn',winrate:100,pickrate:99}];
+assert.deepEqual(recommend({state:prod,heroes:catalog.heroes,mapStats:unverified,tierStats:unverified}),before);
 console.log('Passed ally scoring, partial entry, missing evidence and occupied-hero checks.');
 
 for(const queue of ['6v6-role','6v6-open']){
  const state={role:'damage',rank:'gold',map:'kings-row',platform:'pc',region:'americas',queue};
  const result=recommend({state,heroes:catalog.heroes,mapStats:[{hero:'mei',winrate:100}],tierStats:[{hero:'mei',winrate:100}]});
- assert(result.picks.length>=6);
- assert(result.picks.every(p=>p.primaryMap.source==='Counterwatch'&&p.primaryTier.source==='Counterwatch'));
+ assert.equal(result.picks.length,0);
+ assert(result.all.every(p=>!p.primaryMap&&!p.primaryTier));
+ const guides=recommend({state,heroes:catalog.heroes,comp:['pharah']});
+ assert(guides.picks.length&&guides.picks.every(p=>p.tactical&&p.mapRate===null&&p.tierRate===null));
  assert(result.all.some(p=>p.hero.key==='hudson'));
 }

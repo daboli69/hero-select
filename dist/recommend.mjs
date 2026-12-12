@@ -1,6 +1,7 @@
-import owtics from './owtics-data.mjs';
-import community from './community-full.mjs';
-import community6v6 from './community-6v6.mjs';
+import raw from './owtics-data.mjs?v=30';
+import {verifiedRegions} from './season-scope.mjs';
+const owtics={...raw,regions:verifiedRegions(raw.regions)};
+const community={ranks:{},scope:'Season 6 only · Rolling Counterwatch samples excluded.'};
 import {queueRules} from './queues.mjs';
 import counterpick from './counterpick-data.mjs';
 const clamp=(x,a=-1,b=1)=>Math.min(b,Math.max(a,x));
@@ -12,7 +13,7 @@ const rateSignal=r=>Number.isFinite(r)?clamp((r-50)/12, -1,1):0;
 const row=(rows,k)=>rows?.find(v=>(v.hero??v[0])===k);
 const record=(r,source)=>r?{source,rate:r.winrate??r[1],pick:r.pickrate??r[2]}:null;
 export const DATA_SOURCES={owtics,community,counterpick};
-const SIX_PLAYER_SOURCES={owtics:{regions:{}},community:community6v6,counterpick};
+const SIX_PLAYER_SOURCES={owtics:{regions:{}},community,counterpick};
 export const dataForQueue=queue=>queueRules(queue).official?DATA_SOURCES:SIX_PLAYER_SOURCES;
 // Positive scores favor the candidate against the selected enemy.
 export function scoreMatchup(enemy,candidate,ratings,matchups,queue) {
@@ -28,7 +29,8 @@ export function scoreMatchup(enemy,candidate,ratings,matchups,queue) {
  return {enemy,cp:Number.isFinite(cp)?cp:null,cwScore,cwUsers:communityPair?.users??null,signal};
 }
 export function recommend({state,heroes,comp=[],allies=[],mapStats=[],tierStats=[],pool=null,banned=[],minimum=state.minimum??48,data=dataForQueue(state.queue),sidePlan=()=>null}) {
- if(!queueRules(state.queue).official){mapStats=[];tierStats=[]}
+ // Untagged API records and previous browser caches are never season evidence.
+ if(data===DATA_SOURCES||!queueRules(state.queue).official){mapStats=[];tierStats=[]}
  const selected=[...new Set(comp.filter(Boolean))];
  const teammates=[...new Set(allies.filter(Boolean))];
  const ow=state.platform==='pc'?data.owtics.regions[state.region]?.[state.rank]:null;
@@ -57,14 +59,16 @@ export function recommend({state,heroes,comp=[],allies=[],mapStats=[],tierStats=
   const hasEnemy=known.length>0,hasAlly=allyKnown.length>0;
   const contextScore=preScore===null?null:preScore*(1-(hasEnemy ? .4 : 0)-(hasAlly ? .2 : 0))+(hasEnemy ? .4*matchScore : 0)+(hasAlly ? .2*allyScore : 0);
   const plan=sidePlan(hero);
-  const score=plan&&contextScore!==null ? .9*contextScore+.1*plan.fit : contextScore;
+  const tactical=contextScore===null&&hasEnemy&&(data===SIX_PLAYER_SOURCES||state.platform==='console');
+  const base=tactical?matchScore:contextScore;
+  const score=plan&&base!==null ? .9*base+.1*plan.fit : base;
   const mapEvidence=[ofMap,owMap,cwMap?{source:'Counterwatch',rate:cwMap.rate,sample:cwMap.sample}:null].filter(Boolean);
   const tierEvidence=[ofTier,owTier,cwTier?{source:'Counterwatch',rate:cwTier.rate,sample:cwTier.sample}:null].filter(Boolean);
   const sources=[...new Set([...mapEvidence,...tierEvidence].map(x=>x.source).concat(pairs.some(p=>p.cp!==null)?['CounterPickGG']:[],pairs.some(p=>p.cwScore!==null)?['Counterwatch']:[]))];
   const qualifies=Number.isFinite(tierRate)&&tierRate>=minimum&&Number.isFinite(mapRate);
-  return {hero,qualifies,minimum,tierRate,mapRate,officialTier,officialMap,preScore,score,sidePlan:plan,matchScore,pairs,allyPairs,allyKnown,allyScore,knownCount:known.length,good:pairs.filter(p=>p.signal>.08).sort((a,b)=>b.signal-a.signal),bad:pairs.filter(p=>p.signal<-.08).sort((a,b)=>a.signal-b.signal),mapEvidence,tierEvidence,sources,mapLift:Number.isFinite(mapRate)&&Number.isFinite(tierRate)?mapRate-tierRate:null,primaryMap:ofMap??owMap??mapEvidence[0]??null,primaryTier:ofTier??owTier??tierEvidence[0]??null,scopeNotes:[queueRules(state.queue).official&&state.platform!=='pc'?'OWTICS excluded: platform scope not published.':null,ow?.all?.tier==='GRANDMASTER_AND_CHAMPION'?'OWTICS groups Grandmaster with Champion.':null,data.community.scope].filter(Boolean)};
+  return {hero,tactical,qualifies,minimum,tierRate,mapRate,officialTier,officialMap,preScore,score,sidePlan:plan,matchScore,pairs,allyPairs,allyKnown,allyScore,knownCount:known.length,good:pairs.filter(p=>p.signal>.08).sort((a,b)=>b.signal-a.signal),bad:pairs.filter(p=>p.signal<-.08).sort((a,b)=>a.signal-b.signal),mapEvidence,tierEvidence,sources,mapLift:Number.isFinite(mapRate)&&Number.isFinite(tierRate)?mapRate-tierRate:null,primaryMap:ofMap??owMap??mapEvidence[0]??null,primaryTier:ofTier??owTier??tierEvidence[0]??null,scopeNotes:[queueRules(state.queue).official&&state.platform!=='pc'?'OWTICS excluded: platform scope not published.':null,ow?.all?.tier==='GRANDMASTER_AND_CHAMPION'?'OWTICS groups Grandmaster with Champion.':null,data.community.scope].filter(Boolean)};
  });
  result.sort((a,b)=>(b.score??-Infinity)-(a.score??-Infinity)||(b.tierRate??-Infinity)-(a.tierRate??-Infinity)||a.hero.name.localeCompare(b.hero.name));
- return {picks:result.filter(p=>p.qualifies),all:result,enemies:selected,missing:result.every(p=>p.preScore===null),sourceDates:{owtics:data.owtics.retrievedAt,community:cw?.generatedAt,counterpick:data.counterpick.retrievedAt,synergy:cw?.synergyDate}};
+ return {picks:result.filter(p=>p.qualifies||p.tactical),all:result,enemies:selected,missing:result.every(p=>p.preScore===null),sourceDates:{owtics:data.owtics.retrievedAt,community:cw?.generatedAt,counterpick:data.counterpick.retrievedAt,synergy:cw?.synergyDate}};
 }
-export function compareHero(result,current){const own=result.all.find(p=>p.hero.key===current),best=result.picks[0];if(!own||!best||!Number.isFinite(own.score))return {action:'unknown',current:own,best};if(best.hero.key===current||own.qualifies&&best.score-own.score<.08)return {action:'stay',current:own,best:own};return {action:'consider',current:own,best,delta:best.score-own.score};}
+export function compareHero(result,current){const own=result.all.find(p=>p.hero.key===current),best=result.picks[0];if(!own||!best||!Number.isFinite(own.score))return {action:'unknown',current:own,best};if(best.hero.key===current||(own.qualifies||own.tactical)&&best.score-own.score<.08)return {action:'stay',current:own,best:own};return {action:'consider',current:own,best,delta:best.score-own.score};}

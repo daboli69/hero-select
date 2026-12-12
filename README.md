@@ -6,9 +6,10 @@ A static Overwatch companion for map picks, team counters, ban suggestions, and 
 
 Chasing Shadows includes Hudson and the Blizzard World rework. The Season 6 tab shows balance changes for the selected format. Blizzard scheduled the 6v6 Role Queue test through January 4, 2027.
 
-- **5v5 Role Queue** uses Blizzard statistics via OverFast, OWTICS, Counterwatch, and CounterPickGG.
-- **6v6 Role Queue** uses two slots per role. **6v6 Competitive Open Queue** allows flexible roles with up to two tanks. Both use Counterwatch's pooled 6v6 data and general CounterPickGG ratings. The pooled data may include earlier patches. Measured 6v6 ban rates are unavailable in the imported sources.
-- The app handles sparse data without assigning a fictional win rate. Hudson’s matchup tips use his abilities while statistical samples build.
+- **5v5 Role Queue** uses only OWTICS records tagged with the Season 6 launch ID. Rates are regional. OWTICS supplies no platform split, so the app uses those rates on PC only. Grandmaster includes Champion.
+- **6v6 Role Queue** and **6v6 Competitive Open Queue** have no verified seasonal rate source. General CounterPickGG guidance and side tactics remain available without historical percentages.
+- **Perks** use kit suggestions. Unscoped OWCS pick totals are excluded.
+- **Climb** filters by season. Untagged entries count from December 9 UTC, the first full day after launch. Older entries remain in browser storage.
 
 ## Run locally
 
@@ -80,9 +81,9 @@ three of the four pairs, and no daily drop in first-shot hits.
 
 ## Practice backups and climb tracking
 
-Choose a base hero in **Practice pool** to find backups for that hero in your selected role. Recommendations use the selected queue, rank, map, and the applicable official and community evidence. Your practice hero and data rank are remembered for the selected role or ladder. The Platinum 5v5 Torbjörn preset retains its specific practice cues. In the PC Americas King’s Row
-bundled data, Ashe covered Pharah and Echo, and Mei covered the Sigma scenario.
-Live rates, map, bans, teammates, and the practice pool can affect results.
+Choose a base hero in **Practice pool** to find backups for that hero in your selected role. Recommendations use the selected queue, rank, map, and the available seasonal rates and general tactical advice. Your practice hero and data rank are remembered for the selected role or ladder. The Platinum 5v5 Torbjörn preset retains its specific practice cues. In the PC Americas King’s Row
+bundled data, Ashe covered Pharah and Echo, and Symmetra covered the Sigma scenario.
+Seasonal rates, map, bans, teammates, and the practice pool can affect results.
 The match card considers a saved backup only when it has a rated edge against
 a spotted enemy that is a weak matchup for Torbjörn.
 
@@ -101,18 +102,8 @@ positive. Use the number shown by Overwatch, and record a draw as a draw.
 The estimate assumes comparable matchmaking and rank modifiers and cannot
 attribute an outcome to a hero in a swapped game.
 
-### Freshness audit · December 11, 2026
+### Season 6 source check
 
-| Source | Published scope and data date | Deployed import or fetch | Refresh |
-| --- | --- | --- | --- |
-| Blizzard via OverFast | Competitive 5v5; upstream sample date unavailable | Live response per platform, region, tier and map. Built-in fallback is Gold PC Americas King’s Row, fetched Dec 10 at 21:50 UTC. | Open, filter change, manual refresh, and a check each hour the browser tab is active. An overdue tab checks on becoming visible. |
-| OWTICS | Season 6 (tier and region, with per-map rows); exact day unavailable | Imported Dec 10 at 21:51 UTC | Manual snapshot |
-| Counterwatch | Rolling community 5v5, selected tier; Platinum v154 generated Dec 10 at 07:51 UTC. Public manifest offered v155 on Dec 11. | Imported Dec 10 at 21:51 UTC | Manual snapshot |
-| CounterPickGG | General matchup ratings; underlying rating date unavailable | Imported Dec 10 at 21:51 UTC | Manual snapshot |
+The December 12 UTC import includes 744 exact map tables, 24 tier tables and 24 all-map tier ban tables. The OWTICS filter identifies season 26, display season 6, launch split, ID `U2Vhc29uOlMyNk0w`. The importer and browser reject other or missing IDs. The source exposes neither a match count nor the exact observation cutoff. Fetch timestamps are visible under Data & method.
 
-GitHub Actions history before this change showed Pages deployments and no
-scheduled imports. **Data & method → Data freshness** shows the local
-per-scope request times and the bundled snapshot versions. The browser tests
-simulate an hourly request and a 503 to verify that the map and rank caches
-retain their last good values. Closed browsers leave snapshot refresh to
-manual publishing.
+Published snapshots require a manual update. Use a fresh HERO_STATS_CACHE directory to fetch new map records. Run `python scripts/import-blend-data.py season-only` and `scripts/import-ban-rates.py`, then verify with `node --test tests/*.test.mjs` and `python tests/season.browser.py SITE_URL`. Recheck the upstream ID and split before publishing a season rollover. OverFast, legacy snapshots and rolling Counterwatch extracts are excluded from the app's active data sources.

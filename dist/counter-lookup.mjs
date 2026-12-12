@@ -1,7 +1,7 @@
-import {dataForQueue,scoreMatchup,blendMapWinRate,recommend} from './recommend.mjs?v=17';
+import {dataForQueue,scoreMatchup,blendMapWinRate,recommend} from './recommend.mjs?v=30';
 import {queueRules} from './queues.mjs';
 import {patchSummary,hudsonTactic} from './season.mjs';
-import {escape} from './recommend-ui.mjs';
+import {escape} from './recommend-ui.mjs?v=30';
 
 const roleNames={tank:'Tank',damage:'DPS',support:'Support'};
 const normalize=value=>value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -206,11 +206,8 @@ export function lookupCounters({
    b.favorable.length-a.favorable.length||b.coverage-a.coverage||a.hero.name.localeCompare(b.hero.name));
 }
 
-function printEvidence({cp,cwScore}){
- const ratings=[];
- if(cp!==null)ratings.push(`CounterPickGG ${cp}/10`);
- if(Number.isFinite(cwScore))ratings.push(`Counterwatch ${cwScore>=0?'+':''}${cwScore.toFixed(1)} index`);
- return ratings.join(' · ')||'No matchup data';
+function printEvidence({signal}){
+ return signal===null?'No matchup guide':signal>clearEdge?'Favorable matchup':signal< -clearEdge?'Difficult matchup':'Even matchup';
 }
 
 function matchupSummary(pick){
@@ -309,7 +306,7 @@ export function createCounterLookup({roster,getRank,maps=[],getContext=()=>({}),
   const sideContext=[mapLabel,sideLabel].filter(Boolean).join(' · ');
   note.textContent=sideKey==='any'?'':`${sideContext}. Side fit is based on hero abilities and how you play the objective.`;
   status.textContent=counters.length
-   ?`${strong?'':'No clear overall advantage. '}${rankName} · ${queueRules(context.queue).official?'5v5':'pooled 6v6'} Counterwatch and general CounterPickGG ratings.`
+   ?`${strong?'':'No clear overall advantage. '}Season 6 rates where available · General CounterPickGG advice.`
    :`No clear ${role.value==='all'?'counter':roleNames[role.value]+' counter'} in the available matchup data.`;
   if(!counters.length&&selected.has('hudson')){
    const available=roster.filter(hero=>hudsonCounters[hero.key]&&(role.value==='all'||hero.role===role.value)&&
@@ -333,7 +330,7 @@ export function createCounterLookup({roster,getRank,maps=[],getContext=()=>({}),
    return `<li>
     <img src="${hero.image}" alt="">
     <div class="lookup-pick"><strong>${escape(hero.name)}</strong>${breakdown}
-    ${Number.isFinite(mapFit?.exact)?`<small class="lookup-map-rate">${mapFit.exact.toFixed(1)}% blended WR · ${escape(exactMap.name)}${Number.isFinite(pick.tierRate)?` · ${pick.tierRate.toFixed(1)}% tier`:''}</small>`:Number.isFinite(mapFit?.winRate)?`<small class="lookup-map-rate">${mapFit.winRate.toFixed(1)}% avg. on ${escape(mapLabel)} · ${mapFit.maps} maps</small>`:''}
+    ${Number.isFinite(mapFit?.exact)?`<small class="lookup-map-rate">${mapFit.exact.toFixed(1)}% S6 WR · ${escape(exactMap.name)}${Number.isFinite(pick.tierRate)?` · ${pick.tierRate.toFixed(1)}% tier`:''}</small>`:Number.isFinite(mapFit?.winRate)?`<small class="lookup-map-rate">${mapFit.winRate.toFixed(1)}% avg. on ${escape(mapLabel)} · ${mapFit.maps} maps</small>`:''}
     ${selected.has('hudson')&&hudsonCounters[hero.key]?`<small>Vs Hudson · ${hudsonCounters[hero.key]}</small>`:''}
     ${patch?`<small>Season 6 · ${escape(patch)}</small>`:''}
     ${sidePlan?`<p class="lookup-side-tip">${sidePlan.label?`<b>${escape(sidePlan.label)}.</b> `:''}${escape(sidePlan.tip)} ${escape(sidePlan.objective??'')}</p>`:''}</div>

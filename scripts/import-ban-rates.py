@@ -4,6 +4,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('blend',ROOT/'scripts/import-blend-data.py');blend=importlib.util.module_from_spec(spec);spec.loader.exec_module(blend)
 def fetch(region):
  raw=blend.curl('https://owtics.gg/en-US/hero.data?region='+blend.REGIONS[region]+'&tier=GOLD&mode=COMPETITIVE');a=json.JSONDecoder().raw_decode(raw)[0];d=blend.query_data(blend.unflatten(a)['app/routes/hero']['data'],'GetHeroesStatistics')['heroesRatesOverview'];f=d['filter'];assert f['region']==blend.REGIONS[region] and f['mode']=='COMPETITIVE'
+ if f["season"]["id"]!=blend.EXPECTED_SEASON:raise ValueError("Unexpected ban season")
  result={}
  for rank in blend.CAT['ranks']:
   tier='GRANDMASTER_AND_CHAMPION' if rank=='grandmaster' else rank.upper();rows={}

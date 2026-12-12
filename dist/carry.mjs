@@ -1,6 +1,6 @@
 import {queueRules,roleNames} from './queues.mjs';
-import {recommend} from './recommend.mjs';
-import {escape} from './recommend-ui.mjs';
+import {recommend} from './recommend.mjs?v=30';
+import {escape} from './recommend-ui.mjs?v=30';
 
 const carryGuides={
  hudson:{
@@ -150,7 +150,7 @@ function carryCard(pick,saveButton){
   <div class="carry-hero">
    <img src="${hero.image}" alt="" loading="lazy">
    <div><h3>${escape(hero.name)}</h3><span>${guide.difficulty==='starter'?'Easier to start':'More practice'}</span></div>
-   <div class="carry-rate"><strong>${pct(tierRate)}</strong><span>Blended tier win rate</span></div>
+   <div class="carry-rate"><strong>${pct(tierRate)}</strong><span>Season 6 tier win rate</span></div>
   </div>
   <p>${escape(guide.impact)}</p>
   <p><strong>Practice:</strong> ${escape(guide.practice)}</p>
@@ -169,5 +169,5 @@ export function renderCarry({state,catalog,tierStats,difficulty,saveButton}){
   `${state.rank.charAt(0).toUpperCase()+state.rank.slice(1)} · ${roleNames[state.role]} · ${queueRules(state.queue).label} · Across maps`;
  document.querySelector('#carry-list').innerHTML=picks.length
   ?picks.slice(0,6).map(pick=>carryCard(pick,saveButton)).join('')
-  :'<p class="empty-state">There’s too little data for these settings. Try either difficulty or your other role.</p>';
+  :'<p class="empty-state">No matching Season 6 rates for these settings.</p>';
 }

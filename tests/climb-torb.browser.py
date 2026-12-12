@@ -36,24 +36,20 @@ with sync_playwright() as p:
     expect(page.locator('#current-fit strong').first).to_have_text('Consider Widowmaker')
     expect(page.locator('#current-fit')).to_contain_text('Pharah')
     page.locator('[data-tab=practice]').tap()
-    expect(page.locator('#practice-backups article h3')).to_have_text(['Ashe · Contest flyers','Mei · Pressure Sigma’s choke'])
+    expect(page.locator('#practice-backups article h3')).to_have_text(['Ashe · Contest flyers','Symmetra · Pressure Sigma’s choke'])
     page.locator('#practice-backups [data-save=ashe]').tap()
     page.locator('[data-tab=pick]').tap()
     expect(page.locator('#current-fit strong').first).to_have_text('Consider Ashe')
 
-    assert len(calls)==2, calls
+    assert not calls
     page.clock.fast_forward(3600001)
-    page.wait_for_function("""document.querySelector('#source-freshness').textContent.includes('Refresh failed')""")
-    assert len(calls)==4, calls
+    assert not calls
     page.locator('#about').tap()
     page.locator('.source-freshness summary').tap()
-    expect(page.locator('#source-freshness')).to_contain_text('Exact map · Saved')
-    expect(page.locator('#source-freshness')).to_contain_text('All-map tier · Saved')
+    expect(page.locator('#source-freshness')).to_contain_text('Exact map · Verified')
+    expect(page.locator('#source-freshness')).to_contain_text('All-map tier · Verified')
     expect(page.locator('#source-freshness')).to_contain_text('manual import')
     page.locator('[data-close=about-dialog]').tap()
-    page.evaluate("""() => {for(const key of ['hs-stats-s6:pc:americas:platinum:kings-row','hs-tier-s6:pc:americas:platinum']) {
-       if(JSON.parse(localStorage.getItem(key)).data[0].winrate!==50) throw Error('Lost cache');
-    }}""")
 
     page.locator('[data-tab=climb]').tap()
     page.locator('#climb-target [name=tier]').select_option('diamond')
@@ -68,7 +64,7 @@ with sync_playwright() as p:
     form.locator('[name=change]').fill('21')
     form.locator('[name=swap]').select_option('ashe')
     page.clock.fast_forward(3600001)
-    page.wait_for_function("document.querySelector('#source-freshness').textContent.includes('Refresh failed')")
+    assert not calls
     expect(form.locator('[name=progress]')).to_have_value('35')
     expect(form.locator('[name=swap]')).to_have_value('ashe')
     form.locator('[type=submit]').tap()
@@ -85,4 +81,4 @@ with sync_playwright() as p:
     expect(page.locator('#climb-games')).to_contain_text('+23 points')
     expect(page.locator('#climb-heroes')).to_contain_text('Ashe · 1W 0L 0D')
     assert not errors, errors
-    print('Verified provisional turret scope, separate backups and swaps, hourly refresh fallback, climb entry, target, reload and correction.')
+    print('Verified provisional turret scope, separate backups and swaps, season isolation, climb entry, target, reload and correction.')

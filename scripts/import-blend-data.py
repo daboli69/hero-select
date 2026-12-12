@@ -30,7 +30,7 @@ def query_data(route,name):
   return next(q['state']['data'] for q in route['dehydratedState']['queries'] if q['queryKey'][0]==name)
  return route.get('data',route).get('statistics',route.get('data',route))
 
-EXPECTED_SEASON=os.environ.get('HERO_STATS_OWTICS_SEASON')
+EXPECTED_SEASON='U2Vhc29uOlMyNk0w'  # Season 6 launch split
 REGIONS={'americas':'AMER','europe':'EU','asia':'ASIA'}
 def fetch_ow(job):
  region,rank,mapkey=job;tier='GRANDMASTER_AND_CHAMPION' if rank=='grandmaster' else rank.upper();path='map/'+mapkey if mapkey else 'hero';url='https://owtics.gg/en-US/'+path+'.data?region='+REGIONS[region]+'&tier='+tier
@@ -49,7 +49,7 @@ def fetch_ow(job):
    key=HERO.get(norm(v['hero']['slug']))
    if key and isinstance(v.get('winRate'),(int,float)) and isinstance(v.get('pickRate'),(int,float)):rows.append([key,v['winRate'],v['pickRate']])
   assert rows
-  if EXPECTED_SEASON and f['season']['id']!=EXPECTED_SEASON:raise ValueError('Older season: '+f['season']['id'])
+  if f['season']['id']!=EXPECTED_SEASON:raise ValueError('Older season: '+f['season']['id'])
   return region,rank,mapkey or 'all',{'rows':rows,'tier':tier,'season':f['season']['id']}
  except Exception as e:return region,rank,mapkey or 'all',{'error':str(e)}
 if __name__=='__main__':
@@ -71,7 +71,7 @@ if __name__=='__main__':
   a=json.JSONDecoder().raw_decode(curl('https://owtics.gg/en-US/hero.data?region='+REGIONS[region]+ '&tier=GOLD&mode=COMPETITIVE'))[0]
   d=query_data(unflatten(a)['app/routes/hero']['data'],'GetHeroesStatistics')['heroesRatesOverview']
   assert d['filter']['region']==REGIONS[region] and d['filter']['mode']=='COMPETITIVE'
-  assert not EXPECTED_SEASON or d['filter']['season']['id']==EXPECTED_SEASON,d['filter']
+  if d['filter']['season']['id']!=EXPECTED_SEASON:raise ValueError('Unexpected season')
   for rank in CAT['ranks']:
    tier='GRANDMASTER_AND_CHAMPION' if rank=='grandmaster' else rank.upper();rows=[]
    for v in d['result']['tierSpread']:
@@ -80,6 +80,7 @@ if __name__=='__main__':
    assert rows;result[region][rank]['all']={'rows':rows,'tier':tier,'season':d['filter']['season']['id']}
  (OUT/'owtics-data.mjs').write_text('export default '+json.dumps(out,separators=(',',':'))+';\n')
  print('OWTICS snapshot saved;',n-len(errors),'valid exact-filter slices',flush=True)
+ if 'season-only' in sys.argv:raise SystemExit
  # Counterwatch public numeric artifacts, all candidates, not just top-three heroes.
  manifest_url='https://d1mq7b321rqlzy.cloudfront.net/a/b8200ceb531a2b9103f4f9b08bb96a96/manifest.v2.json'
  headers={'x-cw-client':'cw-stats-v1'}

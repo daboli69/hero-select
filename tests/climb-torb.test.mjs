@@ -6,7 +6,7 @@ import {torbBackups,torbSwapAllowed,turretTip} from '../dist/torb.mjs';
 const state={queue:'5v5',rank:'platinum',role:'damage',map:'kings-row',side:'defense',region:'americas',platform:'pc'};
 const {heroes}=JSON.parse(readFileSync(new URL('../dist/catalog.json',import.meta.url)));
 const backups=torbBackups({state,heroes});
-assert.deepEqual(backups.map(row=>row.pick.hero.key),['ashe','mei']);
+assert.deepEqual(backups.map(row=>row.pick.hero.key),['ashe','symmetra']);
 assert(backups.every(row=>row.pairs.length&&row.pick.primaryMap&&row.pick.primaryTier));
 assert(torbBackups({state,heroes,banned:['ashe']}).every(row=>row.pick.hero.key!=='ashe'));
 assert.deepEqual(torbBackups({state:{...state,rank:'gold'},heroes}),[]);

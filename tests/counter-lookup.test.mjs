@@ -114,7 +114,7 @@ el('side').value='any';
 mapView.open();
 click('roster',{lookupHero:'genji'});
 assert.match(el('map-current').textContent,/Hybrid/);
-assert.match(el('results').innerHTML,/blended WR · King’s Row/);
+assert.match(el('results').innerHTML,/S6 WR · King’s Row/);
 el('map-type').value='control';
 el('map-type').events.change();
 assert.match(el('results').innerHTML,/avg\. on Control/);

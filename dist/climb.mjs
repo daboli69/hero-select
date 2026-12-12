@@ -1,6 +1,7 @@
+import {seasonId} from './season-scope.mjs';
 import {climbEstimate,climbTrack,rankLabel,rankPoints,results,tiers,validRank} from './climb-model.mjs?v=26';
 import {queues,roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs';
+import {escape} from './recommend-ui.mjs?v=30';
 
 const storageKey='hs-climb-v1';
 const queueLabel=queue=>queues[queue??'5v5'].label;
@@ -56,8 +57,9 @@ export function createClimb({root,catalog,getContext}){
   const context=getContext();
   renderedContext=contextKey(context);
   const track=climbTrack(context);
-  const previous=data.entries.filter(entry=>climbTrack(entry)===track);
-  $('#climb-track').textContent=`${trackLabel(context)} · Saved in this browser`;
+  const previous=data.entries.filter(entry=>climbTrack(entry)===track&&
+   (entry.season?entry.season===seasonId:Date.parse(entry.at)>=Date.parse('2026-12-09T00:00:00Z')));
+  $('#climb-track').textContent=`${trackLabel(context)} · Season 6 · Saved in this browser`;
   const latest=previous.at(-1);
   const target=data.targets[track]??(context.queue==='5v5'?data.targets[context.role]:undefined)??{tier:'diamond',division:5,progress:0};
   const report=climbEstimate(previous,latest?.rank,target);
@@ -73,7 +75,7 @@ export function createClimb({root,catalog,getContext}){
   $('#climb-summary').innerHTML=`<h2>${latest?`${rankLabel(latest.rank)} · ${latest.rank.progress}%`:'Rank pending first entry'}</h2>
    <p><strong>${estimates[report.status]}</strong> Target ${rankLabel(target)}${gap===null?'':` · ${gap} points to target`}.</p>
    ${report.count?`<p class="fineprint">${report.count} matches with a progress change · ${date(report.first)}–${date(report.last)} · ${report.mean>=0?'+':''}${report.mean.toFixed(1)} points/game.</p>`:''}
-   <details><summary>How the estimate works</summary><p>Uses up to 40 logged changes on this ladder. A division counts as 100 points. The range uses the middle 80% of estimated pace from resampled groups of five games. It assumes your pace and rank modifiers stay similar. Log consecutive games and leave Change blank when Overwatch omits it.</p></details>`;
+   <details><summary>How the estimate works</summary><p>Earlier logs stay saved. Untagged logs count from December 9 UTC, the first full day after launch. Uses up to 40 logged changes on this ladder. A division counts as 100 points. The range uses the middle 80% of estimated pace from resampled groups of five games. It assumes your pace and rank modifiers stay similar. Log consecutive games and leave Change blank when Overwatch omits it.</p></details>`;
   targetForm.elements.tier.value=target.tier;
   targetForm.elements.division.value=target.division;
   $('#climb-games').innerHTML=previous.length?previous.slice(-15).reverse().map(entry=>`<div class="climb-row"><span><strong>${capital(entry.result)} · ${rankLabel(entry.rank)} · ${entry.rank.progress}%</strong>
@@ -128,7 +130,7 @@ export function createClimb({root,catalog,getContext}){
    $('#climb-message').textContent='Choose a different hero for the swap.';
    return;
   }
-  const entry={id:editing??crypto.randomUUID(),at:editing?match.at:new Date().toISOString(),queue:match.queue??'5v5',role:match.role,map:match.map,
+  const entry={season:seasonId,id:editing??crypto.randomUUID(),at:editing?match.at:new Date().toISOString(),queue:match.queue??'5v5',role:match.role,map:match.map,
    result:values.get('result'),rank,change,hero:started,swap:swapped};
   const entries=editing?data.entries.map(game=>game.id===editing?entry:game):[...data.entries,entry];
   if(!save({...data,entries}))return;

@@ -115,14 +115,13 @@ def verify():
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         pending_snapshot = []
-        page.route('**/snapshot.json', lambda route: pending_snapshot.append(route))
-        with page.expect_request('**/snapshot.json'):
-            page.goto(ARGS.url, wait_until='domcontentloaded')
+        page.on("request", lambda req: pending_snapshot.append(req.url) if req.url.endswith("snapshot.json") else None)
+        page.goto(ARGS.url, wait_until="domcontentloaded")
         expect(page.locator('#queue')).to_have_value('5v5')
         page.locator('#rank').select_option('platinum')
         page.locator('#map-open').click()
         expect(page.locator('#map-dialog')).to_be_visible()
-        pending_snapshot.pop().continue_()
+        assert not pending_snapshot
         page.locator('#map-search').fill('blizzard world')
         page.locator('[data-map="blizzard-world"]').first.click()
         page.locator('#match-side').select_option('defense')
@@ -186,8 +185,8 @@ def verify():
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
             expected = page.evaluate("""async ({queue, enemies}) => {
-                const {recommend}=await import('./recommend.mjs?v=17');
-                const {getSidePlan}=await import('./counter-lookup.mjs?v=17');
+                const {recommend}=await import('./recommend.mjs?v=30');
+                const {getSidePlan}=await import('./counter-lookup.mjs?v=30');
                 const catalog=await (await fetch('catalog.json')).json();
                 const state={queue,role:'damage',rank:'platinum',platform:'pc',region:'americas',map:'blizzard-world'};
                 const result=recommend({
@@ -210,7 +209,7 @@ def verify():
         page.locator('[data-tab="pick"]').click()
         expect(page.locator('#perk-context')).to_have_text('Suggested perks · Cassidy')
         expect(page.locator('#perk-options .perk-tier strong')).to_have_text(['Bang Bang', 'Silver Bullet'])
-        expect(page.locator('#perk-options')).to_contain_text('91% OWCS')
+        expect(page.locator('#perk-options small')).to_have_text(['Kit suggestion','Kit suggestion'])
         page.locator('#current-hero').select_option('hudson')
         expect(page.locator('#perk-context')).to_have_text('Suggested perks · Hudson')
         expect(page.locator('#perk-options .perk-tier strong')).to_have_text(['Storm Protection', 'Static Recharge'])
@@ -218,7 +217,8 @@ def verify():
         page.locator('#current-hero').select_option('')
         expect(page.locator('#perk-panel')).to_be_hidden()
         page.locator('#clear-enemies').click()
-        page.locator('#top-picks [data-play]').first.click()
+        expect(page.locator("#top-picks [data-play]")).to_have_count(0)
+        page.locator("#current-hero").select_option("cassidy")
         expect(page.locator('#live-match #enemy-quick-search')).to_be_in_viewport()
         expect(page.locator('#perk-panel')).to_be_visible()
         expect(page.locator('#perk-options .perk-tier strong')).to_have_count(2)
