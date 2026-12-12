@@ -1,9 +1,9 @@
-import {recommend,compareHero} from './recommend.mjs?v=17';
-import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=28';
-import {metricBoxes,evidence} from './recommend-ui.mjs';
+import {recommend,compareHero} from './recommend.mjs?v=30';
+import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=30';
+import {metricBoxes,evidence} from './recommend-ui.mjs?v=30';
 import {hudsonTactic} from './season.mjs';
 import {queueRules,slotLabel} from './queues.mjs';
-import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=24';
+import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=30';
 import counterpickData from './counterpick-data.mjs';
 // Curated ability interactions. These weights express tactical judgment, not measured odds.
 export const SLOT_ROLES=['tank','damage','damage','support','support'];
@@ -210,7 +210,7 @@ export function createCounterPanel({
   }else if(enemies.length){
    reason=nextFightTip(pick,enemies);
   }
-  const poolNote=usingPool&&enemies.length?' · Practice pool':'';
+  const poolNote=(usingPool&&enemies.length?' · Practice pool':'')+(pick.tactical?' · Guide only':'');
   const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}</p>`:'';
   const message=`${action==="consider"?"Playing "+own.name+". ":""}${headline}. ${reason}${enemies.length?' Spotted '+enemies.map(key=>hero(key).name).join(', ')+'.':''}`;
   const status=$('#match-verdict');
@@ -447,7 +447,7 @@ export function createCounterPanel({
    const edges=available.filter(p=>p.good.length&&p.matchScore>0);
    const options=(edges.length?edges:available).slice(0,3);
    const title=edges.length?'Counter picks':'Alternatives · no clear edge';
-   strip.innerHTML=options.length?`<div class="swap-title"><strong>${title}</strong><span>${roleName(state.role)} · Select to play</span></div>
+   strip.innerHTML=options.length?`<div class="swap-title"><strong>${title}</strong><span>${roleName(state.role)} · General guide</span></div>
     <div class="swap-list">${options.map(p=>`<button type="button" data-play="${p.hero.key}">
      <img src="${p.hero.image}" alt=""><strong>${escape(p.hero.name)}</strong>
      <small>${escape(enemyNotes(p))}</small>

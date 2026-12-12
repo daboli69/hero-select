@@ -1,4 +1,4 @@
-import {dataForQueue,recommend,scoreMatchup} from './recommend.mjs?v=17';
+import {dataForQueue,recommend,scoreMatchup} from './recommend.mjs?v=30';
 
 export function practiceBackups({main,roster,spotted=[],pool=[],...options}){
  const {state,banned=[]}=options;

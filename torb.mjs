@@ -1,4 +1,4 @@
-import {recommend} from './recommend.mjs?v=17';
+import {recommend} from './recommend.mjs?v=30';
 
 export function torbContext(state){
  return state.queue==='5v5'&&state.rank==='platinum'&&state.role==='damage';
