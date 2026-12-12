@@ -22,7 +22,7 @@ export function createClimb({root,catalog,getContext}){
  const hero=key=>roster.find(entry=>entry.key===key);
  const map=key=>catalog.maps.find(entry=>entry.key===key)?.name??'Map unavailable';
 
- root.innerHTML=`<h1>Climb tracker</h1>
+ root.innerHTML=`<div class="match-page-heading"><h1>Climb tracker</h1><button class="outline-button" data-restart>New match</button></div>
  <p id="climb-track" class="fineprint"></p>
  <div id="climb-summary"></div>
  <form id="climb-target" class="climb-form">
