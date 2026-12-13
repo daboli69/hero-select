@@ -32,7 +32,18 @@ node --test tests/*.test.mjs
 ## In-match verification
 
 With a current hero selected, Quick pick puts enemy entry and the stay-or-swap
-verdict above the match settings. Tap an enemy chip to correct it.
+verdict above the match settings. Click an enemy chip to correct it.
+
+On desktop, choose **Match view** to keep the match controls at the top and
+the roster beside the verdict. The browser remembers this choice on reload
+and after you pick your next hero. **Exit match view** turns off automatic
+entry. **New match** returns to setup. Clicking a different enemy tank
+replaces the only tank in 5v5. Use **Undo** to reverse the last edit.
+With the browser focused, press E to search or Tab into the roster and use
+arrows and Enter. No global hotkeys or game integration are required.
+
+Run `python tests/second-monitor.browser.py SITE_URL` to verify the desktop
+layout, keyboard controls and saved Match view preference.
 
 Run the scoreboard simulations with Python Playwright and Chromium using
 `python tests/respawn.browser.py https://daboli69.github.io/hero-select/`.

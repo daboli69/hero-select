@@ -89,7 +89,8 @@ export function createCounterPanel({
 }){
  const roster=catalog.enemyHeroes||catalog.heroes;
  const $=s=>document.querySelector(s);
- const hero=key=>roster.find(h=>h.key===key);
+ const byKey=new Map(roster.map(h=>[h.key,h]));
+ const hero=key=>byKey.get(key);
  const normalizeName=name=>name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
  const roleName=role=>({tank:'Tank',damage:'DPS',support:'Support'})[role];
  const read=(key,fallback)=>{try{return JSON.parse(sessionStorage.getItem(key))??fallback}catch{return fallback}};
@@ -118,7 +119,7 @@ export function createCounterPanel({
   allies=Array.isArray(stored)?[...new Set(stored.filter(key=>hero(key)))].slice(0,rules().size-1):[];
  }
  restore();
- let picker='enemy',active=null,compact=true,focusedMatch=false,fitMarkup='';
+ let picker='enemy',active=null,compact=true,focusedMatch=false,fitMarkup='',lastMenu='';
  const getAllies=()=>{
   const capacity={...rules().limits};
   capacity[getState().role]--;
@@ -280,16 +281,70 @@ export function createCounterPanel({
  }));
  desk.innerHTML=deskHeroes.map(({role,heroes})=>`
   <div class="desk-role"><span>${roleName(role)}</span><div>${heroes.map(h=>`
-   <button type="button" data-desk-hero="${h.key}" title="${escape(h.name)}" aria-label="${escape(h.name)}">
+   <button type="button" data-desk-hero="${h.key}" aria-label="${escape(h.name)}">
     <img src="${h.image}" alt="">
    </button>`).join('')}</div></div>`).join('');
+ const desktop=globalThis.matchMedia?.('(min-width: 920px)');
+ function placeDeskControls(){
+  const controls=$('#live-controls');
+  if(desktop?.matches&&$('#fight-check').prepend){
+   $('#fight-check').prepend(controls);
+  }else if(controls.parentElement!==$('.decision-desk')){
+   $('#perk-panel').before?.(controls);
+  }
+ }
+ placeDeskControls();
+ desktop?.addEventListener?.('change',placeDeskControls);
+ // With one tank slot the outgoing enemy is unambiguous. Never guess between two.
+ function directTankSlot(key){
+  return quickSlot===null&&getState().queue==='5v5'&&hero(key)?.role==='tank'&&comp[0]&&!comp.includes(key)?0:quickSlot;
+ }
+ const portraits=[...(desk.querySelectorAll?.('[data-desk-hero]')??[])];
+ // A single Tab stop keeps the verdict and swap actions within keyboard reach.
+ let cursor;
+ function moveCursor(button){
+  if(cursor===button)return;
+  if(cursor)cursor.tabIndex=-1;
+  cursor=button;
+  if(cursor)cursor.tabIndex=0;
+ }
+ for(const button of portraits)button.tabIndex=-1;
+ desk.addEventListener?.('focusin',event=>moveCursor(event.target.closest('[data-desk-hero]')));
+ desk.onkeydown=event=>{
+  if(!cursor||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
+  event.preventDefault();
+  const enabled=portraits.filter(button=>!button.disabled);
+  const i=enabled.indexOf(cursor);
+  const direction=event.key==='ArrowUp'?-1:1;
+  let target;
+  if(event.key==='Home')target=enabled[0];
+  else if(event.key==='End')target=enabled.at(-1);
+  else if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+   target=enabled[(i+(event.key==='ArrowLeft'?-1:1)+enabled.length)%enabled.length];
+  }else{
+   const origin=cursor.getBoundingClientRect();
+   let nearest=Infinity;
+   for(const button of enabled){
+    const box=button.getBoundingClientRect(),dy=direction*(box.top-origin.top);
+    if(dy<1)continue;
+    const distance=dy*1000+Math.abs(box.left-origin.left);
+    if(distance<nearest){nearest=distance;target=button}
+   }
+  }
+  target?.focus();
+ };
  function syncPortraits(){
-  for(const button of desk.querySelectorAll?.('[data-desk-hero]')??[]){
+  for(const button of portraits){
    const key=button.dataset.deskHero;
    const picked=comp.includes(key);
-   button.setAttribute('aria-pressed',String(picked));
-   button.disabled=quickSlot===null&&picked?false:!quickCandidate(hero(key));
+   const slot=directTankSlot(key);
+   const disabled=quickSlot===null&&picked?false:!quickCandidate(hero(key),slot);
+   if(button.getAttribute('aria-pressed')!==String(picked))button.setAttribute('aria-pressed',String(picked));
+   if(button.disabled!==disabled)button.disabled=disabled;
+   const label=slot!==null&&comp[slot]&&!disabled?'Replace '+hero(comp[slot]).name+' with '+hero(key).name:hero(key).name;
+   if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
   }
+  if(!cursor||cursor.disabled)moveCursor(portraits.find(b=>!b.disabled));
  }
  desk.onclick=event=>{
   const button=event.target.closest('[data-desk-hero]');
@@ -298,11 +353,11 @@ export function createCounterPanel({
   if(quickSlot===null&&comp.includes(key)){
    changeEnemies(selectEnemy(comp,comp.indexOf(key),null,roster,getState().queue));
    clearQuickSearch();save();render();
-  }else chooseQuickEnemy(key);
+  }else chooseQuickEnemy(key,directTankSlot(key));
   if(!button.disabled)button.focus({preventScroll:true});
  };
- function renderQuickSearch(){
-  syncPortraits();
+ function renderQuickSearch(event){
+  if(!event)syncPortraits();
   highlightQuickMatch(-1);
   const term=normalizeName(quickSearch.value);
   const old=quickSlot===null?null:hero(comp[quickSlot]);
@@ -344,9 +399,9 @@ export function createCounterPanel({
   const target=$('#live-match .fit-hero')||$('#live-match #fast-swaps');
   if(target)target.scrollIntoView?.({block:'nearest'});
  }
- function chooseQuickEnemy(key){
+ function chooseQuickEnemy(key,slot=quickSlot){
   const candidate=hero(key);
-  const next=candidate&&quickCandidate(candidate);
+  const next=candidate&&quickCandidate(candidate,slot);
   if(!next)return;
   changeEnemies(next);
   rememberEnemy(key);
@@ -356,10 +411,15 @@ export function createCounterPanel({
   if(matchMedia('(pointer: fine)').matches)quickSearch.focus({preventScroll:true});
   revealVerdict();
  }
+ function resumeFocus(){
+  if(!desktop?.matches||!compact||!getCurrent()||$('#pick-view').hidden)return;
+  try{if(localStorage.getItem('hs-auto-match')==='on')setMatchFocus(true)}catch{}
+ }
  function setMatchFocus(enabled){
   focusedMatch=enabled;
   document.body.classList.toggle('match-focused',enabled);
   const toggle=$('#match-focus-toggle');
+  toggle.setAttribute('aria-pressed',String(enabled));
   toggle.textContent=enabled?'Exit match view':'Match view';
   const team=$('.match-team');
   const home=enabled?$('#focus-team-place'):$('#match-team-place');
@@ -384,6 +444,9 @@ export function createCounterPanel({
   mapButton.hidden=!inMatch;
   if(inMatch){
    const name=catalog.maps.find(map=>map.key===getState().map)?.name??'Map';
+   const state=getState();
+   const context=[state.queue==='5v5'?'5v5':state.queue==='6v6-role'?'6v6 Role':'6v6 Open',state.rank,roleName(state.role)].join(' · ');
+   if($('#desk-context').textContent!==context)$('#desk-context').textContent=context;
    mapButton.textContent=name;
    mapButton.setAttribute('aria-label',`Change map, current map ${name}`);
   }
@@ -418,7 +481,11 @@ export function createCounterPanel({
   $('#enemy-context').textContent=enemies.length?`${enemies.length}/${rules().size} spotted`:`0/${rules().size} spotted`;
   $('#counter-team').disabled=!enemies.length;
   $('#clear-enemies').disabled=false;
-  $('#current-hero').innerHTML='<option value="">Choose hero</option>'+catalog.heroes.filter(h=>h.role===state.role&&!banned.includes(h.key)&&!teammates.includes(h.key)).map(h=>`<option value="${h.key}">${escape(h.name)}</option>`).join('');
+  const heroMenu='<option value="">Choose hero</option>'+catalog.heroes.filter(h=>h.role===state.role&&!banned.includes(h.key)&&!teammates.includes(h.key)).map(h=>`<option value="${h.key}">${escape(h.name)}</option>`).join('');
+  if(lastMenu!==heroMenu){
+   $('#current-hero').innerHTML=heroMenu;
+   lastMenu=heroMenu;
+  }
   $('#current-hero').value=own?.key||'';
   renderQuickSearch();
   const mapType=catalog.maps.find(map=>map.key===state.map)?.gamemodes[0];
@@ -454,7 +521,7 @@ export function createCounterPanel({
     </button>`).join('')}</div>`:
     '<small>No other qualifying picks. Check role, pool or rank filters.</small>';
   }
-  $('#counter-results').innerHTML=!enemies.length?'':picks.length?picks.slice(0,3).map((p,i)=>`
+  if(!focusedMatch)$('#counter-results').innerHTML=!enemies.length?'':picks.length?picks.slice(0,3).map((p,i)=>`
    <article class="counter-card ${i===0?'best':''}">
     <div class="counter-card-top"><img src="${p.hero.image}" alt=""><div><h3>${escape(p.hero.name)}</h3></div><button class="save-small" data-counter-save="${p.hero.key}" aria-label="Toggle ${escape(p.hero.name)} in practice pool">${getPool().includes(p.hero.key)?'✓':'+'}</button></div>
     ${metricBoxes(p)}<p class="counter-coverage">${escape(enemyNotes(p))}</p>
@@ -464,7 +531,7 @@ export function createCounterPanel({
     ${evidence(p,result.sourceDates)}
    </article>`).join(''):'<div class="counter-empty"><strong>No qualifying swap with these filters.</strong></div>';
   if($('#enemy-dialog').open)renderPicker();
-  onContextChange();
+  onContextChange(focusedMatch);
  }
  function open(mode,index=null){
   picker=mode;active=index;
@@ -531,7 +598,7 @@ export function createCounterPanel({
  function setCurrent(key){
   const role=getState().role;
   if(key&&(getBanned().includes(key)||getAllies().includes(key)||!catalog.heroes.some(h=>h.key===key&&h.role===role)))return;
-  current[role]=key||null;save();render();
+  current[role]=key||null;save();resumeFocus();render();
  }
  $('#enemy-start').onclick=()=>open('enemy',quickSlot);
  $('#ally-start').onclick=()=>open('ally');
@@ -542,6 +609,10 @@ export function createCounterPanel({
  };
  $('#match-focus-toggle').onclick=()=>{
   setMatchFocus(!focusedMatch);
+  if(desktop?.matches){
+   try{localStorage.setItem('hs-auto-match',focusedMatch?'on':'off')}catch{}
+  }
+  if(!focusedMatch)render();
   $('#fight-check').scrollIntoView({block:'start'});
  };
  $('#recent-enemies').onclick=e=>{const b=e.target.closest('[data-repeat]');if(b)chooseQuickEnemy(b.dataset.repeat)};
@@ -646,5 +717,5 @@ export function createCounterPanel({
   else if(/^[1-6]$/.test(e.key)&&Number(e.key)<=rules().size){e.preventDefault();editQuickSlot(Number(e.key)-1)}
  });
  render();
- return {render,newMatch,setCurrent,getCurrent,getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
+ return {render,resumeFocus,newMatch,setCurrent,getCurrent,getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
 }
