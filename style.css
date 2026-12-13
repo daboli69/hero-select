@@ -537,7 +537,7 @@ body.match-focused>header,body.match-focused>main>:not(#live-match){display:none
  #enemy-shortcut{font-size:.92rem}
  #fight-check #clear-enemies{font-size:.8rem;padding:4px 7px}
 }
-@media(min-width:1000px){
+@media(min-width:920px){
  body.match-focused main{max-width:1480px;padding:16px 3vw}
  body:not(.match-shortcuts-off) .enemy-key{display:inline-block;border:1px solid #647289;padding:2px 6px;border-radius:4px;color:#cad5e6}
  #live-match #fight-check{padding:14px}
@@ -570,7 +570,7 @@ body.match-focused>header,body.match-focused>main>:not(#live-match){display:none
  #fight-check .desk-role button[aria-pressed=true]{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange)}
  .desk-role button[aria-pressed=true]:after{content:'✓';position:absolute;right:-2px;bottom:-2px;padding:0 3px;border-radius:4px;background:var(--orange);color:#10141d;font-weight:bold}
 }
-@media(min-width:1000px){
+@media(min-width:920px){
  body:is(.has-current,.has-enemies) #live-match #recent-enemies{display:none}
  #desk-roster:before{content:"Click a portrait to add or remove an enemy";font-size:.87rem;color:#c0cee0}
  #desk-roster .desk-role button:is(:hover,:focus-visible):before{
@@ -583,4 +583,65 @@ body.match-focused>header,body.match-focused>main>:not(#live-match){display:none
 @media(max-width:520px){
  #live-match #fight-check .perk-panel{margin-top:0}
  #live-match .quick-enemy-heading{margin-bottom:2px}
+}
+
+/* Desktop match board. The context bar never moves with the verdict. */
+#desk-context{display:none}
+@media(min-width:920px){
+ body.has-current #live-match #live-controls{
+  grid-column:1/-1;flex-flow:row nowrap;align-items:center;margin:0;
+  padding-bottom:10px;border-bottom:1px solid #39475d;gap:16px
+ }
+ #live-match #desk-context{display:block;color:#d6e0ee;text-transform:capitalize;font-size:1rem}
+ #live-match #fight-actions{flex-direction:row-reverse;order:2}
+ #live-match #match-playing{flex:1;max-width:660px;margin-left:auto}
+ #live-match #match-focus-toggle{border-color:#ffac72;color:#ffbc8b}
+ body:is(.has-current,.has-enemies) #live-match #fight-check{gap:12px 20px}
+ #live-match .fit-hero strong{font-size:clamp(1.55rem,2.05vw,2.3rem);line-height:1.06}
+ #live-match .fit-hero p:first-of-type{font-size:clamp(1rem,1.2vw,1.25rem);margin-top:6px}
+ #live-match .fit-hero img{width:clamp(52px,4.3vw,76px);height:auto;aspect-ratio:1}
+ #live-match .fit-hero p+p{font-size:.88rem}
+ #live-match #fight-check .accept-swap{max-width:125px}
+ #live-match .swap-title{font-size:1.14rem}
+ #live-match .swap-list strong,#live-match .perk-tier strong{font-size:1.1rem}
+ #live-match .swap-list small{font-size:.97rem}
+ #live-match .swap-list button{grid-template-columns:40px minmax(108px,auto) 1fr}
+ #live-match .perk-level{font-size:.85rem}
+ #live-match #enemy-context{font-size:1rem}
+ #live-match #enemy-slots .enemy-slot.filled strong{font-size:.95rem}
+ #live-match #enemy-slots .enemy-slot img{width:30px;height:30px}
+ #live-match #quick-enemy-options:not([hidden]){
+  position:absolute;top:100%;left:0;right:0;z-index:4;background:#182231;
+  padding:8px;border:1px solid #637185;box-shadow:0 8px 15px #0007;border-radius:6px
+ }
+ #live-match #quick-edit-actions:not([hidden]){position:absolute;top:0;right:0}
+ #live-match .quick-enemy:has(#quick-edit-actions:not([hidden])) :is(#enemy-context,#restart-place){visibility:hidden}
+ #live-match .quick-enemy-heading{min-height:40px}
+ #live-match .desk-role button:disabled{opacity:.48}
+ body.match-focused main{max-width:1660px;padding:clamp(10px,1.3vh,22px) 2vw}
+ .match-focused #live-match .swap-list button{min-height:clamp(48px,6.8vh,72px)}
+ .match-focused #live-match .swap-list img{width:40px;height:40px}
+ .match-focused #live-match .desk-role>div{gap:5px}
+ .match-focused #live-match #fight-check{margin:0}
+}
+@media(min-width:920px) and (max-width:1250px){
+ body.in-game main{padding-inline:2vw}
+ #live-match #desk-context{font-size:.85rem}
+ #live-match .swap-list button{grid-template-columns:36px 95px 1fr}
+}
+
+@media(min-width:920px) and (max-width:1100px){
+ #live-match #fight-check .current-fit{grid-template-columns:minmax(0,1fr)}
+ #live-match #fight-check .accept-swap{max-width:none;padding:4px}
+ #live-match #fight-check .desk-role>div{gap:3px}
+ .desk-role{grid-template-columns:40px 1fr}
+ .desk-role>span{font-size:.74rem}
+ #live-match #match-playing .playing-control{flex-basis:105px}
+ #live-match #match-side{min-width:0}
+}
+@media(min-width:920px) and (max-height:760px){
+ body.match-focused main{padding-block:4px}
+ .match-focused #live-match #fight-check{padding:9px 14px;row-gap:8px}
+ .match-focused #live-match #live-controls{padding-bottom:6px}
+ .match-focused #live-match .perk-heading a{min-height:22px}
 }
