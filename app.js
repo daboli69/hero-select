@@ -1,4 +1,4 @@
-import {teamBoard,sixCards,planFor,votes} from './team-board.mjs?v=34';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=35';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs';
 import {createPerkPanel} from './perks.mjs?v=30';
@@ -8,7 +8,7 @@ import {createBanPanel} from './bans.mjs?v=33';
 import {recommend} from './recommend.mjs?v=33';
 import {preMatchCard} from './recommend-ui.mjs?v=33';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=33';
+import {createCounterPanel} from './counters.mjs?v=35';
 import {createFreshness} from './freshness.mjs?v=33';
 import {createClimb} from './climb.mjs?v=33';
 import {climbTrack} from './climb-model.mjs?v=26';
@@ -74,7 +74,7 @@ function boardContext(){
  const key=[state.map,state.queue,state.side].join('/');
  if(key!==planKey){variant=0;planKey=key;replace=null}
  return {state,catalog:cat,banned:banPanel.getBanned(),allies:counterPanel?.getAllies()||[],
-  current:counterPanel?.getCurrent(),enemies:counterPanel?.getEnemies()||[],variant,replace};
+  onlyPool:$('#counter-only-pool').checked?pool:null,current:counterPanel?.getCurrent(),enemies:counterPanel?.getEnemies()||[],variant,replace};
 }
 function drawBoard(target){
  const entries=read('hs-climb-v1',{})?.entries;
@@ -147,11 +147,16 @@ function syncMatchPanels(focused){
  live.hidden=!ctx.current;
  if(ctx.current){
   const {plan}=planFor(ctx);
+  if(ctx.allies.length&&!ctx.enemies.length&&document.body.classList.contains('in-game')){
+   const strip=$('#fast-swaps');
+   strip.innerHTML=switchStrip(ctx);
+   strip.hidden=false;
+  }
   live.innerHTML='<b>'+esc(plan.label)+'</b> · '+esc(plan.you)+(ctx.allies.length?'<small>'+esc(plan.warning)+'</small>':'');
  }
  if(focused)return;
  const setup=JSON.stringify([state,counterPanel?.getCurrent(),counterPanel?.getAllies(),
-  banPanel.getBanned(),banPanel.getProtected(),ctx.enemies,pool,$('#only-pool').checked]);
+  banPanel.getBanned(),banPanel.getProtected(),ctx.enemies,ctx.onlyPool,pool,$('#only-pool').checked]);
  const hasEnemies=!!counterPanel?.getEnemyCount();
  if(previousSetup!==setup)renderPicks();
  if(previousSetup!==setup||hadEnemies!==hasEnemies)banPanel.render();

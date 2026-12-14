@@ -1,3 +1,4 @@
+import {sixRecord} from './lineups.mjs?v=33';
 import {recommend,compareHero} from './recommend.mjs?v=33';
 import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=30';
 import {metricBoxes,evidence} from './recommend-ui.mjs?v=33';
@@ -187,6 +188,7 @@ export function createCounterPanel({
  function renderFit(result,own,comparison,enemies,usingPool){
   const fit=$('#current-fit');
   const pick=comparison.current;
+  if(pick&&!enemies.length&&pick.allyPairs.length)pick.six=sixRecord(getState(),pick.hero.key);
   fit.hidden=!own||!pick;
   if(fit.hidden){
    if(fitMarkup){
@@ -206,7 +208,7 @@ export function createCounterPanel({
   const action=enemies.length&&!shared.length?'limited':comparison.action;
   const headline=!enemies.length?`Playing ${own.name}`
    :action==='consider'?`Consider ${alternative.hero.name}`:`Stay on ${own.name}`;
-  let reason='Add a spotted enemy for a stay or swap check.';
+  let reason=pick.allyPairs.length?'Team and side fit are tactical. Add enemies to check counters.':'Add a spotted enemy for a stay or swap check.';
   if(enemies.length&&action==='consider'){
    const edge=shared.sort((a,b)=>b.gain-a.gain)[0];
    reason=edge.gain>.08?`Better rated against ${hero(edge.enemy).name}.`
