@@ -31,3 +31,18 @@ const measured=votes({...state,queue:'5v5'},catalog,['torbjorn','mei']);
 assert(measured.every(r=>Number.isFinite(r.rate)));
 assert(measured.length>25);
 console.log('Checked team, side, enemy fit, log exclusions and map voting for the full roster.');
+
+const {teamSwitches}=await import('../dist/team-board.mjs');
+for(const queue of ['5v5','6v6-role','6v6-open']){
+ const suggestions=(changes={},extra={})=>teamSwitches({...ctx,variant:0,allies:['winston'],state:{...state,queue,...changes},...extra});
+ const genji=options=>options.find(p=>p.hero.key==='genji')?.score;
+ const attack=suggestions();
+ assert(attack.every(p=>p.hero.key!=='torbjorn'&&p.hero.role==='damage'));
+ assert(Number.isFinite(genji(attack)));
+ assert.notEqual(genji(attack),genji(suggestions({side:'defense'})));
+ assert.notEqual(genji(attack),genji(suggestions({map:'kings-row'})));
+ assert.notEqual(genji(attack),genji(suggestions({rank:'gold'})));
+ assert.notEqual(genji(attack),genji(suggestions({},{allies:['orisa']})));
+ const limited=suggestions({},{onlyPool:['torbjorn','genji','echo','ashe'],banned:['echo'],allies:['ashe']});
+ assert.deepEqual(limited.map(p=>p.hero.key),['genji']);
+}
