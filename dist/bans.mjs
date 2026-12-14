@@ -1,8 +1,9 @@
+import {lineup,mapBans} from './lineups.mjs?v=32';
 import banRates from './banrate-data.mjs?v=30';
 import {seasonId} from './season-scope.mjs';
-import {recommend,dataForQueue} from './recommend.mjs?v=30';
+import {recommend,dataForQueue} from './recommend.mjs?v=32';
 import {queueRules} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=30';
+import {escape} from './recommend-ui.mjs?v=32';
 const clamp=n=>Math.min(1,Math.max(-1,n));
 export function suggestBans({state,roster,current=null,banned=[],protectedHeroes=[],role='all',sort='priority',mapStats=[],tierStats=[],data=dataForQueue(state.queue),rateData=banRates}){
  const official=queueRules(state.queue).official;
@@ -43,7 +44,7 @@ export function suggestBans({state,roster,current=null,banned=[],protectedHeroes
  }).sort((a,b)=>(sort==='banrate'?(b.mapBanRate?.rate??-1)-(a.mapBanRate?.rate??-1):sort==='tierrate'?(b.tierBanRate?.rate??-1)-(a.tierBanRate?.rate??-1):0)||b.banScore-a.banScore||b.mapRate-a.mapRate||a.hero.name.localeCompare(b.hero.name));
 }
 export function normalizeBans(value,roster){return Array.isArray(value)?[...new Set(value.filter(k=>roster.some(h=>h.key===k)))]:[]}
-export function createBanPanel({catalog,getState,getStats,getTierStats,getCurrent=()=>null,getEnemyCount=()=>0,onChange}){
+export function createBanPanel({catalog,getState,getStats,getTierStats,getCurrent=()=>null,getEnemyCount=()=>0,getAllies=()=>[],getVariant=()=>0,onChange}){
  const $=s=>document.querySelector(s),roster=catalog.enemyHeroes||catalog.heroes;let blocked=[],protectedHeroes=[],filter='all',sort='priority',lastEnemies=0,searchRole='all',pickerMode='banned';
  const hero=k=>roster.find(h=>h.key===k);
  const storageKey=name=>name+(queueRules(getState().queue).official?'':':'+getState().queue);
@@ -68,13 +69,26 @@ export function createBanPanel({catalog,getState,getStats,getTierStats,getCurren
   for(const option of $('#ban-sort').options??[]){option.disabled=option.value==='banrate'||(!official&&option.value!=='priority')}
   if(!official)sort='priority';
   $('#ban-sort').value=sort;
-  const suggestions=suggestBans({state,roster,current:getCurrent(),banned:blocked,protectedHeroes,role:filter,sort,mapStats:getStats(),tierStats:getTierStats()});
+  const allies=getAllies();
+  const team=official?[]:lineup(state,roster,blocked,getVariant(),allies).groups.flatMap(group=>group.members.map(m=>m.hero.key));
+  const excluded=[...protectedHeroes,...allies,...team];
+  const suggestions=official?suggestBans({state,roster,current:getCurrent(),banned:blocked,protectedHeroes:excluded,role:filter,sort,mapStats:getStats(),tierStats:getTierStats()}):
+   mapBans(state,roster,[...blocked,...excluded,getCurrent()],filter,getVariant());
+  $('#ban-preview').innerHTML=suggestions.slice(0,3).map(({hero})=>`<span><img src="${hero.image}" alt="">${escape(hero.name)}</span>`).join('');
   $('#ban-context').textContent=`${map.name} · ${state.rank} · ${blocked.length} banned · ${protectedHeroes.length} teammate picks`;
   const params=new URLSearchParams({input:state.platform==='pc'?'PC':'Console',map:state.map,region:state.region[0].toUpperCase()+state.region.slice(1),role:'All',rq:'2',tier:state.rank[0].toUpperCase()+state.rank.slice(1)});$('#official-ban-source').href='https://overwatch.blizzard.com/en-us/rates/?'+params;$('#official-ban-source').hidden=!official;$('#ban-rate-note').textContent=official&&state.platform==='pc'?'Season 6 · All-map tier ban rates only. Map bans lack a season tag.':'No verified Season 6 ban rates for this queue or platform.';
   $('#ban-current-note').textContent=getCurrent()?`Protecting ${hero(getCurrent()).name}. Your current hero is excluded.`:'Across all enemy roles. Choose Playing to tailor bans to your pick.';
   $('#ban-chips').innerHTML=blocked.map(k=>`<button class="ban-chip" data-unban="${k}" aria-label="Remove ${escape(hero(k).name)} from banned heroes"><img src="${hero(k).image}" alt="">${escape(hero(k).name)} <span>×</span></button>`).join('');
   $('#protected-chips').innerHTML=protectedHeroes.map(k=>`<button class="protected-chip" data-unprotect="${k}" aria-label="Allow ${escape(hero(k).name)} in ban suggestions again"><img src="${hero(k).image}" alt="">${escape(hero(k).name)} · teammate wants <span>×</span></button>`).join('');
-  $('#ban-list').innerHTML=suggestions.length?suggestions.slice(0,3).map((p,i)=>`<article class="ban-card"><span class="ban-priority">${i===0?(sort==='banrate'?'MAP BAN RATE':sort==='tierrate'?'TIER BAN RATE':'TOP BAN'):'ALTERNATIVE'}</span><div class="ban-card-heading"><img src="${p.hero.image}" alt=""><div><h3>${escape(p.hero.name)}</h3><span>${p.hero.role==='damage'?'DPS':p.hero.role==='support'?'Support':'Tank'}</span></div></div><div class="ban-frequency"><span>${p.tierBanRate?p.tierBanRate.rate.toFixed(1)+'%':'—'} <small>tier · all maps</small></span></div><p class="ban-reason">${escape(p.reasons[0])}</p><div class="ban-stats"><span>${p.primaryMap.rate.toFixed(1)}% <small>map WR</small></span><span>${p.primaryTier.rate.toFixed(1)}% <small>tier WR</small></span></div><button class="mark-ban" data-ban="${p.hero.key}">Mark banned</button><button class="protect-hero" data-protect="${p.hero.key}">Teammate wants this</button><details class="ban-evidence"><summary>Why ban?</summary><p>${p.banRate?`${p.banRate.rate.toFixed(1)}% measured ${p.mapBanRate?'map':'all-map tier'} ban rate · ${escape(p.banRate.source)} · ${escape(p.banRate.scope)}${p.banRate.date?` · snapshot ${new Date(p.banRate.date).toLocaleDateString()}`:' · tier stats may be cached'}`:'No matching measured ban rate; omitted from scoring.'}</p><p>${p.reasons.map(escape).join(' · ')}</p>${p.pickRate===null?'':`<p>${p.pickRate.toFixed(1)}% weighted official tier pick rate.</p>`}${p.match?'<p>Threat advice comes from the general CounterPickGG guide.</p>':''}<p>Map/tier: ${p.sources.map(escape).join(', ')}. Ratings are relative priorities, not predicted win chances. The separately labelled ban rate is a measured source statistic.</p><p>OWTICS ${data.owtics.retrievedAt?new Date(data.owtics.retrievedAt).toLocaleDateString():'—'} · ${p.scopeNotes.map(escape).join(' ')}</p></details></article>`).join(''):'<p class="fineprint">No remaining bans with matching map and tier evidence. Try All roles, undo a teammate exemption or remove a marked ban.</p>';
+  if(official)$('#ban-list').innerHTML=suggestions.length?suggestions.slice(0,3).map((p,i)=>`<article class="ban-card"><span class="ban-priority">${i===0?(sort==='banrate'?'MAP BAN RATE':sort==='tierrate'?'TIER BAN RATE':'TOP BAN'):'ALTERNATIVE'}</span><div class="ban-card-heading"><img src="${p.hero.image}" alt=""><div><h3>${escape(p.hero.name)}</h3><span>${p.hero.role==='damage'?'DPS':p.hero.role==='support'?'Support':'Tank'}</span></div></div><div class="ban-frequency"><span>${p.tierBanRate?p.tierBanRate.rate.toFixed(1)+'%':'—'} <small>tier · all maps</small></span></div><p class="ban-reason">${escape(p.reasons[0])}</p><div class="ban-stats"><span>${p.primaryMap.rate.toFixed(1)}% <small>map WR</small></span><span>${p.primaryTier.rate.toFixed(1)}% <small>tier WR</small></span></div><button class="mark-ban" data-ban="${p.hero.key}">Mark banned</button><button class="protect-hero" data-protect="${p.hero.key}">Teammate wants this</button><details class="ban-evidence"><summary>Why ban?</summary><p>${p.banRate?`${p.banRate.rate.toFixed(1)}% measured ${p.mapBanRate?'map':'all-map tier'} ban rate · ${escape(p.banRate.source)} · ${escape(p.banRate.scope)}${p.banRate.date?` · snapshot ${new Date(p.banRate.date).toLocaleDateString()}`:' · tier stats may be cached'}`:'No matching measured ban rate; omitted from scoring.'}</p><p>${p.reasons.map(escape).join(' · ')}</p>${p.pickRate===null?'':`<p>${p.pickRate.toFixed(1)}% weighted official tier pick rate.</p>`}${p.match?'<p>Threat advice comes from the general CounterPickGG guide.</p>':''}<p>Map/tier: ${p.sources.map(escape).join(', ')}. Ratings are relative priorities, not predicted win chances. The separately labelled ban rate is a measured source statistic.</p><p>OWTICS ${data.owtics.retrievedAt?new Date(data.owtics.retrievedAt).toLocaleDateString():'—'} · ${p.scopeNotes.map(escape).join(' ')}</p></details></article>`).join(''):'<p class="fineprint">No remaining bans with matching map and tier evidence. Try All roles, undo a teammate exemption or remove a marked ban.</p>';
+  if(!official){
+   $('#ban-rate-note').textContent='Map threats · Tactical suggestions, not ban rates. Your lineup and protected heroes are excluded.';
+   $('#ban-list').innerHTML=suggestions.slice(0,3).map(({hero,reason})=>`<article class="ban-card">
+    <div class="ban-card-heading"><img src="${hero.image}" alt=""><h3>${escape(hero.name)}</h3></div>
+    <p class="ban-reason">${escape(reason)}</p>
+    <button class="mark-ban" data-ban="${hero.key}">Mark banned</button>
+    <button class="protect-hero" data-protect="${hero.key}">Teammate wants this</button></article>`).join('')||'<p>No remaining map threats for this filter.</p>';
+  }
   if($('#ban-dialog').open)renderPicker();
  }
  function renderPicker(){

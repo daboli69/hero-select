@@ -7,9 +7,17 @@ A static Overwatch companion for map picks, team counters, ban suggestions, and 
 Chasing Shadows includes Hudson and the Blizzard World rework. The Season 6 tab shows balance changes for the selected format. Blizzard scheduled the 6v6 Role Queue test through January 4, 2027.
 
 - **5v5 Role Queue** uses only OWTICS records tagged with the Season 6 launch ID. Rates are regional. OWTICS supplies no platform split, so the app uses those rates on PC only. Grandmaster includes Champion.
-- **6v6 Role Queue** and **6v6 Competitive Open Queue** have no verified seasonal rate source. General CounterPickGG guidance and side tactics remain available without historical percentages.
+- **6v6 Role Queue** and **6v6 Competitive Open Queue** use Counterwatch Season 6 ranked hero results by tier, pooled across both queues and all maps. No separate region or platform filter is available.
 - **Perks** use kit suggestions. Unscoped OWCS pick totals are excluded.
 - **Climb** filters by season. Untagged entries count from December 9 UTC, the first full day after launch. Older entries remain in browser storage.
+
+## Team pairings
+
+Desktop Quick pick shows portraits and assignments for the selected map. Change plans with the button on the map image. In Match view use **Pairings**. Click a portrait in your role to play that hero. Known allies occupy their slots and marked bans remove heroes. All 31 maps have two editorial plans. 5v5 has one tank, 6v6 Role uses 2–2–2, and Open starts at 2–2–2 with a flexible 1–3–2 alternative.
+
+6v6 map picks prioritize positions in the two tactical plans. Ban suggestions prioritize map threats outside the planned lineup. Both use a small tier adjustment. No measured current-season 6v6 map, ban or pair rates were available. Only ranked hero observations with at least 80 weighted matches contribute. The displayed rate is weighted wins divided by weighted matches. For ranking, the deviation from 50% is shrunk toward even with 200 neutral matches and capped at ±10 percentage points. In-match 6v6 counter scoring uses 75% general matchup guidance and 25% map and tier fit before side adjustments. These editorial weights have no measured effect on wins.
+
+Run `python scripts/import-ranked-six.py` for a manual refresh of the Counterwatch segment starting December 9 UTC. Inspect the snapshot metadata and rerun the tests before publishing. Changing the season requires checking the new segment boundaries first.
 
 ## Run locally
 

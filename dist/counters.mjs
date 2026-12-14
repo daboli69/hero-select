@@ -1,6 +1,6 @@
-import {recommend,compareHero} from './recommend.mjs?v=30';
+import {recommend,compareHero} from './recommend.mjs?v=32';
 import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=30';
-import {metricBoxes,evidence} from './recommend-ui.mjs?v=30';
+import {metricBoxes,evidence} from './recommend-ui.mjs?v=32';
 import {hudsonTactic} from './season.mjs';
 import {queueRules,slotLabel} from './queues.mjs';
 import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=30';
@@ -211,7 +211,7 @@ export function createCounterPanel({
   }else if(enemies.length){
    reason=nextFightTip(pick,enemies);
   }
-  const poolNote=(usingPool&&enemies.length?' · Practice pool':'')+(pick.tactical?' · Guide only':'');
+  const poolNote=(usingPool&&enemies.length?' · Practice pool':'')+(pick.six?' · Pooled 6v6':pick.tactical?' · Guide only':'');
   const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}</p>`:'';
   const message=`${action==="consider"?"Playing "+own.name+". ":""}${headline}. ${reason}${enemies.length?' Spotted '+enemies.map(key=>hero(key).name).join(', ')+'.':''}`;
   const status=$('#match-verdict');

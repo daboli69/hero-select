@@ -1,0 +1,154 @@
+import ranked from './ranked-six.mjs?v=32';
+import {queueRules} from './queues.mjs';
+
+// Map plans are editorial, never measured pair or map win rates.
+// Each entry lists a default plan, alternative plan, key threat and objective.
+export const routes={
+ 'aatlis':['rush','dive','juno','Rotate through cover before the next point opens.'],
+ 'antarctic-peninsula':['brawl','rush','mei','Take the indoor corners together and deny the short flank.'],
+ 'blizzard-world':['dive','poke','ashe','Clear the first high ground before escorting through the bend.'],
+ busan:['rush','poke','lucio','Cross the open lanes quickly and contest the objective from two doors.'],
+ 'circuit-royal':['poke','dive','widowmaker','Own the uphill sightline before crossing the hairpin.'],
+ colosseo:['rush','brawl','ana','Stage behind the bridge before pushing through the long lane.'],
+ dorado:['dive','poke','winston','Clear the balconies above the first arch together.'],
+ eichenwalde:['brawl','dive','mei','Cross the first arch as a group, then clear the castle wall.'],
+ esperanca:['rush','dive','tracer','Take the bridge and guard the shortcut behind the bot.'],
+ grimsvotn:['poke','rush','sigma','Hold the next long corner ahead of the payload.'],
+ havana:['poke','brawl','widowmaker','Use cover on the opening street and fight closer inside the distillery.'],
+ hollywood:['dive','brawl','dva','Contest the rooftops overlooking the western streets.'],
+ ilios:['dive','rush','lucio','Control the side routes and stay away from exposed ledges.'],
+ junkertown:['poke','dive','widowmaker','Split the first long lane between two covered angles.'],
+ 'lijiang-tower':['brawl','rush','symmetra','Reach the control room together and hold the exits.'],
+ 'kings-row':['brawl','rush','mei','Turn the statue corner together and watch Hotel.'],
+ midtown:['brawl','dive','ramattra','Use the train for cover and check the upper platform.'],
+ nepal:['brawl','dive','reinhardt','Hold the nearest doorway and keep a safe path off point.'],
+ 'neon-junction':['rush','poke','juno','Move early to the next choke and cover both approaches.'],
+ 'new-junk-city':['rush','brawl','lucio','Take the inside route and stage at the next point early.'],
+ 'new-queen-street':['rush','dive','tracer','Check the side streets before committing to the bot.'],
+ numbani:['dive','poke','winston','Secure the first upper walkway and pressure the opposite balcony.'],
+ oasis:['dive','rush','dva','Use the upper lanes to pinch the point from two sides.'],
+ paraiso:['dive','rush','ashe','Clear the balcony over the first choke before moving through.'],
+ rialto:['poke','brawl','sigma','Pressure the bridge from cover and clear the canal flank.'],
+ 'route-66':['poke','dive','ashe','Control the gas station roof and the bend below it.'],
+ runasapi:['rush','poke','juno','Use the side streets to rotate ahead of the robot.'],
+ samoa:['rush','dive','lucio','Take a short approach and hold the safe side of the point.'],
+ 'shambali-monastery':['poke','brawl','sigma','Clear the uphill corner before committing to the switchback.'],
+ suravasa:['rush','dive','juno','Move as a unit between points and deny the closest doorway.'],
+ 'watchpoint-gibraltar':['dive','poke','winston','Take the catwalks and clear the shuttle before dropping.']
+};
+const profiles={
+ brawl:{
+  name:'Brawl',tank:'reinhardt zarya ramattra dva orisa sigma',damage:'mei cassidy reaper torbjorn symmetra junkrat bastion venture',support:'baptiste lucio kiriko moira juno ana',
+  bans:'mei ana reaper ramattra baptiste zarya junkrat roadhog kiriko',
+  jobs:['Lead through the choke','Protect the entry','Split their front line','Cover the close angle','Sustain the push','Speed or peel']},
+ dive:{
+  name:'Dive',tank:'winston dva wrecking-ball hazard doomfist zarya',damage:'tracer genji echo sojourn freja pharah soldier-76',support:'ana brigitte kiriko juno lucio zenyatta',
+  bans:'brigitte cassidy dva ana torbjorn winston ashe reaper kiriko',
+  jobs:['Start the dive','Cover the jump','Find the backline','Finish the focus target','Heal across levels','Guard the backline']},
+ poke:{
+  name:'Poke',tank:'sigma dva orisa zarya ramattra winston',damage:'widowmaker ashe hanzo sojourn soldier-76 freja echo torbjorn',support:'baptiste zenyatta ana mercy illari kiriko',
+  bans:'widowmaker sigma ashe winston ana hanzo zenyatta dva mercy',
+  jobs:['Hold the main angle','Deny the flank','Watch the long lane','Crossfire from cover','Hold the backline','Pressure at range']},
+ rush:{
+  name:'Rush',tank:'junker-queen zarya reinhardt dva ramattra hazard',damage:'reaper sojourn tracer cassidy mei venture genji soldier-76',support:'juno kiriko lucio moira baptiste brigitte',
+  bans:'lucio juno mei ana tracer junker-queen kiriko reaper ramattra',
+  jobs:['Call the push','Protect the push','Close the gap','Cover the rotation','Enable the entry','Keep the group alive']}
+};
+const threats={
+ mei:'Walls off the front line',ana:'Anti-heal can stop the push',reaper:'Punishes stacked tanks',ramattra:'Pressures through shields',
+ baptiste:'Can save a trapped team',zarya:'Protects a focused target',junkrat:'Controls narrow doors',roadhog:'Pulls players out of cover',
+ kiriko:'Can cleanse the engage',brigitte:'Peels against dives',cassidy:'Stops mobile flankers',dva:'Denies shots and dives high ground',
+ torbjorn:'Turret watches flank routes',winston:'Jumps isolated backlines',ashe:'Controls raised sightlines',widowmaker:'Locks down long lanes',
+ sigma:'Holds open lanes behind cover',hanzo:'Threatens long sightlines',zenyatta:'Discord punishes exposed tanks',
+ mercy:'Can undo a ranged pick',lucio:'Speeds rotations and displaces tanks',juno:'Speeds the whole rotation',
+ tracer:'Pressures isolated supports', 'junker-queen':'Shout enables fast pushes',symmetra:'Teleports through chokes',reinhardt:'Controls tight corners'
+};
+for(const p of Object.values(profiles))for(const k of ['tank','damage','support','bans'])p[k]=p[k].split(' ');
+const roles=['tank','damage','support'];
+export function sixRecord(state,key){
+ if(!['6v6-role','6v6-open'].includes(state.queue)||ranked.season.seasonNumber!==6||
+   ranked.season.seasonYear!==2026||ranked.gameType!=='Ranked'||ranked.statCategory!=='6V6')return null;
+ const [n,w]=ranked.ranks[state.rank]?.[key]||[];
+ if(!(n>=80&&w>=0&&w<=n))return null;
+ return {sample:n,rate:100*w/n,edge:Math.max(-1,Math.min(1,(w-.5*n)/(n+200)*10))};
+}
+function route(state){
+ const [first,second,threat,tip]=routes[state.map]||routes['kings-row'];
+ const reverse=state.side==='defense'&&second==='poke';
+ return {plans:reverse?[second,first]:[first,second],threat,tip};
+}
+export function mapOptions(state,roster,exclude=[],pool=null,variant=0){
+ const {plans}=route(state);
+ if(variant)plans.reverse();
+ return roster.filter(h=>h.role===state.role&&!exclude.includes(h.key)&&(!pool||pool.includes(h.key))).map(hero=>{
+  const record=sixRecord(state,hero.key);
+  const choices=plans.map((key,i)=>{
+   const plan=profiles[key],index=plan[hero.role].indexOf(hero.key);
+   return {score:index<0?-1:1-.22*i-.065*index,plan,index};
+  }).sort((a,b)=>b.score-a.score);
+  const {score,plan,index}=choices[0];
+  if(index<0)return pool?{hero,record,score:.23*(record?.edge??0),reason:'Practice pool · No specific map tactic'}:null;
+  const job=roles.indexOf(hero.role)*2+index%2;
+  // A single front line in the flexible setup needs a lead tank.
+  const solo=state.queue==='6v6-open'&&variant&&hero.role==='tank';
+  const priority=solo&&index%2===1?-.28:0;
+  return {hero,record,score:score+priority+.23*(record?.edge??0),reason:plan.name+' · '+(solo?'Hold the front line':plan.jobs[job])};
+ }).filter(Boolean).sort((a,b)=>b.score-a.score);
+}
+export function mapBans(state,roster,exclude=[],role='all',variant=0){
+ const {plans,threat}=route(state);
+ if(variant)plans.reverse();
+ const keys=[threat,...profiles[plans[0]].bans,...profiles[plans[1]].bans];
+ if(state.queue==='6v6-open')keys.splice(1,0,'ana','reaper');
+ return [...new Set(keys)].map((key,i)=>{
+  const hero=roster.find(h=>h.key===key);
+  return {hero,reason:threats[key],score:-i+2*(sixRecord(state,key)?.edge??0)};
+ }).filter(p=>p.hero&&!exclude.includes(p.hero.key)&&(role==='all'||role===p.hero.role))
+ .sort((a,b)=>b.score-a.score);
+}
+export function lineup(state,roster,banned=[],variant=0,allies=[]){
+ const {plans,tip}=route(state),key=plans[variant],plan=profiles[key];
+ const rules=queueRules(state.queue);
+ const open=state.queue==='6v6-open';
+ const counts=rules.size===5?[1,2,2]:open&&variant?[1,3,2]:[2,2,2];
+ const locked=roster.filter(h=>allies.includes(h.key)&&!banned.includes(h.key));
+ const needs=roles.map(r=>locked.filter(h=>h.role===r).length+(r===state.role?1:0));
+ if(open)for(let i=0;i<3;i++)while(counts[i]<needs[i]){
+  const donor=counts.findIndex((n,j)=>n>needs[j]&&n>1);
+  const slot=donor<0?counts.findIndex((n,j)=>n>needs[j]):donor;
+  if(slot<0)break;
+  counts[slot]--;counts[i]++;
+ }
+ const groups=roles.map((role,i)=>{
+  const eligible=roster.filter(h=>h.role===role&&!banned.includes(h.key));
+  const order=plan[role],members=locked.filter(h=>h.role===role);
+  const preferred=order.map(k=>eligible.find(h=>h.key===k)).filter(Boolean);
+  for(let slot=0;slot<counts[i]&&members.length<counts[i];slot++){
+   const fits=h=>order.includes(h.key)&&order.indexOf(h.key)%2===slot%2;
+   if(slot<2&&members.some(fits))continue;
+   const pick=preferred.find(h=>fits(h)&&!members.includes(h))??
+    [...preferred,...eligible].find(h=>!members.includes(h));
+   if(pick)members.push(pick);
+  }
+  for(const h of [...preferred,...eligible]){
+   if(members.length>=counts[i])break;
+   if(!members.includes(h))members.push(h);
+  }
+  const assigned=[];
+  for(let j=0;j<counts[i];j++){
+   const candidates=members.filter(h=>!assigned.includes(h));
+   const pick=candidates.find(h=>order.indexOf(h.key)>=0&&order.indexOf(h.key)%2===j%2)??candidates[0];
+   if(pick)assigned.push(pick);
+  }
+  return {role,members:assigned.map((hero,j)=>({hero,locked:locked.includes(hero),
+   job:i===0?(counts[0]===1?'Solo tank':j?'Off tank':'Main tank'):j>1?'Flex':plan.jobs[2*i+j]}))};
+ });
+ const combo=groups[0].members.map(m=>m.hero.key).join('+');
+ const cue={
+  'reinhardt+zarya':'Bubble Reinhardt as he swings.',
+  'winston+dva':'Matrix Winston as he lands.',
+  'sigma+dva':'Sigma holds main while D.Va peels.',
+  'junker-queen+zarya':'Bubble Queen as she closes the gap.'
+ }[combo];
+ return {cue,name:plan.name,other:profiles[plans[1-variant]].name,tip,groups,shape:counts.join('–')};
+}

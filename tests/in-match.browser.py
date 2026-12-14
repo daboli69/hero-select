@@ -185,7 +185,7 @@ def verify():
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
             expected = page.evaluate("""async ({queue, enemies}) => {
-                const {recommend}=await import('./recommend.mjs?v=30');
+                const {recommend}=await import('./recommend.mjs?v=32');
                 const {getSidePlan}=await import('./counter-lookup.mjs?v=30');
                 const catalog=await (await fetch('catalog.json')).json();
                 const state={queue,role:'damage',rank:'platinum',platform:'pc',region:'americas',map:'blizzard-world'};
@@ -217,7 +217,7 @@ def verify():
         page.locator('#current-hero').select_option('')
         expect(page.locator('#perk-panel')).to_be_hidden()
         page.locator('#clear-enemies').click()
-        expect(page.locator("#top-picks [data-play]")).to_have_count(0)
+        expect(page.locator("#top-picks [data-play]")).to_have_count(6)
         page.locator("#current-hero").select_option("cassidy")
         expect(page.locator('#live-match #enemy-quick-search')).to_be_in_viewport()
         expect(page.locator('#perk-panel')).to_be_visible()
