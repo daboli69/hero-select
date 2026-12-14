@@ -79,7 +79,7 @@ export function createClimb({root,catalog,getContext}){
   targetForm.elements.tier.value=target.tier;
   targetForm.elements.division.value=target.division;
   $('#climb-games').innerHTML=previous.length?previous.slice(-15).reverse().map(entry=>`<div class="climb-row"><span><strong>${capital(entry.result)} · ${rankLabel(entry.rank)} · ${entry.rank.progress}%</strong>
-   <small>${date(entry.at)} · ${escape(map(entry.map))} · ${escape(hero(entry.hero)?.name??'Hero unlogged')}${entry.swap?' → '+escape(hero(entry.swap)?.name??'Hero unlogged'):''}
+   <small>${date(entry.at)} · ${escape(map(entry.map))}${entry.allies?.length?' · With '+entry.allies.map(k=>escape(hero(k)?.name??'')).join(', '):''} · ${escape(hero(entry.hero)?.name??'Hero unlogged')}${entry.swap?' → '+escape(hero(entry.swap)?.name??'Hero unlogged'):''}
    ${Number.isFinite(entry.change)?' · '+(entry.change>=0?'+':'')+entry.change+' points':''}</small></span>
    <button type="button" data-climb-edit="${escape(entry.id)}" aria-label="Edit ${entry.result} on ${escape(map(entry.map))}">Edit</button></div>`).join(''):'<p>No matches logged on this ladder.</p>';
   const counts=new Map();
@@ -131,7 +131,8 @@ export function createClimb({root,catalog,getContext}){
    return;
   }
   const entry={season:seasonId,id:editing??crypto.randomUUID(),at:editing?match.at:new Date().toISOString(),queue:match.queue??'5v5',role:match.role,map:match.map,
-   result:values.get('result'),rank,change,hero:started,swap:swapped};
+   result:values.get('result'),rank,change,hero:started,swap:swapped,
+   allies:started===match.hero&&!swapped?(match.allies??[]).filter(k=>k!==started):[]};
   const entries=editing?data.entries.map(game=>game.id===editing?entry:game):[...data.entries,entry];
   if(!save({...data,entries}))return;
   editing=null;

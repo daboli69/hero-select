@@ -11,7 +11,7 @@ export function evidence(p,dates={}){
  const allies=p.allyPairs.map(q=>escape(q.ally)).join(', ');
  return `<details class="blend-evidence"><summary>Why this pick</summary>${rates}${p.mapPlan?`<p>Map tactic · ${escape(p.mapPlan)}</p>`:""}
   ${pairs?`<p>General CounterPickGG advice · No seasonal matchup statistics</p><ul>${pairs}</ul>`:''}
-  ${allies?`<p>Already on your team · ${allies}. No teammate bonus applied.</p>`:''}
+  ${allies?`<p>Already on your team · ${allies}. Team fit uses tactical styles and CounterPickGG threat coverage. No measured pair bonus.</p>`:''}
   <p>${p.scopeNotes.map(escape).join('<br>')}</p></details>`;
 }
 export function metricBoxes(p){return `<div class="blend-metrics"><span title="${escape(p.primaryMap?.source||'Unavailable')}"><strong>${pct(p.primaryMap?.rate)}</strong><small>MAP WR</small></span><span title="${escape(p.primaryTier?.source||'Unavailable')}"><strong>${pct(p.primaryTier?.rate)}</strong><small>TIER WR</small></span></div>`}

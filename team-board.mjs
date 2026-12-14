@@ -1,29 +1,87 @@
-import {lineup,mapOptions} from './lineups.mjs?v=32';
+import {lineup,mapOptions} from './lineups.mjs?v=33';
 import {roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=32';
+import {escape} from './recommend-ui.mjs?v=33';
+import {recommend,DATA_SOURCES} from './recommend.mjs?v=33';
+import {getSidePlan} from './counter-lookup.mjs?v=30';
+import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=33';
 
-export function teamBoard({state,catalog,banned,allies,variant,current}){
+export function planFor({state,catalog,banned,allies,variant,current,replace,enemies}){
+ const team=lineup(state,catalog.heroes,banned,variant,allies,current,replace);
+ const plan=coach(state,catalog.heroes,allies,current,enemies,team.name);
+ return {team,plan};
+}
+export function teamBoard(context){
+ const {state,catalog,banned,allies,variant,current,replace,enemies,entries}=context;
  const map=catalog.maps.find(m=>m.key===state.map);
- const team=lineup(state,catalog.heroes,banned,variant,allies);
+ const {team,plan}=planFor(context);
  const format=state.queue==='5v5'?'5v5':state.queue==='6v6-role'?'6v6 Role':'6v6 Open';
+ const name=k=>escape(catalog.heroes.find(h=>h.key===k)?.name||k);
+ let options=[];
+ if(allies.length||enemies.length){
+  const results=recommend({state,heroes:catalog.heroes,allies,banned,comp:enemies,
+   sidePlan:enemies.length?h=>getSidePlan(h,state.side,map.gamemodes[0]):undefined});
+  options=results.picks;
+  if(!options.length&&state.queue!=='5v5')options=mapOptions(state,catalog.heroes,[...banned,...allies],null,variant,allies,enemies);
+ }
+ const picks=options.filter(p=>p.hero.key!==current).slice(0,3);
+ const pairs=key=>personalPairs(state,key,allies,entries).map(x=>name(x.ally)+' · '+x.wins+' wins in '+x.n+' games').join(' / ');
+ const actual=current&&pairs(current);
+ const remaining=team.groups.flatMap(g=>g.members.filter(m=>!m.locked&&m.hero.key!==current).map(m=>m.hero.key));
+ const advice=plan.known||enemies.length?`<div class="coach">
+ <div><b>${plan.label} · ${plan.known} confirmed</b><p>${plan.play}</p></div>
+ <div><b>Team fit</b><p>${plan.warning}</p></div>
+ <div><b>${current?name(current):roleNames[state.role]} · Your job</b><p>${plan.you}</p></div>
+ </div>
+ ${picks.length?`<div class="fit-options"><strong>${current?'Alternatives':'Team picks'}<small>${escape(state.rank)} · ${roleNames[state.role]}</small></strong>${picks.map(p=>{
+  const row=p.six||p.record,rate=row?.rate??p.primaryMap?.rate;
+  const fit=p.fitGuide||p.fit;
+  const gap=fit?.covered[0];
+  const reason=!enemies.length&&fit?.link?fit.link:gap?(enemies.length?'Cover ':'If ')+name(gap.enemy)+(enemies.length?' for ':' pressures ')+name(gap.ally):
+   p.good?.length?'Into '+name(p.good[0].enemy):p.reason||'Map and rank fit';
+  return `<button data-play="${p.hero.key}"><img src="${p.hero.image}" alt=""><span><b>${name(p.hero.key)}</b> ${Number.isFinite(rate)?rate.toFixed(1)+'% '+(row?'pooled 6v6':'map'):'Guide'}<small>${reason}</small></span></button>`;
+ }).join('')}</div>`:''}
+ <details class="fit-source"><summary>Why these picks · ${actual||'Team fit is a tactical estimate'}</summary>
+ <p>Season 6 · ${format} · ${escape(state.rank)}. ${state.queue==='5v5'?'OWTICS map and tier results where available.':'Counterwatch tier results pool both queues and all maps.'} CounterPickGG rates threats at 3/10 or lower for a teammate and replies at 7/10 or higher. Before enemies are known, these are possible threats. Only confirmed teammates affect scores. No verified season-specific pro lineups or rank pair rates.</p>
+ ${picks.map(p=>`<p>${name(p.hero.key)} · ${pairs(p.hero.key)||'No matching Climb pairs'}${p.six||p.record?' · ≈'+Math.round((p.six||p.record).sample)+' weighted tier matches':''}</p>`).join('')}
+ <p>Personal records use Climb games at this rank and queue across maps without a logged swap. One match can count for several allies. These records do not change rankings.</p></details>`:'';
  return `<div class="plan-intro" style="background-image:linear-gradient(90deg,#0c1320ef,#101928ad),url('${map.image}')">
   <small>${escape(map.name)} · ${map.gamemodes[0]}</small>
-  <h3>${team.name} <span>${team.shape}</span></h3>
-  <p>${team.tip}</p>
+  <h3>${plan.known>=2?plan.label:team.name} <span>${team.shape}</span></h3>
+  <p>${plan.known>=2?team.name+" template · ":""}${team.tip}</p>
   <button type="button" data-variant="${1-variant}">Show ${team.other} ↔</button>
  </div><div class="plan-body">
- <div class="plan-title"><strong>Team pairings · ${format}</strong><span>${team.cue||"Suggested lineup"} · Tactical guide</span></div>
+ <div class="plan-title"><strong>Team pairings · ${format}</strong><span>${current&&remaining.length?`<button class="confirm-rest" data-confirm-team="${remaining.join(',')}">Confirm remaining ${remaining.length} teammates</button>`:team.cue||"Click portraits to edit"}</span></div>
  <div class="plan-roles">${team.groups.filter(g=>g.members.length).map(g=>`<div class="plan-role ${g.role}" style="flex-grow:${g.members.length}">
  <small>${roleNames[g.role]}</small><div>${g.members.map(({hero,job,locked})=>{
-  const canPlay=state.role===hero.role&&!locked&&hero.key!==current;
-  return `<${canPlay?'button':'div'} class="plan-hero" ${canPlay?`type="button" data-play="${hero.key}" aria-label="Play ${escape(hero.name)}"`:''}>
+  const own=hero.key===current,canPlay=state.role===hero.role&&!locked&&!own;
+  const confirm=!own&&!locked&&(!canPlay||current);
+  return `<div class="plan-slot ${locked||own?'confirmed':''}"><button class="plan-hero" type="button" ${canPlay?'data-play':'data-edit-slot'}="${hero.key}" aria-label="${canPlay?'Play':'Edit'} ${escape(hero.name)}">
    <img src="${hero.image}" alt=""><b>${escape(hero.name)}</b>
-   <span>${locked?'Teammate':hero.key===current?'You':job}</span>
-  </${canPlay?'button':'div'}>`;
- }).join('')}</div></div>`).join('')}</div></div>`;
+   <span>${locked?'Teammate':own?'You':job}</span>
+  </button><button class="edit-slot" ${confirm?"data-lock":"data-edit-slot"}="${hero.key}" aria-label="${confirm?"Confirm teammate":"Change"} ${escape(hero.name)}">${own||locked?'Change':confirm?'✓ Confirm':'Replace'}</button></div>`;
+ }).join('')}</div></div>`).join('')}</div></div>${advice}`;
 }
-export function sixCards(state,roster,blocked,pool,all,saveButton,variant){
- const picks=mapOptions(state,roster,blocked,pool,variant);
+
+export function votes(state,catalog,keys){
+ const tier=state.queue==='5v5'&&state.platform==='pc'?DATA_SOURCES.owtics.regions[state.region]?.[state.rank]:null;
+ return catalog.maps.map(map=>{
+  const setup={...state,map:map.key,side:'any'};
+  const options=mapOptions(setup,catalog.heroes);
+  const template=lineup(setup,catalog.heroes);
+  const ranked=keys.map(key=>{
+   const style=[template.name,template.other].find(s=>fitsStyle(key,s));
+   const fit=options.find(p=>p.hero.key===key)??(style?{score:style===template.name ? .35 : .2,reason:style}:null);
+   const rate=tier?.[map.key]?.rows.find(r=>r[0]===key)?.[1];
+   const base=tier?.all?.rows.find(r=>r[0]===key)?.[1];
+   // Blend toward the all-map rate because the public map samples have no counts.
+   const measured=Number.isFinite(rate)&&Number.isFinite(base);
+   return {key,rate:measured?rate:null,fit,score:measured ? .5*rate+.5*base:(tier?-1:fit?.score??-1)};
+  }).sort((a,b)=>b.score-a.score);
+  return {map,...ranked[0]};
+ }).filter(v=>v.score>=0).sort((a,b)=>b.score-a.score);
+}
+export function sixCards(state,roster,blocked,pool,all,saveButton,variant,allies,enemies){
+ const picks=mapOptions(state,roster,blocked,pool,variant,allies,enemies);
  return {count:picks.length,html:picks.slice(0,all?picks.length:6).map(({hero,record,reason})=>`
   <article class="six-card">
    <img src="${hero.image}" alt="">
