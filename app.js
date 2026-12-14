@@ -1,4 +1,4 @@
-import {teamBoard,sixCards,planFor,votes} from './team-board.mjs?v=33';
+import {teamBoard,sixCards,planFor,votes} from './team-board.mjs?v=34';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs';
 import {createPerkPanel} from './perks.mjs?v=30';

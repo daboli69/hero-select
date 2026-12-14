@@ -50,15 +50,17 @@ export function teamBoard(context){
   <p>${plan.known>=2?team.name+" template · ":""}${team.tip}</p>
   <button type="button" data-variant="${1-variant}">Show ${team.other} ↔</button>
  </div><div class="plan-body">
- <div class="plan-title"><strong>Team pairings · ${format}</strong><span>${current&&remaining.length?`<button class="confirm-rest" data-confirm-team="${remaining.join(',')}">Confirm remaining ${remaining.length} teammates</button>`:team.cue||"Click portraits to edit"}</span></div>
+ <div class="plan-title"><strong>Team pairings · ${format}${current&&remaining.length?" · Click to add allies":""}</strong><span>${current&&remaining.length?`<button class="confirm-rest" data-confirm-team="${remaining.join(',')}">Confirm all ${remaining.length} remaining</button>`:team.cue||"Click portraits to edit"}</span></div>
  <div class="plan-roles">${team.groups.filter(g=>g.members.length).map(g=>`<div class="plan-role ${g.role}" style="flex-grow:${g.members.length}">
  <small>${roleNames[g.role]}</small><div>${g.members.map(({hero,job,locked})=>{
-  const own=hero.key===current,canPlay=state.role===hero.role&&!locked&&!own;
-  const confirm=!own&&!locked&&(!canPlay||current);
-  return `<div class="plan-slot ${locked||own?'confirmed':''}"><button class="plan-hero" type="button" ${canPlay?'data-play':'data-edit-slot'}="${hero.key}" aria-label="${canPlay?'Play':'Edit'} ${escape(hero.name)}">
+  const own=hero.key===current;
+  const canPlay=!current&&state.role===hero.role&&!locked;
+  const quickAdd=current&&!own&&!locked;
+  const confirm=!current&&!canPlay&&!locked;
+  return `<div class="plan-slot ${locked||own?'confirmed':''}"><button class="plan-hero" type="button" ${canPlay?'data-play':quickAdd?'data-lock':'data-edit-slot'}="${hero.key}" aria-label="${canPlay?'Play':quickAdd?'Add teammate':'Edit'} ${escape(hero.name)}">
    <img src="${hero.image}" alt=""><b>${escape(hero.name)}</b>
    <span>${locked?'Teammate':own?'You':job}</span>
-  </button><button class="edit-slot" ${confirm?"data-lock":"data-edit-slot"}="${hero.key}" aria-label="${confirm?"Confirm teammate":"Change"} ${escape(hero.name)}">${own||locked?'Change':confirm?'✓ Confirm':'Replace'}</button></div>`;
+  </button><button class="edit-slot" ${confirm?"data-lock":"data-edit-slot"}="${hero.key}" aria-label="${confirm?"Confirm teammate":"Change"} ${escape(hero.name)}">${quickAdd?'Change hero':own||locked?'Change':confirm?'✓ Confirm':'Replace'}</button></div>`;
  }).join('')}</div></div>`).join('')}</div></div>${advice}`;
 }
 
