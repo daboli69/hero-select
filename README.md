@@ -19,6 +19,16 @@ Desktop Quick pick shows portraits and assignments for the selected map. Change 
 
 Run `python scripts/import-ranked-six.py` for a manual refresh of the Counterwatch segment starting December 9 UTC. Inspect the snapshot metadata and rerun the tests before publishing. Changing the season requires checking the new segment boundaries first.
 
+## Personalizing the lineup
+
+Use **Replace** under a hero in your role to take that slot. Click a teammate portrait to change it or confirm the suggestion directly. Green slots are confirmed. **Pairings** opens the same editor during a match. Your current hero occupies one slot. Suggested teammates never count toward the team's style, threat coverage, or Climb records until confirmed.
+
+The team label is the most common overlapping style tag among confirmed heroes, with the map template breaking ties. With fewer than two heroes it remains a plan. Mixed labels indicate less than 67% overlap with the leading style. Tactical links include speed for ground tanks and support for a dive. A CounterPickGG guide score of 3 or lower marks an exposed teammate and 7 or higher marks a possible answer. Before enemies are entered, the app checks possible threats across the guide. After entry, it checks spotted threats only. The score combines covered exposures (0.55), shared playstyle (0.25) and a complementary job (0.45 when present). These are editorial adjustments, separate from measured individual rates.
+
+The [2026 OWCS World Finals](https://esports.overwatch.com/en-us/news/owcs-2026-world-finals-viewers-guide) preceded the new season. Rolling Counterwatch pair data crosses season boundaries. Neither is used as current-season evidence. Climb stores confirmed allies locally when logging a game with the selected hero and no recorded swap. **Why these picks** shows matching personal pairs for this queue and tier across maps. Results overlap across teammates and are descriptive only.
+
+**Map votes** remembers favorites separately from the practice pool. It ranks each map by the best selected hero in your role. PC 5v5 averages the hero's Season 6 map and tier win rates equally to reduce the impact of extreme map rates with unknown sample sizes. The displayed percent is the original map rate. The 6v6 list uses map tactics and the pooled rank adjustment. Selecting a map updates Hero Select only.
+
 ## Run locally
 
 Serve the static files over HTTP with Python 3.

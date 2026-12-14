@@ -1,9 +1,9 @@
-import {lineup,mapBans} from './lineups.mjs?v=32';
+import {lineup,mapBans} from './lineups.mjs?v=33';
 import banRates from './banrate-data.mjs?v=30';
 import {seasonId} from './season-scope.mjs';
-import {recommend,dataForQueue} from './recommend.mjs?v=32';
+import {recommend,dataForQueue} from './recommend.mjs?v=33';
 import {queueRules} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=32';
+import {escape} from './recommend-ui.mjs?v=33';
 const clamp=n=>Math.min(1,Math.max(-1,n));
 export function suggestBans({state,roster,current=null,banned=[],protectedHeroes=[],role='all',sort='priority',mapStats=[],tierStats=[],data=dataForQueue(state.queue),rateData=banRates}){
  const official=queueRules(state.queue).official;
@@ -44,7 +44,7 @@ export function suggestBans({state,roster,current=null,banned=[],protectedHeroes
  }).sort((a,b)=>(sort==='banrate'?(b.mapBanRate?.rate??-1)-(a.mapBanRate?.rate??-1):sort==='tierrate'?(b.tierBanRate?.rate??-1)-(a.tierBanRate?.rate??-1):0)||b.banScore-a.banScore||b.mapRate-a.mapRate||a.hero.name.localeCompare(b.hero.name));
 }
 export function normalizeBans(value,roster){return Array.isArray(value)?[...new Set(value.filter(k=>roster.some(h=>h.key===k)))]:[]}
-export function createBanPanel({catalog,getState,getStats,getTierStats,getCurrent=()=>null,getEnemyCount=()=>0,getAllies=()=>[],getVariant=()=>0,onChange}){
+export function createBanPanel({catalog,getState,getStats,getTierStats,getCurrent=()=>null,getEnemyCount=()=>0,getAllies=()=>[],getVariant=()=>0,getReplacement=()=>null,onChange}){
  const $=s=>document.querySelector(s),roster=catalog.enemyHeroes||catalog.heroes;let blocked=[],protectedHeroes=[],filter='all',sort='priority',lastEnemies=0,searchRole='all',pickerMode='banned';
  const hero=k=>roster.find(h=>h.key===k);
  const storageKey=name=>name+(queueRules(getState().queue).official?'':':'+getState().queue);
@@ -70,7 +70,7 @@ export function createBanPanel({catalog,getState,getStats,getTierStats,getCurren
   if(!official)sort='priority';
   $('#ban-sort').value=sort;
   const allies=getAllies();
-  const team=official?[]:lineup(state,roster,blocked,getVariant(),allies).groups.flatMap(group=>group.members.map(m=>m.hero.key));
+  const team=official?[]:lineup(state,roster,blocked,getVariant(),allies,getCurrent(),getReplacement()).groups.flatMap(group=>group.members.map(m=>m.hero.key));
   const excluded=[...protectedHeroes,...allies,...team];
   const suggestions=official?suggestBans({state,roster,current:getCurrent(),banned:blocked,protectedHeroes:excluded,role:filter,sort,mapStats:getStats(),tierStats:getTierStats()}):
    mapBans(state,roster,[...blocked,...excluded,getCurrent()],filter,getVariant());

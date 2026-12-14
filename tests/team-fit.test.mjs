@@ -1,0 +1,33 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {votes,planFor} from '../dist/team-board.mjs';
+import {personalPairs,teamFit} from '../dist/team-fit.mjs';
+import {recommend} from '../dist/recommend.mjs';
+import {seasonId} from '../dist/season-scope.mjs';
+const catalog=JSON.parse(readFileSync(new URL('../dist/catalog.json',import.meta.url)));
+const state={map:'numbani',rank:'platinum',role:'damage',side:'offense',queue:'6v6-role',platform:'pc',region:'americas'};
+const ctx={state,catalog,variant:1,allies:[],enemies:[],banned:[],current:'torbjorn',replace:{self:'ashe'}};
+const {team,plan}=planFor(ctx);
+assert.equal(plan.known,1);
+assert.deepEqual(team.groups[1].members.map(m=>m.hero.key),['widowmaker','torbjorn']);
+assert.match(plan.you,/sniper/);
+const allies=['reinhardt','orisa'];
+const next=planFor({...ctx,allies,enemies:['pharah']});
+assert.match(next.plan.label,/Brawl/);
+assert.match(next.plan.you,/Pharah/);
+assert.match(teamFit(allies,[],'lucio').link,/Speed/);
+assert.equal(teamFit([],['pharah'],'ashe'),null);
+const pick=a=>recommend({state,heroes:catalog.heroes,comp:['pharah'],allies:a}).all.find(p=>p.hero.key==='ashe');
+assert(pick(allies).score>pick([]).score);
+assert(pick(allies).fitGuide.covered.some(g=>g.ally==='reinhardt'&&g.enemy==='pharah'));
+const game={hero:ctx.current,rank:{tier:state.rank},season:seasonId,queue:state.queue,result:'win',allies};
+const logs=[game,{...game,swap:'mei'},{...game,season:'old'},{...game,queue:'6v6-open'},{...game,rank:{tier:'gold'}}];
+assert.deepEqual(personalPairs(state,ctx.current,allies,logs).map(x=>x.n),[1,1]);
+for(const h of catalog.heroes){
+ const list=votes({...state,role:h.role},catalog,[h.key]);
+ assert(list.length>0&&list.every(r=>r.rate===null),h.key);
+}
+const measured=votes({...state,queue:'5v5'},catalog,['torbjorn','mei']);
+assert(measured.every(r=>Number.isFinite(r.rate)));
+assert(measured.length>25);
+console.log('Checked team, side, enemy fit, log exclusions and map voting for the full roster.');

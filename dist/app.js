@@ -1,20 +1,20 @@
-import {teamBoard,sixCards} from './team-board.mjs?v=32';
+import {teamBoard,sixCards,planFor,votes} from './team-board.mjs?v=33';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs';
 import {createPerkPanel} from './perks.mjs?v=30';
-import {renderCarry} from './carry.mjs?v=32';
+import {renderCarry} from './carry.mjs?v=33';
 import {createCounterLookup} from './counter-lookup.mjs?v=30';
-import {createBanPanel} from './bans.mjs?v=32';
-import {recommend} from './recommend.mjs?v=32';
-import {preMatchCard} from './recommend-ui.mjs?v=32';
-import {renderSources} from './sources.mjs?v=32';
-import {createCounterPanel} from './counters.mjs?v=32';
-import {createFreshness} from './freshness.mjs?v=32';
-import {createClimb} from './climb.mjs?v=30';
+import {createBanPanel} from './bans.mjs?v=33';
+import {recommend} from './recommend.mjs?v=33';
+import {preMatchCard} from './recommend-ui.mjs?v=33';
+import {renderSources} from './sources.mjs?v=33';
+import {createCounterPanel} from './counters.mjs?v=33';
+import {createFreshness} from './freshness.mjs?v=33';
+import {createClimb} from './climb.mjs?v=33';
 import {climbTrack} from './climb-model.mjs?v=26';
 import {practiceBackups} from './practice-backups.mjs?v=30';
 import {torbBackups,torbContext} from './torb.mjs?v=30';
-import {evidence} from './recommend-ui.mjs?v=32';
+import {evidence} from './recommend-ui.mjs?v=33';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -69,11 +69,16 @@ function renderPatch(){renderSeason({catalog:cat,state,query:$('#patch-search').
 function renderCarryView(){
  renderCarry({state,catalog:cat,tierStats,difficulty:$('#carry-difficulty').value,saveButton});
 }
-let variant=0,planKey='';
-function drawBoard(target){
+let variant=0,planKey='',replace=null;
+function boardContext(){
  const key=[state.map,state.queue,state.side].join('/');
- if(key!==planKey){variant=0;planKey=key}
- target.innerHTML=teamBoard({state,catalog:cat,banned:banPanel.getBanned(),allies:counterPanel?.getAllies()||[],current:counterPanel?.getCurrent(),variant});
+ if(key!==planKey){variant=0;planKey=key;replace=null}
+ return {state,catalog:cat,banned:banPanel.getBanned(),allies:counterPanel?.getAllies()||[],
+  current:counterPanel?.getCurrent(),enemies:counterPanel?.getEnemies()||[],variant,replace};
+}
+function drawBoard(target){
+ const entries=read('hs-climb-v1',{})?.entries;
+ target.innerHTML=teamBoard({...boardContext(),entries:Array.isArray(entries)?entries:[]});
 }
 function renderPicks(){
  if(banPanel)drawBoard($('#team-board'));
@@ -81,7 +86,7 @@ function renderPicks(){
  const six=!queueRules(state.queue).official;
  $('#top-picks').classList.toggle('six-grid',six);
  if(six){
-  const cards=sixCards(state,cat.heroes,[...allies,...banPanel.getBanned()],$('#only-pool').checked?pool:null,showAllMapPicks,saveButton,variant);
+  const cards=sixCards(state,cat.heroes,[...allies,...banPanel.getBanned()],$('#only-pool').checked?pool:null,showAllMapPicks,saveButton,variant,allies,counterPanel?.getEnemies()||[]);
   $('#data-status').textContent='Tactical map picks · '+title(state.rank)+' · Season 6 ranked 6v6 rates across all maps and both queues';
   $('#top-picks').innerHTML=cards.html;
   const toggle=$('#map-picks-toggle');
@@ -132,14 +137,21 @@ function renderBackupPractice(){
    <p class="fineprint">${pool.includes(pick.hero.key)?'Saved match backup':'Practice candidate'} · Higher matchup rating than ${esc(main.name)} into ${pairs.map(pair=>esc(cat.enemyHeroes.find(enemy=>enemy.key===pair.enemy)?.name??pair.enemy)).join(' and ')}.</p>
    <button class="outline-button" type="button" data-save="${pick.hero.key}">${pool.includes(pick.hero.key)?'Remove from match backups':'Use as a match backup'}</button>${evidence(pick,sourceDates)}</article>`).join(''):'<p>No backup has enough matchup and map evidence for these filters. You can still save any hero from Quick pick.</p>'}`;
 }
-// The enemy roster doesn't affect pre-match map ranks. A ban or ally edit does.
+// Rebuild the pre-match board only when its inputs change.
 let previousSetup='',hadEnemies=false;
 function syncMatchPanels(focused){
  perkPanel?.render();
  if(view==='counters')counterLookup.refresh();
+ const ctx=boardContext(),live=$('#live-plan');
+ if(!ctx.current&&replace?.self)replace.self=null;
+ live.hidden=!ctx.current;
+ if(ctx.current){
+  const {plan}=planFor(ctx);
+  live.innerHTML='<b>'+esc(plan.label)+'</b> · '+esc(plan.you)+(ctx.allies.length?'<small>'+esc(plan.warning)+'</small>':'');
+ }
  if(focused)return;
  const setup=JSON.stringify([state,counterPanel?.getCurrent(),counterPanel?.getAllies(),
-  banPanel.getBanned(),banPanel.getProtected(),pool,$('#only-pool').checked]);
+  banPanel.getBanned(),banPanel.getProtected(),ctx.enemies,pool,$('#only-pool').checked]);
  const hasEnemies=!!counterPanel?.getEnemyCount();
  if(previousSetup!==setup)renderPicks();
  if(previousSetup!==setup||hadEnemies!==hasEnemies)banPanel.render();
@@ -147,7 +159,7 @@ function syncMatchPanels(focused){
  hadEnemies=hasEnemies;
 }
 function resetMatch(){
- variant=0;previousSetup='';
+ variant=0;replace=null;previousSetup='';
  banPanel.reset();
  state.side='any';
  persist();
@@ -182,6 +194,7 @@ function switchView(next){
   if(active)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  }
+ if(view==='pick'&&banPanel)drawBoard($('#team-board'));
  if(view==='practice'){renderPractice();renderBackupPractice()}
  if(view==='climb')climb?.render();
  if(view==='carry')renderCarryView();
@@ -190,18 +203,105 @@ function switchView(next){
 }
 function renderMaps(){const q=$('#map-search').value.toLowerCase().replace(/[’']/g,'');const maps=cat.maps.filter(m=>(mode==='All'||m.gamemodes.includes(mode))&&m.name.toLowerCase().replace(/[’']/g,'').includes(q));$('#map-options').innerHTML=maps.length?maps.map(m=>`<button class="map-option ${m.key===state.map?'current':''}" data-map="${m.key}" style="background-image:url('${m.image}')"><span>${esc(m.name)}</span></button>`).join(''):'<p>No maps match your search.</p>';$('#recent-maps').innerHTML=recent.slice(0,4).filter(k=>cat.maps.some(m=>m.key===k)).map(k=>`<button class="recent-chip" data-map="${k}">◷ ${esc(cat.maps.find(m=>m.key===k).name)}</button>`).join('');$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode))}
 function openMaps(){mode='All';$('#map-search').value='';renderMaps();$('#map-dialog').showModal();$('#map-search').focus()}
-async function init(){cat=await (await fetch('catalog.json?v=26')).json();state.role=Object.hasOwn(roleNames,state.role)?state.role:'damage';state.queue=Object.hasOwn(queues,state.queue)?state.queue:'5v5';if(!cat.maps.some(m=>m.key===state.map))state.map='kings-row';if(!cat.ranks.includes(state.rank))state.rank='gold';if(!['pc','console'].includes(state.platform))state.platform='pc';if(!['americas','europe','asia'].includes(state.region))state.region='americas';pool=Array.isArray(pool)?pool.filter(k=>hero(k)):[];counterLookup=createCounterLookup({roster:cat.enemyHeroes,getRank:()=>state.rank,maps:cat.maps,getContext:()=>state,onSideChange:setMatchSide,getMatch:()=>({current:counterPanel?.getCurrent(),allies:counterPanel?.getAllies(),banned:banPanel?.getBanned(),mapStats:stats,tierStats})});banPanel=createBanPanel({catalog:cat,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getCurrent:()=>counterPanel?.getCurrent()||null,getEnemyCount:()=>counterPanel?.getEnemyCount()||0,getAllies:()=>counterPanel?.getAllies()||[],getVariant:()=>variant,onChange:()=>render()});counterPanel=createCounterPanel({catalog:cat,getBanned:()=>banPanel.getBanned(),getProtected:()=>banPanel.getProtected(),onContextChange:syncMatchPanels,onNewMatch:resetMatch,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getPool:()=>pool,onSideChange:setMatchSide,onSave:k=>{if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}});$('#rank').innerHTML=cat.ranks.map(r=>`<option value="${r}">${title(r)}</option>`).join('');$('#map-filters').innerHTML=['All',...new Set(cat.maps.flatMap(m=>m.gamemodes))].map(m=>`<button data-mode="${m}">${title(m)}</button>`).join('');
-climb=createClimb({root:$('#climb-view'),catalog:cat,getContext:()=>({...state,hero:counterPanel.getCurrent()})});
+async function init(){cat=await (await fetch('catalog.json?v=26')).json();state.role=Object.hasOwn(roleNames,state.role)?state.role:'damage';state.queue=Object.hasOwn(queues,state.queue)?state.queue:'5v5';if(!cat.maps.some(m=>m.key===state.map))state.map='kings-row';if(!cat.ranks.includes(state.rank))state.rank='gold';if(!['pc','console'].includes(state.platform))state.platform='pc';if(!['americas','europe','asia'].includes(state.region))state.region='americas';pool=Array.isArray(pool)?pool.filter(k=>hero(k)):[];counterLookup=createCounterLookup({roster:cat.enemyHeroes,getRank:()=>state.rank,maps:cat.maps,getContext:()=>state,onSideChange:setMatchSide,getMatch:()=>({current:counterPanel?.getCurrent(),allies:counterPanel?.getAllies(),banned:banPanel?.getBanned(),mapStats:stats,tierStats})});banPanel=createBanPanel({catalog:cat,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getCurrent:()=>counterPanel?.getCurrent()||null,getEnemyCount:()=>counterPanel?.getEnemyCount()||0,getAllies:()=>counterPanel?.getAllies()||[],getVariant:()=>variant,getReplacement:()=>replace,onChange:()=>render()});counterPanel=createCounterPanel({catalog:cat,getBanned:()=>banPanel.getBanned(),getProtected:()=>banPanel.getProtected(),onContextChange:syncMatchPanels,onNewMatch:resetMatch,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getPool:()=>pool,onSideChange:setMatchSide,onSave:k=>{if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}});$('#rank').innerHTML=cat.ranks.map(r=>`<option value="${r}">${title(r)}</option>`).join('');$('#map-filters').innerHTML=['All',...new Set(cat.maps.flatMap(m=>m.gamemodes))].map(m=>`<button data-mode="${m}">${title(m)}</button>`).join('');
+climb=createClimb({root:$('#climb-view'),catalog:cat,getContext:()=>({...state,hero:counterPanel.getCurrent(),allies:counterPanel.getAllies()})});
 const pairDialog=$('#pair-dialog');
+const slotDialog=$('#slot-dialog');
+function palette(heroes,attribute,selected=[]){
+ return heroes.map(h=>`<button type="button" ${attribute}="${h.key}" aria-pressed="${selected.includes(h.key)}"><img src="${h.image}" alt="">${esc(h.name)}</button>`).join('');
+}
+function editSlot(key,seat,asSelf){
+ const slot=hero(key),allies=counterPanel.getAllies(),current=counterPanel.getCurrent();
+ const previous=allies.includes(key)?key:null;
+ const same=slot.role===state.role;
+ const mine=asSelf??(same&&!previous&&(!current||current===key));
+ const free=queueRules(state.queue).limits[slot.role]-Number(same)>allies.filter(k=>hero(k).role===slot.role).length;
+ const toggle=same&&!previous&&free&&!current;
+ $('#slot-title').textContent=(mine?'Playing':'Teammate')+' · '+roleNames[slot.role];
+ $('#slot-tools').innerHTML=(toggle?'<button class="outline-button" id="slot-mode">'+(mine?'Set a teammate instead':'Choose my hero')+'</button>':'')+
+  (previous||key===current?'<button class="outline-button" id="slot-remove">Clear '+esc(slot.name)+'</button>':'');
+ if(toggle)$('#slot-mode').onclick=()=>editSlot(key,seat,!mine);
+ const finish=pick=>{
+  slotDialog.close();
+  if(mine){
+   if(!current||key!==current)replace={...replace,self:key};
+   counterPanel.setCurrent(pick);
+  }else{
+   const slots={...replace?.slots};
+   delete slots[previous];
+   if(pick)slots[pick]=seat;
+   replace={...replace,slots};
+   counterPanel.setTeammate(previous,pick);
+  }
+  if(pairDialog.open)drawBoard($('#pair-dialog .team-board'));
+ };
+ if(previous||key===current)$('#slot-remove').onclick=()=>finish(null);
+ const choices=cat.heroes.filter(h=>h.role===slot.role&&!banPanel.getBanned().includes(h.key)&&
+  (mine||h.key!==current)&&(!allies.includes(h.key)||h.key===previous));
+ $('#slot-options').innerHTML=palette(choices,'data-slot-pick',[key]);
+ $('#slot-options').onclick=e=>{
+  const pick=e.target.closest('[data-slot-pick]');
+  if(pick)finish(pick.dataset.slotPick);
+ };
+ if(!slotDialog.open)slotDialog.showModal();
+}
+const voteDialog=$('#vote-dialog');
+function renderVotes(){
+ const choices=cat.heroes.filter(h=>h.role===state.role);
+ const saved=read('hs-favorites',[]);
+ const keys=choices.filter(h=>Array.isArray(saved)&&saved.includes(h.key)).map(h=>h.key);
+ const measured=state.queue==='5v5'&&state.platform==='pc';
+ $('#vote-info').textContent=title(state.rank)+' · '+roleNames[state.role]+' · Select your favorites. Saved on this PC. '+(measured?'Season 6 map WR shown. Ranked by the average of map and tier WR. Sample sizes unavailable.':'Tactical map fit only. No verified map rates for this format. In 6v6, pooled rank results adjust the order.');
+ $('#favorites').innerHTML=palette(choices,'data-favorite',keys);
+ $('#vote-results').innerHTML=keys.length?'<h3>Vote priority · Best favorite on each map</h3><div>'+votes(state,cat,keys).map(({map,key,rate,fit},i)=>
+  `<button type="button" data-vote-map="${map.key}" style="background-image:linear-gradient(90deg,#0b101cf5,#0b101cb8),url('${map.image}')"><img src="${hero(key).image}" alt=""><span>${i+1}. ${esc(map.name)}<small>${esc(hero(key).name)} · ${rate!==null?rate.toFixed(1)+'% map WR':fit.reason.split(' · ')[0]}</small></span></button>`).join('')+'</div><p>Choose a map to use it in Hero Select. Unrated maps without a tactical match are omitted.</p>':'<p>Click a hero to see the strongest map votes.</p>';
+}
+$('#vote-open').onclick=()=>{renderVotes();voteDialog.showModal()};
+$('#favorites').onclick=e=>{
+ const b=e.target.closest('[data-favorite]');
+ if(!b)return;
+ const k=b.dataset.favorite,saved=read('hs-favorites',[]);
+ const list=Array.isArray(saved)?saved:[];
+ write('hs-favorites',list.includes(k)?list.filter(x=>x!==k):[...list,k]);
+ renderVotes();
+ $('#favorites [data-favorite="'+k+'"]').focus({preventScroll:true});
+};
+$('#vote-results').onclick=e=>{
+ const b=e.target.closest('[data-vote-map]');
+ if(!b)return;
+ voteDialog.close();
+ selectMap(b.dataset.voteMap);
+};
+function selectMap(key){
+ state.map=key;
+ recent=[key,...recent.filter(k=>k!==key)].slice(0,4);
+ write('hs-recent',recent);persist();loadStats();
+}
 $('#pair-open').onclick=()=>{
  drawBoard($('#pair-dialog .team-board'));
  pairDialog.showModal();
 };
 for(const target of [$('#team-board'),$('#pair-dialog .team-board')]){
  target.onclick=e=>{
+  const rest=e.target.closest('[data-confirm-team]');
+  if(rest){
+   for(const key of rest.dataset.confirmTeam.split(','))counterPanel.setTeammate(null,key,false);
+   counterPanel.render();
+   if(pairDialog.open)drawBoard(target);
+   return;
+  }
+  const lock=e.target.closest('[data-lock]');
+  if(lock){
+   counterPanel.setTeammate(null,lock.dataset.lock);
+   if(pairDialog.open)drawBoard(target);
+   return;
+  }
+  const edit=e.target.closest('[data-edit-slot]');
+  if(edit){editSlot(edit.dataset.editSlot,[...edit.closest(".plan-slot").parentElement.children].indexOf(edit.closest(".plan-slot")));return}
   const choice=e.target.closest('[data-variant]');
   if(choice){
    variant=Number(choice.dataset.variant);
+   counterPanel.render();
    renderPicks();
    if(pairDialog.open)drawBoard(target);
    banPanel.render();
@@ -247,7 +347,7 @@ $('#rank').onchange=event=>rememberRank(event.target.value);$('#map-open').oncli
  const search=$('#enemy-quick-search');
  search.scrollIntoView({block:'center'});
  search.focus({preventScroll:true});
-};$('#map-search').oninput=renderMaps;$('#map-filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;renderMaps()}};$('#map-dialog').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;state.map=b.dataset.map;recent=[state.map,...recent.filter(k=>k!==state.map)].slice(0,4);write('hs-recent',recent);persist();$('#map-dialog').close();loadStats()});$('#refresh').onclick=()=>loadStats(true);$('#map-picks-toggle').onclick=toggleMapPicks;$('#only-pool').onchange=()=>render();$('#settings').onclick=()=>{$('#match-shortcuts').checked=state.shortcuts!==false;$('#platform').value=state.platform;$('#region').value=state.region;$('#minimum').value=state.minimum??48;$('#settings-dialog').showModal()};$('#save-settings').onclick=()=>{state.shortcuts=$('#match-shortcuts').checked;state.platform=$('#platform').value;state.region=$('#region').value;state.minimum=Number($('#minimum').value);persist();$('#settings-dialog').close();loadStats()};$('#about').onclick=()=>$('#about-dialog').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());$$('[data-tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.tab));$('#carry-difficulty').onchange=renderCarryView;$('#open-practice').onclick=()=>switchView('practice');$('#back-pick').onclick=()=>switchView('pick');document.addEventListener('click',e=>{if(e.target.closest('[data-restart]')){counterPanel.newMatch();return}const play=e.target.closest('[data-play]');if(play){
+};$('#map-search').oninput=renderMaps;$('#map-filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;renderMaps()}};$('#map-dialog').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;$('#map-dialog').close();selectMap(b.dataset.map)});$('#refresh').onclick=()=>loadStats(true);$('#map-picks-toggle').onclick=toggleMapPicks;$('#only-pool').onchange=()=>render();$('#settings').onclick=()=>{$('#match-shortcuts').checked=state.shortcuts!==false;$('#platform').value=state.platform;$('#region').value=state.region;$('#minimum').value=state.minimum??48;$('#settings-dialog').showModal()};$('#save-settings').onclick=()=>{state.shortcuts=$('#match-shortcuts').checked;state.platform=$('#platform').value;state.region=$('#region').value;state.minimum=Number($('#minimum').value);persist();$('#settings-dialog').close();loadStats()};$('#about').onclick=()=>$('#about-dialog').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());$$('[data-tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.tab));$('#carry-difficulty').onchange=renderCarryView;$('#open-practice').onclick=()=>switchView('practice');$('#back-pick').onclick=()=>switchView('pick');document.addEventListener('click',e=>{if(e.target.closest('[data-restart]')){counterPanel.newMatch();return}const play=e.target.closest('[data-play]');if(play){
  counterPanel?.setCurrent(play.dataset.play);
  if(counterPanel?.getCurrent()===play.dataset.play){
   $('#fight-check').scrollIntoView({block:'start'});

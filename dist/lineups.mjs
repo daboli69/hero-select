@@ -1,3 +1,4 @@
+import {teamFit} from './team-fit.mjs?v=33';
 import ranked from './ranked-six.mjs?v=32';
 import {queueRules} from './queues.mjs';
 
@@ -77,7 +78,7 @@ function route(state){
  const reverse=state.side==='defense'&&second==='poke';
  return {plans:reverse?[second,first]:[first,second],threat,tip};
 }
-export function mapOptions(state,roster,exclude=[],pool=null,variant=0){
+export function mapOptions(state,roster,exclude=[],pool=null,variant=0,allies=[],enemies=[]){
  const {plans}=route(state);
  if(variant)plans.reverse();
  return roster.filter(h=>h.role===state.role&&!exclude.includes(h.key)&&(!pool||pool.includes(h.key))).map(hero=>{
@@ -87,12 +88,15 @@ export function mapOptions(state,roster,exclude=[],pool=null,variant=0){
    return {score:index<0?-1:1-.22*i-.065*index,plan,index};
   }).sort((a,b)=>b.score-a.score);
   const {score,plan,index}=choices[0];
-  if(index<0)return pool?{hero,record,score:.23*(record?.edge??0),reason:'Practice pool · No specific map tactic'}:null;
+  const fit=teamFit(allies,enemies,hero.key);
+  const bonus=fit?.edge??0;
+  if(index<0)return pool||fit?{hero,record,fit,score:.23*(record?.edge??0)+.55*bonus+(fit?.link ? .5 : 0),
+   reason:fit?.link||(fit?'Outside map plan':'Practice pool · No specific map tactic')}:null;
   const job=roles.indexOf(hero.role)*2+index%2;
   // A single front line in the flexible setup needs a lead tank.
   const solo=state.queue==='6v6-open'&&variant&&hero.role==='tank';
   const priority=solo&&index%2===1?-.28:0;
-  return {hero,record,score:score+priority+.23*(record?.edge??0),reason:plan.name+' · '+(solo?'Hold the front line':plan.jobs[job])};
+  return {hero,record,fit,score:score+.55*bonus+priority+.23*(record?.edge??0),reason:fit?.link||plan.name+' · '+(solo?'Hold the front line':plan.jobs[job])};
  }).filter(Boolean).sort((a,b)=>b.score-a.score);
 }
 export function mapBans(state,roster,exclude=[],role='all',variant=0){
@@ -106,7 +110,7 @@ export function mapBans(state,roster,exclude=[],role='all',variant=0){
  }).filter(p=>p.hero&&!exclude.includes(p.hero.key)&&(role==='all'||role===p.hero.role))
  .sort((a,b)=>b.score-a.score);
 }
-export function lineup(state,roster,banned=[],variant=0,allies=[]){
+export function lineup(state,roster,banned=[],variant=0,allies=[],current=null,replace=null){
  const {plans,tip}=route(state),key=plans[variant],plan=profiles[key];
  const rules=queueRules(state.queue);
  const open=state.queue==='6v6-open';
@@ -121,7 +125,16 @@ export function lineup(state,roster,banned=[],variant=0,allies=[]){
  }
  const groups=roles.map((role,i)=>{
   const eligible=roster.filter(h=>h.role===role&&!banned.includes(h.key));
-  const order=plan[role],members=locked.filter(h=>h.role===role);
+  const members=locked.filter(h=>h.role===role);
+  // Preserve the seat clicked in the portrait board, including off-plan heroes.
+  const order=plan[role].slice();
+  for(const h of members){
+   const seat=replace?.slots?.[h.key];
+   if(!Number.isInteger(seat)||seat>=counts[i])continue;
+   const old=order.indexOf(h.key);
+   if(old>=0)order[old]=order[seat];
+   order[seat]=h.key;
+  }
   const preferred=order.map(k=>eligible.find(h=>h.key===k)).filter(Boolean);
   for(let slot=0;slot<counts[i]&&members.length<counts[i];slot++){
    const fits=h=>order.includes(h.key)&&order.indexOf(h.key)%2===slot%2;
@@ -139,6 +152,12 @@ export function lineup(state,roster,banned=[],variant=0,allies=[]){
    const candidates=members.filter(h=>!assigned.includes(h));
    const pick=candidates.find(h=>order.indexOf(h.key)>=0&&order.indexOf(h.key)%2===j%2)??candidates[0];
    if(pick)assigned.push(pick);
+  }
+  // A current pick replaces exactly one unconfirmed slot. Never count a suggestion as an ally.
+  const own=eligible.find(h=>h.key===current);
+  if(own&&!assigned.includes(own)){
+   const target=assigned.find(h=>h.key===(replace?.self??replace)&&!locked.includes(h))??assigned.find(h=>!locked.includes(h));
+   if(target)assigned[assigned.indexOf(target)]=own;
   }
   return {role,members:assigned.map((hero,j)=>({hero,locked:locked.includes(hero),
    job:i===0?(counts[0]===1?'Solo tank':j?'Off tank':'Main tank'):j>1?'Flex':plan.jobs[2*i+j]}))};

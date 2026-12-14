@@ -1,6 +1,6 @@
-import {recommend,compareHero} from './recommend.mjs?v=32';
+import {recommend,compareHero} from './recommend.mjs?v=33';
 import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=30';
-import {metricBoxes,evidence} from './recommend-ui.mjs?v=32';
+import {metricBoxes,evidence} from './recommend-ui.mjs?v=33';
 import {hudsonTactic} from './season.mjs';
 import {queueRules,slotLabel} from './queues.mjs';
 import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=30';
@@ -151,6 +151,9 @@ export function createCounterPanel({
   const good=p.allyKnown.filter(pair=>pair.lift>=.5).sort((a,b)=>b.lift-a.lift)[0];
   const weak=p.allyKnown.filter(pair=>pair.lift<=-.5).sort((a,b)=>a.lift-b.lift)[0];
   if(!p.allyPairs.length)return 'Add a teammate to check pair fit.';
+  const gap=p.fitGuide?.covered[0];
+  if(gap)return 'Covers '+hero(gap.ally).name+' against '+hero(gap.enemy).name+' · Guide';
+  if(p.fitGuide?.link)return p.fitGuide.link+' · Tactical fit';
   if(!p.allyKnown.length)return 'Limited pair data for these teammates.';
   const notes=[good&&`Pairs well with ${hero(good.ally).name}`,weak&&`Weaker pairing with ${hero(weak.ally).name}`].filter(Boolean);
   return notes.join(' · ')||'No clear edge with these teammates.';
@@ -717,5 +720,16 @@ export function createCounterPanel({
   else if(/^[1-6]$/.test(e.key)&&Number(e.key)<=rules().size){e.preventDefault();editQuickSlot(Number(e.key)-1)}
  });
  render();
- return {render,resumeFocus,newMatch,setCurrent,getCurrent,getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
+ function setTeammate(previous,key,refresh=true){
+  const next=getAllies().filter(k=>k!==previous);
+  if(key){
+   const h=hero(key);
+   if(!h||key===getCurrent()||next.includes(key)||getBanned().includes(key)||next.length>=rules().size-1)return;
+   const limit=rules().limits[h.role]-(h.role===getState().role?1:0);
+   if(next.filter(k=>hero(k).role===h.role).length>=limit)return;
+   next.push(key);
+  }
+  allies=next;save();if(refresh)render();
+ }
+ return {render,resumeFocus,newMatch,setTeammate,setCurrent,getCurrent,getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
 }
