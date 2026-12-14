@@ -1,3 +1,4 @@
+import {sixRecord} from './lineups.mjs?v=32';
 import {queueRules,roleNames} from './queues.mjs';
 import {recommend} from './recommend.mjs?v=30';
 import {escape} from './recommend-ui.mjs?v=30';
@@ -137,7 +138,10 @@ export function getCarryPicks({state,heroes,tierStats,difficulty='all',data}){
  });
  // Reuse the tier evidence weights. A single map, lineup, or ban should not steer a practice plan.
  const {all}=recommend({state,heroes:candidates,tierStats,data});
- const picks=all.filter(pick=>Number.isFinite(pick.tierRate))
+ const picks=all.map(pick=>{
+  const record=sixRecord(state,pick.hero.key);
+  return record?{...pick,tierRate:record.rate,tierEvidence:[{...record,source:'Counterwatch · Ranked 6v6, both queues'}]}:pick;
+ }).filter(pick=>Number.isFinite(pick.tierRate))
   .map(pick=>({...pick,guide:carryGuides[pick.hero.key]}))
   .sort((a,b)=>b.tierRate-a.tierRate||a.hero.name.localeCompare(b.hero.name));
  return picks;
@@ -166,7 +170,7 @@ function carryCard(pick,saveButton){
 export function renderCarry({state,catalog,tierStats,difficulty,saveButton}){
  const picks=getCarryPicks({state,heroes:catalog.heroes,tierStats,difficulty});
  document.querySelector('#carry-context').textContent=
-  `${state.rank.charAt(0).toUpperCase()+state.rank.slice(1)} · ${roleNames[state.role]} · ${queueRules(state.queue).label} · Across maps`;
+  `${state.rank.charAt(0).toUpperCase()+state.rank.slice(1)} · ${roleNames[state.role]} · ${queueRules(state.queue).label} · Across maps${state.queue==="5v5"?"":" · Both 6v6 queues pooled"}`;
  document.querySelector('#carry-list').innerHTML=picks.length
   ?picks.slice(0,6).map(pick=>carryCard(pick,saveButton)).join('')
   :'<p class="empty-state">No matching Season 6 rates for these settings.</p>';

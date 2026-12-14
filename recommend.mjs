@@ -1,3 +1,4 @@
+import {mapOptions,sixRecord} from './lineups.mjs?v=32';
 import raw from './owtics-data.mjs?v=30';
 import {verifiedRegions} from './season-scope.mjs';
 const owtics={...raw,regions:verifiedRegions(raw.regions)};
@@ -36,6 +37,8 @@ export function recommend({state,heroes,comp=[],allies=[],mapStats=[],tierStats=
  const ow=state.platform==='pc'?data.owtics.regions[state.region]?.[state.rank]:null;
  const cw=data.community.ranks[state.rank];
  const blocked=new Set([...banned,...teammates]);
+ const sixFit=data===SIX_PLAYER_SOURCES&&selected.length?
+  new Map(mapOptions(state,heroes).map(p=>[p.hero.key,p])):null;
  const result=heroes.filter(h=>h.role===state.role&&!blocked.has(h.key)&&(!pool||pool.includes(h.key))).map(hero=>{
   const k=hero.key,ofMap=record(row(mapStats,k),'Blizzard / OverFast'),owMap=record(row(ow?.[state.map]?.rows,k),'OWTICS'),ofTier=record(row(tierStats,k),'Blizzard / OverFast'),owTier=record(row(ow?.all?.rows,k),'OWTICS');
   const cwMap=cw?.maps[state.map]?.[k],cwTier=cw?.baseline[k];
@@ -60,13 +63,16 @@ export function recommend({state,heroes,comp=[],allies=[],mapStats=[],tierStats=
   const contextScore=preScore===null?null:preScore*(1-(hasEnemy ? .4 : 0)-(hasAlly ? .2 : 0))+(hasEnemy ? .4*matchScore : 0)+(hasAlly ? .2*allyScore : 0);
   const plan=sidePlan(hero);
   const tactical=contextScore===null&&hasEnemy&&(data===SIX_PLAYER_SOURCES||state.platform==='console');
-  const base=tactical?matchScore:contextScore;
+  const fit=sixFit?.get(k);
+  const six=sixFit?sixRecord(state,k):null;
+  const guide=sixFit ? .75*matchScore+.25*(fit?.score??.23*(six?.edge??0)) : matchScore;
+  const base=tactical?guide:contextScore;
   const score=plan&&base!==null ? .9*base+.1*plan.fit : base;
   const mapEvidence=[ofMap,owMap,cwMap?{source:'Counterwatch',rate:cwMap.rate,sample:cwMap.sample}:null].filter(Boolean);
   const tierEvidence=[ofTier,owTier,cwTier?{source:'Counterwatch',rate:cwTier.rate,sample:cwTier.sample}:null].filter(Boolean);
   const sources=[...new Set([...mapEvidence,...tierEvidence].map(x=>x.source).concat(pairs.some(p=>p.cp!==null)?['CounterPickGG']:[],pairs.some(p=>p.cwScore!==null)?['Counterwatch']:[]))];
   const qualifies=Number.isFinite(tierRate)&&tierRate>=minimum&&Number.isFinite(mapRate);
-  return {hero,tactical,qualifies,minimum,tierRate,mapRate,officialTier,officialMap,preScore,score,sidePlan:plan,matchScore,pairs,allyPairs,allyKnown,allyScore,knownCount:known.length,good:pairs.filter(p=>p.signal>.08).sort((a,b)=>b.signal-a.signal),bad:pairs.filter(p=>p.signal<-.08).sort((a,b)=>a.signal-b.signal),mapEvidence,tierEvidence,sources,mapLift:Number.isFinite(mapRate)&&Number.isFinite(tierRate)?mapRate-tierRate:null,primaryMap:ofMap??owMap??mapEvidence[0]??null,primaryTier:ofTier??owTier??tierEvidence[0]??null,scopeNotes:[queueRules(state.queue).official&&state.platform!=='pc'?'OWTICS excluded: platform scope not published.':null,ow?.all?.tier==='GRANDMASTER_AND_CHAMPION'?'OWTICS groups Grandmaster with Champion.':null,data.community.scope].filter(Boolean)};
+  return {hero,six,mapPlan:fit?.reason,tactical,qualifies,minimum,tierRate,mapRate,officialTier,officialMap,preScore,score,sidePlan:plan,matchScore,pairs,allyPairs,allyKnown,allyScore,knownCount:known.length,good:pairs.filter(p=>p.signal>.08).sort((a,b)=>b.signal-a.signal),bad:pairs.filter(p=>p.signal<-.08).sort((a,b)=>a.signal-b.signal),mapEvidence,tierEvidence,sources,mapLift:Number.isFinite(mapRate)&&Number.isFinite(tierRate)?mapRate-tierRate:null,primaryMap:ofMap??owMap??mapEvidence[0]??null,primaryTier:ofTier??owTier??tierEvidence[0]??null,scopeNotes:[queueRules(state.queue).official&&state.platform!=='pc'?'OWTICS excluded: platform scope not published.':null,ow?.all?.tier==='GRANDMASTER_AND_CHAMPION'?'OWTICS groups Grandmaster with Champion.':null,data.community.scope].filter(Boolean)};
  });
  result.sort((a,b)=>(b.score??-Infinity)-(a.score??-Infinity)||(b.tierRate??-Infinity)-(a.tierRate??-Infinity)||a.hero.name.localeCompare(b.hero.name));
  return {picks:result.filter(p=>p.qualifies||p.tactical),all:result,enemies:selected,missing:result.every(p=>p.preScore===null),sourceDates:{owtics:data.owtics.retrievedAt,community:cw?.generatedAt,counterpick:data.counterpick.retrievedAt,synergy:cw?.synergyDate}};
