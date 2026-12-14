@@ -21,7 +21,7 @@ Run `python scripts/import-ranked-six.py` for a manual refresh of the Counterwat
 
 ## Personalizing the lineup
 
-Use **Replace** under a hero in your role to take that slot. Click a teammate portrait to change it or confirm the suggestion directly. Green slots are confirmed. **Pairings** opens the same editor during a match. Your current hero occupies one slot. Suggested teammates never count toward the team's style, threat coverage, or Climb records until confirmed.
+Use **Replace** under a hero in your role to take that slot. Once you choose your hero, click any other suggested lineup portrait to add that teammate, including another hero in your role. Use **Change hero** below the portrait to pick a different teammate. Click a confirmed teammate to edit or clear them. Green slots are confirmed. **Pairings** opens the same editor during a match. Your current hero occupies one slot. Suggested teammates never count toward the team's style, threat coverage, or Climb records until confirmed.
 
 The team label is the most common overlapping style tag among confirmed heroes, with the map template breaking ties. With fewer than two heroes it remains a plan. Mixed labels indicate less than 67% overlap with the leading style. Tactical links include speed for ground tanks and support for a dive. A CounterPickGG guide score of 3 or lower marks an exposed teammate and 7 or higher marks a possible answer. Before enemies are entered, the app checks possible threats across the guide. After entry, it checks spotted threats only. The score combines covered exposures (0.55), shared playstyle (0.25) and a complementary job (0.45 when present). These are editorial adjustments, separate from measured individual rates.
 

@@ -54,7 +54,9 @@ with sync_playwright() as pw:
     expect(f('#pair-dialog')).to_contain_text('Winston')
     f('#pair-dialog [data-variant]').click()
     expect(f('#pair-dialog')).to_contain_text('Poke')
-    choice=f('#pair-dialog [data-play]').first
+    # A roster portrait adds an ally. Only a deliberate alternative changes your hero.
+    f('#pair-dialog .tank .plan-hero').first.click()
+    choice=f('#pair-dialog .fit-options [data-play]').first
     key=choice.get_attribute('data-play')
     choice.click()
     expect(f('#pair-dialog')).not_to_be_visible()
