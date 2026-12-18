@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {parseBattleTag,normalizeProfile,personalPicks,profileRank,fetchProfile,ProfileError} from '../dist/profile.mjs';
+const catalog=JSON.parse(readFileSync(new URL('../dist/catalog.json',import.meta.url)));
+assert.equal(parseBattleTag(' Name#1234 '),'Name-1234');
+assert.equal(parseBattleTag('Name-1234'),'Name-1234');
+assert.equal(parseBattleTag('Name'),null);
+const summary={username:'Name',competitive:{pc:{season:22,damage:{division:'platinum',tier:3},open:{division:'champion',tier:1}}},last_updated_at:1700000000};
+const stats={heroes:{torbjorn:{games_played:40,games_won:24,games_lost:16,time_played:30000,winrate:60},ashe:{games_played:2,games_won:2,games_lost:0,winrate:100},unknown:{games_played:9,games_won:1}}};
+const p=normalizeProfile('Name-1234',summary,stats,{ranks:catalog.ranks,heroes:catalog.heroes});
+assert.deepEqual(Object.keys(p.heroes).sort(),['ashe','torbjorn']);
+assert.equal(p.ranks.damage.tier,'platinum');
+assert.equal(p.ranks.open.tier,'grandmaster');
+assert.equal(profileRank(p,{queue:'5v5',role:'damage'}).tier,'platinum');
+assert.equal(profileRank(p,{queue:'6v6-open',role:'damage'}).tier,'grandmaster');
+const hero=k=>({hero:catalog.heroes.find(h=>h.key===k)});
+// Ashe has too few games to count; Torbjörn ranks low here but is still the player's hero.
+const picks=personalPicks(p,['ashe','sojourn','cassidy','torbjorn'].map(hero));
+assert.deepEqual(picks.map(x=>x.hero.key),['torbjorn']);
+assert.equal(picks[0].contextRank,4);
+const reply=(status,body)=>async()=>({status,ok:status<400,json:async()=>body});
+await assert.rejects(fetchProfile('bad'),ProfileError);
+await assert.rejects(fetchProfile('Name#1234',{fetcher:reply(404,{})}),/No public profile/);
+await assert.rejects(fetchProfile('Name#1234',{fetcher:reply(200,{}),ranks:catalog.ranks,heroes:catalog.heroes}),/Career Profile Visibility/);
+const ok=await fetchProfile('Name#1234',{fetcher:async url=>({status:200,ok:true,json:async()=>url.includes('/stats/')?stats:summary}),ranks:catalog.ranks,heroes:catalog.heroes});
+assert.equal(ok.heroes.torbjorn.games,40);
+console.log('Checked BattleTag parsing, profile normalizing, error messages and personal pick blending.');

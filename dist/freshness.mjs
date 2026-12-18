@@ -1,5 +1,5 @@
 import six from './ranked-six.mjs?v=33';
-import {dataForQueue} from './recommend.mjs?v=33';
+import {dataForQueue} from './recommend.mjs?v=36';
 import banRates from './banrate-data.mjs?v=30';
 import {seasonId} from './season-scope.mjs';
 const stamp=iso=>new Date(iso).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});

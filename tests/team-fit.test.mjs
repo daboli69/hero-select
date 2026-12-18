@@ -46,3 +46,22 @@ for(const queue of ['5v5','6v6-role','6v6-open']){
  const limited=suggestions({},{onlyPool:['torbjorn','genji','echo','ashe'],banned:['echo'],allies:['ashe']});
  assert.deepEqual(limited.map(p=>p.hero.key),['genji']);
 }
+
+// Confirmed teammates set the comp. A tank counts most; ties keep the map's plans.
+{
+ const {lineup,mapOptions}=await import('../dist/lineups.mjs');
+ const kings={...state,map:'kings-row',queue:'5v5',side:'any'};
+ assert.equal(lineup(kings,catalog.heroes,[],0,[],'torbjorn').name,'Brawl');
+ const dive=planFor({...ctx,state:kings,variant:0,allies:['winston'],current:'torbjorn'});
+ assert.equal(dive.team.name,'Dive');
+ assert.equal(dive.team.team,true);
+ assert.match(dive.plan.label,/^Dive/);
+ const poke=planFor({...ctx,variant:0,allies:['orisa','sigma','widowmaker'],current:'kiriko',state:{...state,role:'support'}});
+ assert.equal(poke.team.name,'Poke');
+ assert.match(poke.plan.label,/^Poke/);
+ // One non-tank teammate is not enough evidence to replace the map plan.
+ assert.equal(lineup(kings,catalog.heroes,[],0,['ana'],'torbjorn').name,'Brawl');
+ const six={...state,queue:'6v6-role',map:'kings-row'};
+ assert.match(mapOptions(six,catalog.heroes,[],null,0,['winston','dva']).find(p=>p.hero.key==='genji').reason,/^Dive|Follow/);
+ console.log('Checked that confirmed teammates set the comp in every view.');
+}

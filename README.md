@@ -29,6 +29,16 @@ The team label is the most common overlapping style tag among confirmed heroes, 
 
 The [2026 OWCS World Finals](https://esports.overwatch.com/en-us/news/owcs-2026-world-finals-viewers-guide) preceded the new season. Rolling Counterwatch pair data crosses season boundaries. Neither is used as current-season evidence. Climb stores confirmed allies locally when logging a game with the selected hero and no recorded swap. **Why these picks** shows matching personal pairs for this queue and tier across maps. Results overlap across teammates and are descriptive only.
 
+The comp follows the confirmed team. Once you confirm a tank, or three heroes including yours, their shared style replaces the map template. Tanks count three times, and ties keep the map's own plans. The Pairings header, the suggested open slots, 6v6 map picks, 6v6 team switches and 6v6 ban suggestions all use that style. Heroes that also suit the map's main plan keep a small edge. Without a tank, a single teammate does not change the plan.
+
+In Match view, the portrait grid has an **Enemies** and **Teammates** switch. Press **T** to flip it. In teammate mode, a click confirms or clears a teammate, and the comp line updates right away. **My team** opens automatically in Match view.
+
+## Your profile
+
+**My profile** in setup looks up a public Overwatch career profile by BattleTag (Name#1234). The lookup goes through [OverFast](https://overfast-api.tekrop.fr/), an unofficial service that reads Blizzard's public profile pages. The profile must be public in Overwatch under Options › Social › Career Profile Visibility. The result is saved only in this browser.
+
+The dialog shows your competitive ranks, can set the app's rank from your profile, lists your most played heroes for the selected role, and can save the top three to your practice pool. In Match view, **Your heroes** shows up to three heroes you have played at least three competitive games on. They are ordered by blending the app's own ranking for the current map, team and enemies (55%) with how much you play each hero (25%) and your win rate, shrunk toward 50% by 20 neutral games (20%). These are your own results on your current platform and do not change any source rate. Blizzard's profile can lag behind your latest games.
+
 **Map votes** remembers favorites separately from the practice pool. It ranks each map by the best selected hero in your role. PC 5v5 averages the hero's Season 6 map and tier win rates equally to reduce the impact of extreme map rates with unknown sample sizes. The displayed percent is the original map rate. The 6v6 list uses map tactics and the pooled rank adjustment. Selecting a map updates Hero Select only.
 
 ## Run locally

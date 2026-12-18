@@ -572,7 +572,6 @@ body.match-focused>header,body.match-focused>main>:not(#live-match){display:none
 }
 @media(min-width:920px){
  body:is(.has-current,.has-enemies) #live-match #recent-enemies{display:none}
- #desk-roster:before{content:"Click a portrait to add or remove an enemy";font-size:.87rem;color:#c0cee0}
  #desk-roster .desk-role button:is(:hover,:focus-visible):before{
   content:attr(aria-label);position:absolute;bottom:105%;left:50%;transform:translateX(-50%);
   color:white;background:#090f1b;padding:4px 7px;white-space:nowrap;
@@ -728,5 +727,54 @@ button.plan-hero:hover,.plan-intro button:hover{border-color:var(--orange);backg
 #vote-results button:nth-child(-n+3){border-color:#ffae74}
 #vote-results h3{margin:16px 0 0}
 #vote-info,#vote-results p{color:#c3d3e6;font-size:.94rem}
-@media(max-width:919px){#vote-open,#live-plan{display:none}.coach{grid-template-columns:1fr}.fit-options{flex-wrap:wrap}}
+@media(max-width:919px){#vote-open{display:none}.coach{grid-template-columns:1fr}.fit-options{flex-wrap:wrap}}
 .confirm-rest{color:#92ebcd;background:#123632;border:1px solid #407c70;border-radius:5px;padding:5px 9px}.confirm-rest:hover{border-color:#92ebcd}
+/* Profile lookup. Reuses the panel, line and accent tokens; no new colours. */
+#profile-open{min-height:44px;flex-shrink:0}
+#profile-dialog{width:min(560px,96vw)}
+.profile-form label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:9px}
+.profile-entry{display:flex;gap:8px}
+.profile-entry input{flex:1;min-width:0;background:#111722;border:1px solid #55637a;border-radius:5px;color:var(--text);padding:12px 14px;font-size:16px}
+.profile-entry .primary-button{width:auto;min-height:44px;white-space:nowrap}
+.profile-status{margin:4px 0 0;min-height:1.5em;font-size:14px}
+.profile-status.error{color:#ffba8c}
+.profile-head{display:flex;gap:14px;align-items:center;margin-top:14px}
+.profile-head img{border-radius:6px;background:#283244}
+.profile-head h3{font-size:26px}
+.profile-head p{margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
+.profile-ranks{list-style:none;padding:0;margin:16px 0 12px;display:flex;flex-wrap:wrap;gap:6px 22px}
+.profile-ranks li{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}
+.profile-ranks b{font-size:17px;color:var(--text)}
+.profile-sub{font-size:20px;margin:20px 0 8px}
+.profile-mains{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.profile-mains li{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:10px;background:#111722;border-radius:5px;padding:6px 10px}
+.profile-mains img{border-radius:4px;background:#2e3d53}
+.profile-mains span{color:#c3cede;font-size:14px}
+.profile-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:14px}
+.profile-actions .text-button{min-height:44px}
+#profile-picks{margin-top:9px}
+#profile-picks .swap-title span{font-size:.8rem;color:#bfcde1}
+#profile-picks .swap-list button{border-color:#3f7466}
+#profile-picks .swap-list button:hover{border-color:var(--green)}
+#profile-picks small{font-size:.8rem;color:#bfcde1}
+/* Portrait grid mode: enemies (orange, the app's accent) or teammates (green, the app's confirmed colour). */
+.desk-mode{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#desk-hint{font-size:.87rem;color:#c0cee0}
+.desk-switch{display:flex;background:#111722;border:1px solid var(--line);border-radius:5px;padding:3px}
+.desk-switch button{background:none;color:#c4cfdf;font-weight:600;font-size:.88rem;padding:6px 12px;border-radius:3px;min-height:34px;display:inline-flex;align-items:center;gap:6px}
+.desk-switch button[aria-pressed=true]{background:var(--orange);color:#181b22}
+.ally-mode .desk-switch button[aria-pressed=true]{background:var(--green);color:#10141d}
+.desk-switch button:not([aria-pressed=true]):hover{color:var(--text);background:#253043}
+.team-key{font-size:11px;border-color:currentColor;padding:0 4px}
+.match-shortcuts-off .team-key{display:none}
+#fight-check .ally-mode .desk-role button[aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.ally-mode .desk-role button[aria-pressed=true]:after{background:var(--green)}
+#fight-check .ally-mode .desk-role button:hover:not(:disabled){border-color:var(--green);background:#24453b}
+@media(min-width:920px){
+ #live-match #profile-picks .swap-list{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+ #live-match #profile-picks .swap-list button{grid-template-columns:36px 1fr;min-height:0;padding:5px 8px;gap:0 8px}
+ #live-match #profile-picks .swap-list img{grid-row:span 2;width:36px;height:36px}
+ #live-match #profile-picks .swap-list strong{font-size:1rem}
+ #live-match #profile-picks .swap-list small{font-size:.8rem;line-height:1.3}
+}
+@media(max-width:599px){#live-plan{display:none}}
