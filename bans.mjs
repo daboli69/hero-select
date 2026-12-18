@@ -1,4 +1,4 @@
-import {lineup,mapBans} from './lineups.mjs?v=36';
+import {lineup,mapBans} from './lineups.mjs?v=37';
 import banRates from './banrate-data.mjs?v=30';
 import {seasonId} from './season-scope.mjs';
 import {recommend,dataForQueue} from './recommend.mjs?v=36';

@@ -1,5 +1,5 @@
-import {teamFit} from './team-fit.mjs?v=36';
-import {mapOptions,sixRecord} from './lineups.mjs?v=36';
+import {teamFit} from './team-fit.mjs?v=37';
+import {mapOptions,sixRecord} from './lineups.mjs?v=37';
 import raw from './owtics-data.mjs?v=30';
 import {verifiedRegions} from './season-scope.mjs';
 const owtics={...raw,regions:verifiedRegions(raw.regions)};

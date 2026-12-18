@@ -454,7 +454,7 @@ body.match-focused>header,body.match-focused>main>:not(#live-match){display:none
  header .brand{font-size:0;letter-spacing:0;justify-content:center;height:44px}
  header .brand-symbol{margin:0}
  header .source-button{grid-column:1;grid-row:2;width:44px;height:44px}
- header nav{grid-column:2;grid-row:1/3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+ header nav{grid-column:2;grid-row:1/3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
  header .nav{min-height:44px;overflow-wrap:anywhere}
  header .nav.active{background:#242938}
  #match-setup:has(#queue option[value="5v5"]:checked) #queue-scope{
@@ -778,3 +778,44 @@ button.plan-hero:hover,.plan-intro button:hover{border-color:var(--orange);backg
  #live-match #profile-picks .swap-list small{font-size:.8rem;line-height:1.3}
 }
 @media(max-width:599px){#live-plan{display:none}}
+/* Tank tab: the counter answer is the focal point; the team ranking supports it. */
+.tank-view{margin:16px 0 32px}
+.tank-view .match-page-heading{align-items:baseline}
+.tank-view h1{font-size:2rem;margin:0}
+.tank-context{color:var(--muted);margin:4px 0 0}
+.tank-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start;margin-top:14px}
+.tank-layout>section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.tank-layout h2{font:700 1.25rem 'Barlow Condensed',sans-serif;margin:0 0 10px}
+.tank-enemies{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px}
+.tank-enemies button{display:grid;justify-items:center;gap:2px;padding:4px 1px;border-radius:6px;background:#111723;border:1px solid var(--line);font-size:.75rem;line-height:1.1;min-height:44px}
+.tank-enemies button:hover{border-color:var(--muted)}
+.tank-enemies button[aria-pressed=true]{border-color:var(--orange);background:#2a1c14}
+.tank-enemies img,.tank-roster img,.tank-answer img,.tank-picks img{border-radius:6px;display:block;object-fit:cover}
+.tank-answer{margin-bottom:12px}
+.tank-empty{color:var(--muted);margin:0}
+.tank-best{display:flex;gap:14px;align-items:center;padding:12px;border:1px solid var(--orange);border-radius:8px;background:#21180f}
+.tank-best p{margin:2px 0}
+.tank-verdict{font:600 1.5rem/1.15 'Barlow Condensed',sans-serif}
+.tank-verdict strong{color:var(--orange)}
+.tank-rating{color:var(--muted);font-size:.88rem;white-space:nowrap}
+.tank-alts{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.tank-alts li{display:flex;gap:10px;align-items:center;font-size:.93rem}
+.tank-avoid{margin:10px 0 0;color:#ffb0a0}
+.tank-team-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tank-team-line{margin:0 0 10px;color:var(--muted)}
+.tank-roster{display:grid;gap:8px}
+.tank-roster-row{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:start}
+.tank-roster-row>span{color:var(--muted);font-size:.85rem;padding-top:12px}
+.tank-roster-row>div{display:flex;flex-wrap:wrap;gap:5px}
+.tank-roster button{padding:0;border-radius:7px;border:2px solid transparent;background:none;line-height:0}
+.tank-roster button:hover:not(:disabled){border-color:var(--muted)}
+.tank-roster button[aria-pressed=true]{border-color:var(--green)}
+.tank-roster button:disabled{opacity:.35;cursor:not-allowed}
+.tank-picks{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.tank-picks>li{display:flex;gap:12px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:8px}
+.tank-picks>li.tank-top{border-color:var(--green);background:#14211a}
+.tank-picks>li.tank-top strong{font-size:1.15rem;color:var(--green)}
+.tank-picks ul{margin:4px 0 0;padding-left:18px;font-size:.92rem}
+.tank-note{margin:12px 0 0;color:var(--muted);font-size:.85rem}
+@media(max-width:919px){.tank-layout{grid-template-columns:1fr}}
+@media(max-width:480px){.tank-best{flex-direction:column;align-items:flex-start}.tank-roster-row{grid-template-columns:1fr}.tank-roster-row>span{padding-top:0}}

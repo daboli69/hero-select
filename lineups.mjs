@@ -1,4 +1,4 @@
-import {teamFit,teamStyle} from './team-fit.mjs?v=36';
+import {teamFit,teamStyle} from './team-fit.mjs?v=37';
 import ranked from './ranked-six.mjs?v=32';
 import {queueRules} from './queues.mjs';
 
@@ -83,6 +83,10 @@ function route(state,roster=[],allies=[],current=null){
  const plans=style?[style,...base.filter(k=>k!==style)].slice(0,2):base.slice();
  return {plans,base,styled:!!style,team:!!style&&style!==base[0],threat,tip};
 }
+// Tanks a style is built around, in order of fit.
+export function styleTanks(style){return profiles[styleKey(style)]?.tank||[]}
+// The map's own plans in order, before teammates change them.
+export function mapPlans(state){return route(state).base.map(key=>({key,name:profiles[key].name,tank:profiles[key].tank}))}
 export function teamPlan(state,roster,allies=[],current=null){
  const {plans,team}=route(state,roster,allies,current);
  return team?plans[0]:'';
