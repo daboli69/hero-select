@@ -1,4 +1,4 @@
-import {sixRecord} from './lineups.mjs?v=36';
+import {sixRecord} from './lineups.mjs?v=37';
 import {recommend,compareHero} from './recommend.mjs?v=36';
 import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=30';
 import {metricBoxes,evidence} from './recommend-ui.mjs?v=33';

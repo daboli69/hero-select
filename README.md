@@ -33,6 +33,16 @@ The comp follows the confirmed team. Once you confirm a tank, or three heroes in
 
 In Match view, the portrait grid has an **Enemies** and **Teammates** switch. Press **T** to flip it. In teammate mode, a click confirms or clears a teammate, and the comp line updates right away. **My team** opens automatically in Match view.
 
+## Tank
+
+The **Tank** tab is for learning tank in solo queue. It has two parts.
+
+**Their tank** answers one question: what beats the enemy tank? Click their tank and the best counter shows at the top, with two backups and the tanks to avoid. These come from CounterPickGG's editorial tank matchup ratings (out of 10). They are not win rates, and they do not change by rank or map.
+
+**Best tank for your team** ranks tanks by how they fit your teammates, not by win rate. Click your teammates' portraits (two DPS and two supports in 5v5; 6v6 Role adds the other tank). Once two teammates are in, their shared style (Brawl, Dive, Poke or Rush) leads the ranking. Specific kit pairings add to it, such as Lúcio's Speed Boost with Reinhardt or Nano Boost on a Winston jump. The map's own plan counts when it agrees with the team. With no teammates entered, tanks are ranked for the map's plan. If you set their tank too, each suggestion shows its matchup rating against it.
+
+Opening the tab fills empty slots from teammates and enemies you already entered in Match view.
+
 ## Your profile
 
 **My profile** in setup looks up a public Overwatch career profile by BattleTag (Name#1234). The lookup goes through [OverFast](https://overfast-api.tekrop.fr/), an unofficial service that reads Blizzard's public profile pages. The profile must be public in Overwatch under Options › Social › Career Profile Visibility. The result is saved only in this browser.
