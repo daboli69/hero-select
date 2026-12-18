@@ -1,5 +1,5 @@
-import {teamFit} from './team-fit.mjs?v=33';
-import {mapOptions,sixRecord} from './lineups.mjs?v=33';
+import {teamFit} from './team-fit.mjs?v=36';
+import {mapOptions,sixRecord} from './lineups.mjs?v=36';
 import raw from './owtics-data.mjs?v=30';
 import {verifiedRegions} from './season-scope.mjs';
 const owtics={...raw,regions:verifiedRegions(raw.regions)};
@@ -39,7 +39,7 @@ export function recommend({state,heroes,comp=[],allies=[],mapStats=[],tierStats=
  const cw=data.community.ranks[state.rank];
  const blocked=new Set([...banned,...teammates]);
  const sixFit=data===SIX_PLAYER_SOURCES&&selected.length?
-  new Map(mapOptions(state,heroes).map(p=>[p.hero.key,p])):null;
+  new Map(mapOptions(state,heroes,[],null,0,teammates).map(p=>[p.hero.key,p])):null;
  const result=heroes.filter(h=>h.role===state.role&&!blocked.has(h.key)&&(!pool||pool.includes(h.key))).map(hero=>{
   const k=hero.key,ofMap=record(row(mapStats,k),'Blizzard / OverFast'),owMap=record(row(ow?.[state.map]?.rows,k),'OWTICS'),ofTier=record(row(tierStats,k),'Blizzard / OverFast'),owTier=record(row(ow?.all?.rows,k),'OWTICS');
   const cwMap=cw?.maps[state.map]?.[k],cwTier=cw?.baseline[k];

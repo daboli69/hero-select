@@ -1,4 +1,4 @@
-import {teamFit} from './team-fit.mjs?v=33';
+import {teamFit,teamStyle} from './team-fit.mjs?v=36';
 import ranked from './ranked-six.mjs?v=32';
 import {queueRules} from './queues.mjs';
 
@@ -73,13 +73,22 @@ export function sixRecord(state,key){
  if(!(n>=80&&w>=0&&w<=n))return null;
  return {sample:n,rate:100*w/n,edge:Math.max(-1,Math.min(1,(w-.5*n)/(n+200)*10))};
 }
-function route(state){
+const styleKey=name=>name?.toLowerCase();
+// Confirmed teammates replace the map template once they show a clear style.
+function route(state,roster=[],allies=[],current=null){
  const [first,second,threat,tip]=routes[state.map]||routes['kings-row'];
  const reverse=state.side==='defense'&&second==='poke';
- return {plans:reverse?[second,first]:[first,second],threat,tip};
+ const base=reverse?[second,first]:[first,second];
+ const style=styleKey(teamStyle(roster,allies,current,base.map(k=>profiles[k].name)));
+ const plans=style?[style,...base.filter(k=>k!==style)].slice(0,2):base.slice();
+ return {plans,base,styled:!!style,team:!!style&&style!==base[0],threat,tip};
+}
+export function teamPlan(state,roster,allies=[],current=null){
+ const {plans,team}=route(state,roster,allies,current);
+ return team?plans[0]:'';
 }
 export function mapOptions(state,roster,exclude=[],pool=null,variant=0,allies=[],enemies=[]){
- const {plans}=route(state);
+ const {plans,base,styled}=route(state,roster,allies);
  if(variant)plans.reverse();
  return roster.filter(h=>h.role===state.role&&!exclude.includes(h.key)&&(!pool||pool.includes(h.key))).map(hero=>{
   const record=sixRecord(state,hero.key);
@@ -88,6 +97,8 @@ export function mapOptions(state,roster,exclude=[],pool=null,variant=0,allies=[]
    return {score:index<0?-1:1-.22*i-.065*index,plan,index};
   }).sort((a,b)=>b.score-a.score);
   const {score,plan,index}=choices[0];
+  // Once the team sets the style, heroes that also suit the map's main plan keep a small edge.
+  const mapEdge=styled&&profiles[base[0]][hero.role].includes(hero.key)?.08:0;
   const fit=teamFit(allies,enemies,hero.key);
   const bonus=fit?.edge??0;
   if(index<0)return pool||fit?{hero,record,fit,score:.23*(record?.edge??0)+.55*bonus+(fit?.link ? .5 : 0),
@@ -96,11 +107,11 @@ export function mapOptions(state,roster,exclude=[],pool=null,variant=0,allies=[]
   // A single front line in the flexible setup needs a lead tank.
   const solo=state.queue==='6v6-open'&&variant&&hero.role==='tank';
   const priority=solo&&index%2===1?-.28:0;
-  return {hero,record,fit,score:score+.55*bonus+priority+.23*(record?.edge??0),reason:fit?.link||plan.name+' · '+(solo?'Hold the front line':plan.jobs[job])};
+  return {hero,record,fit,score:score+mapEdge+.55*bonus+priority+.23*(record?.edge??0),reason:fit?.link||plan.name+' · '+(solo?'Hold the front line':plan.jobs[job])};
  }).filter(Boolean).sort((a,b)=>b.score-a.score);
 }
-export function mapBans(state,roster,exclude=[],role='all',variant=0){
- const {plans,threat}=route(state);
+export function mapBans(state,roster,exclude=[],role='all',variant=0,allies=[],current=null){
+ const {plans,threat}=route(state,roster,allies,current);
  if(variant)plans.reverse();
  const keys=[threat,...profiles[plans[0]].bans,...profiles[plans[1]].bans];
  if(state.queue==='6v6-open')keys.splice(1,0,'ana','reaper');
@@ -111,7 +122,8 @@ export function mapBans(state,roster,exclude=[],role='all',variant=0){
  .sort((a,b)=>b.score-a.score);
 }
 export function lineup(state,roster,banned=[],variant=0,allies=[],current=null,replace=null){
- const {plans,tip}=route(state),key=plans[variant],plan=profiles[key];
+ const confirmed=allies.filter(k=>!banned.includes(k));
+ const {plans,tip,team}=route(state,roster,confirmed,current),key=plans[variant],plan=profiles[key];
  const rules=queueRules(state.queue);
  const open=state.queue==='6v6-open';
  const counts=rules.size===5?[1,2,2]:open&&variant?[1,3,2]:[2,2,2];
@@ -169,5 +181,5 @@ export function lineup(state,roster,banned=[],variant=0,allies=[],current=null,r
   'sigma+dva':'Sigma holds main while D.Va peels.',
   'junker-queen+zarya':'Bubble Queen as she closes the gap.'
  }[combo];
- return {cue,name:plan.name,other:profiles[plans[1-variant]].name,tip,groups,shape:counts.join('–')};
+ return {cue,name:plan.name,other:profiles[plans[1-variant]].name,tip,groups,shape:counts.join('–'),team:team&&!variant};
 }

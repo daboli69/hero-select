@@ -1,7 +1,7 @@
-import {lineup,mapBans} from './lineups.mjs?v=33';
+import {lineup,mapBans} from './lineups.mjs?v=36';
 import banRates from './banrate-data.mjs?v=30';
 import {seasonId} from './season-scope.mjs';
-import {recommend,dataForQueue} from './recommend.mjs?v=33';
+import {recommend,dataForQueue} from './recommend.mjs?v=36';
 import {queueRules} from './queues.mjs';
 import {escape} from './recommend-ui.mjs?v=33';
 const clamp=n=>Math.min(1,Math.max(-1,n));
@@ -73,7 +73,7 @@ export function createBanPanel({catalog,getState,getStats,getTierStats,getCurren
   const team=official?[]:lineup(state,roster,blocked,getVariant(),allies,getCurrent(),getReplacement()).groups.flatMap(group=>group.members.map(m=>m.hero.key));
   const excluded=[...protectedHeroes,...allies,...team];
   const suggestions=official?suggestBans({state,roster,current:getCurrent(),banned:blocked,protectedHeroes:excluded,role:filter,sort,mapStats:getStats(),tierStats:getTierStats()}):
-   mapBans(state,roster,[...blocked,...excluded,getCurrent()],filter,getVariant());
+   mapBans(state,roster,[...blocked,...excluded,getCurrent()],filter,getVariant(),allies,getCurrent());
   $('#ban-preview').innerHTML=suggestions.slice(0,3).map(({hero})=>`<span><img src="${hero.image}" alt="">${escape(hero.name)}</span>`).join('');
   $('#ban-context').textContent=`${map.name} · ${state.rank} · ${blocked.length} banned · ${protectedHeroes.length} teammate picks`;
   const params=new URLSearchParams({input:state.platform==='pc'?'PC':'Console',map:state.map,region:state.region[0].toUpperCase()+state.region.slice(1),role:'All',rq:'2',tier:state.rank[0].toUpperCase()+state.rank.slice(1)});$('#official-ban-source').href='https://overwatch.blizzard.com/en-us/rates/?'+params;$('#official-ban-source').hidden=!official;$('#ban-rate-note').textContent=official&&state.platform==='pc'?'Season 6 · All-map tier ban rates only. Map bans lack a season tag.':'No verified Season 6 ban rates for this queue or platform.';

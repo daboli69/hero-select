@@ -1,5 +1,5 @@
-import {sixRecord} from './lineups.mjs?v=33';
-import {recommend,compareHero} from './recommend.mjs?v=33';
+import {sixRecord} from './lineups.mjs?v=36';
+import {recommend,compareHero} from './recommend.mjs?v=36';
 import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=30';
 import {metricBoxes,evidence} from './recommend-ui.mjs?v=33';
 import {hudsonTactic} from './season.mjs';
@@ -284,7 +284,13 @@ export function createCounterPanel({
  const deskHeroes=['tank','damage','support'].map(role=>({
   role,heroes:roster.filter(h=>h.role===role).sort((a,b)=>a.name.localeCompare(b.name))
  }));
- desk.innerHTML=deskHeroes.map(({role,heroes})=>`
+ // One portrait grid serves both teams. The mode decides which side a click edits.
+ let deskMode='enemy';
+ desk.innerHTML=`<div class="desk-mode"><span id="desk-hint">Click a portrait to add or remove an enemy</span>
+  <div class="desk-switch" role="group" aria-label="Portrait clicks edit">
+   <button type="button" data-desk-mode="enemy" aria-pressed="true">Enemies</button>
+   <button type="button" data-desk-mode="ally" aria-pressed="false">Teammates <kbd class="team-key">T</kbd></button>
+  </div></div>`+deskHeroes.map(({role,heroes})=>`
   <div class="desk-role"><span>${roleName(role)}</span><div>${heroes.map(h=>`
    <button type="button" data-desk-hero="${h.key}" aria-label="${escape(h.name)}">
     <img src="${h.image}" alt="">
@@ -351,10 +357,44 @@ export function createCounterPanel({
   }
   if(!cursor||cursor.disabled)moveCursor(portraits.find(b=>!b.disabled));
  }
+ function canAddAlly(key){
+  const h=hero(key),teammates=getAllies();
+  if(!h||getBanned().includes(key)||key===getCurrent()||teammates.length>=rules().size-1)return false;
+  const limit=rules().limits[h.role]-(h.role===getState().role?1:0);
+  return teammates.filter(k=>hero(k).role===h.role).length<limit;
+ }
+ function syncAllyPortraits(){
+  const teammates=getAllies();
+  for(const button of portraits){
+   const key=button.dataset.deskHero,picked=teammates.includes(key);
+   const disabled=!picked&&!canAddAlly(key);
+   button.setAttribute('aria-pressed',String(picked));
+   if(button.disabled!==disabled)button.disabled=disabled;
+   const label=(picked?'Remove teammate ':'Add teammate ')+hero(key).name;
+   if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+  }
+  if(!cursor||cursor.disabled)moveCursor(portraits.find(b=>!b.disabled));
+ }
+ function setDeskMode(mode){
+  deskMode=mode==='ally'?'ally':'enemy';
+  desk.classList?.toggle('ally-mode',deskMode==='ally');
+  for(const b of desk.querySelectorAll?.('[data-desk-mode]')??[])b.setAttribute('aria-pressed',String(b.dataset.deskMode===deskMode));
+  const hint=$('#desk-hint');
+  if(hint)hint.textContent=deskMode==='ally'?'Click a portrait to add or remove a teammate':'Click a portrait to add or remove an enemy';
+  desk.setAttribute?.('aria-label',deskMode==='ally'?'Click portraits to add or remove teammates':'Click portraits to add or remove enemies');
+  render();
+ }
  desk.onclick=event=>{
+  const mode=event.target.closest('[data-desk-mode]');
+  if(mode){setDeskMode(mode.dataset.deskMode);return}
   const button=event.target.closest('[data-desk-hero]');
   if(!button||button.disabled)return;
   const key=button.dataset.deskHero;
+  if(deskMode==='ally'){
+   if(getAllies().includes(key))setTeammate(key,null);else setTeammate(null,key);
+   button.focus({preventScroll:true});
+   return;
+  }
   if(quickSlot===null&&comp.includes(key)){
    changeEnemies(selectEnemy(comp,comp.indexOf(key),null,roster,getState().queue));
    clearQuickSearch();save();render();
@@ -362,7 +402,7 @@ export function createCounterPanel({
   if(!button.disabled)button.focus({preventScroll:true});
  };
  function renderQuickSearch(event){
-  if(!event)syncPortraits();
+  if(!event)(deskMode==='ally'?syncAllyPortraits:syncPortraits)();
   highlightQuickMatch(-1);
   const term=normalizeName(quickSearch.value);
   const old=quickSlot===null?null:hero(comp[quickSlot]);
@@ -429,6 +469,8 @@ export function createCounterPanel({
   const team=$('.match-team');
   const home=enabled?$('#focus-team-place'):$('#match-team-place');
   if(team.parentElement!==home)home.append(team);
+  // Teammates stay in sight during a match; the comp depends on them.
+  if(enabled)team.open=true;
  }
  function placeFightCheck(own){
   const check=$('#fight-check');
@@ -705,6 +747,7 @@ export function createCounterPanel({
   try{sessionStorage.removeItem('hs-recent-enemies')}catch{}
   previousEnemies=null;
   comp=rules().roles.map(()=>null);current={};allies=[];clearQuickSearch();
+  if(deskMode!=='enemy'){deskMode='enemy';desk.classList?.remove('ally-mode');for(const b of desk.querySelectorAll?.('[data-desk-mode]')??[])b.setAttribute('aria-pressed',String(b.dataset.deskMode==='enemy'));const hint=$('#desk-hint');if(hint)hint.textContent='Click a portrait to add or remove an enemy'}
   save();
   try{sessionStorage.removeItem(storageKey('current'));sessionStorage.removeItem(storageKey('allies'))}catch{}
   render();onNewMatch();
@@ -717,7 +760,8 @@ export function createCounterPanel({
  $('#counter-method').onclick=()=>$('#about-dialog').showModal();
  document.addEventListener('keydown',e=>{
   if(getState().shortcuts===false||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)||e.ctrlKey||e.altKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||$('#pick-view').hidden)return;
-  if(e.key.toLowerCase()==='e'){e.preventDefault();quickSearch.focus()}
+  if(e.key.toLowerCase()==='e'){e.preventDefault();if(deskMode!=='enemy')setDeskMode('enemy');quickSearch.focus()}
+  else if(e.key.toLowerCase()==='t'&&getCurrent()&&desktop?.matches){e.preventDefault();setDeskMode(deskMode==='ally'?'enemy':'ally');(cursor??portraits[0])?.focus({preventScroll:true})}
   else if(e.key.toLowerCase()==='a'){e.preventDefault();open('ally')}
   else if(/^[1-6]$/.test(e.key)&&Number(e.key)<=rules().size){e.preventDefault();editQuickSlot(Number(e.key)-1)}
  });

@@ -16,12 +16,26 @@ const tactics={
  Dive:['Stage above the lane and jump one isolated target together.','Let them cross, then collapse on the last player through.','Call one target and save a route back to heals.'],
  Rush:['Group out of sight and speed through the exposed lane.','Wait behind cover and speed onto the first isolated target.','Rotate together and commit on the speed cue.']
 };
-export function composition(keys,fallback='Brawl'){
- const scores=Object.keys(styles).map(name=>({name,count:keys.filter(k=>styles[name].has(k)).length}))
- .sort((a,b)=>b.count-a.count||Number(b.name===fallback)-Number(a.name===fallback));
+// With a roster, tanks count three times: the tank decides how a team can engage.
+export function composition(keys,fallback='Brawl',heroes=null,preferred=[fallback]){
+ const weight=k=>heroes?.find(h=>h.key===k)?.role==='tank'?3:1;
+ const total=keys.reduce((n,k)=>n+weight(k),0);
+ const order=name=>{const i=preferred.indexOf(name);return i<0?9:i};
+ const scores=Object.keys(styles).map(name=>({name,count:keys.filter(k=>styles[name].has(k)).reduce((n,k)=>n+weight(k),0)}))
+ .sort((a,b)=>b.count-a.count||order(a.name)-order(b.name));
  const [best,second]=scores;
- const mixed=keys.length>=3&&best.count<keys.length*.67;
+ const mixed=keys.length>=3&&best.count<total*.67;
  return {...best,label:mixed?best.name+' / '+second.name:best.name, mixed};
+}
+// The confirmed team sets the style once it has a tank or three known heroes.
+// Ties keep the map's plans in order. Returns null while the map template should lead.
+export function teamStyle(heroes,allies,current,preferred=[]){
+ if(!allies.length)return null;
+ const keys=[...new Set([...allies,...(current?[current]:[])])];
+ const tank=keys.some(k=>heroes.find(h=>h.key===k)?.role==='tank');
+ if(!tank&&keys.length<3)return null;
+ const comp=composition(keys,preferred[0],heroes,preferred);
+ return comp.count?comp.name:null;
 }
 export function teamFit(allies,enemies,candidate,ratings=guide.ratings){
  if(!allies.length)return null;
@@ -60,8 +74,9 @@ export function personalPairs(state,key,allies,entries){
 export function coach(state,heroes,allies,current,enemies,plan){
  const keys=[...allies,...(current?[current]:[])];
  const name=k=>heroes.find(h=>h.key===k)?.name;
- const comp=composition(keys,plan);
+ const comp=composition(keys,plan,heroes);
  const style=keys.length<2||!comp.count?plan:comp.name;
+ const suited=keys.filter(k=>styles[style]?.has(k)).length;
  const tanks=allies.filter(k=>heroes.find(h=>h.key===k)?.role==='tank');
  const double=tanks.includes('reinhardt')&&tanks.includes('orisa');
  const fast=keys.some(k=>['lucio','juno'].includes(k));
@@ -78,7 +93,7 @@ export function coach(state,heroes,allies,current,enemies,plan){
   double&&!fast?'Two ground tanks. Cross in short steps until you have speed.':
   current==='torbjorn'&&style==='Poke'?'Less long-range pressure. Keep a second sightline covered while you protect the flank.':
   comp.mixed?'Split ranges. Agree on one target before committing.':
-  keys.length<2?'Add teammates to check the fit.':comp.count+'/'+keys.length+' entered heroes suit '+style+'.';
+  keys.length<2?'Add teammates to check the fit.':suited+'/'+keys.length+' entered heroes suit '+style+'.';
  const job={
   tank:['Hold the next corner in sight of your supports.','Call the dive and return before your team loses sight.','Anchor the long lane and let DPS take a second angle.','Lead only when your team can follow.'],
   damage:['Wait for the tank to draw focus, then crossfire at the corner.','Follow the first jump and finish the same target.','Take a short off-angle with a retreat to your supports.','Follow the speed cue and close on one target.'],

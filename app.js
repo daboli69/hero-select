@@ -1,14 +1,16 @@
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=35';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=36';
+import {teamPlan,mapOptions} from './lineups.mjs?v=36';
+import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs';
 import {createPerkPanel} from './perks.mjs?v=30';
 import {renderCarry} from './carry.mjs?v=33';
 import {createCounterLookup} from './counter-lookup.mjs?v=30';
-import {createBanPanel} from './bans.mjs?v=33';
-import {recommend} from './recommend.mjs?v=33';
+import {createBanPanel} from './bans.mjs?v=36';
+import {recommend} from './recommend.mjs?v=36';
 import {preMatchCard} from './recommend-ui.mjs?v=33';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=35';
+import {createCounterPanel} from './counters.mjs?v=36';
 import {createFreshness} from './freshness.mjs?v=33';
 import {createClimb} from './climb.mjs?v=33';
 import {climbTrack} from './climb-model.mjs?v=26';
@@ -22,6 +24,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const title=s=>s.charAt(0).toUpperCase()+s.slice(1);
 let cat, state={queue:'5v5',role:'damage',side:'any',rank:'gold',map:'kings-row',platform:'pc',region:'americas',...read('hs-settings',{})}, pool=read('hs-pool',[]),notes=read('hs-notes',{}),sessions=read('hs-sessions',{}),recent=read('hs-recent',[]),stats=null,tierStats=null,mode='All',view='pick';
 let practiceMains=read('hs-practice-mains',{});
+let profile=loadProfile();
 let counterPanel,banPanel,counterLookup,perkPanel,freshnessPanel,climb;
 
 const defaultMapPickCount=6;
@@ -69,10 +72,14 @@ function renderPatch(){renderSeason({catalog:cat,state,query:$('#patch-search').
 function renderCarryView(){
  renderCarry({state,catalog:cat,tierStats,difficulty:$('#carry-difficulty').value,saveButton});
 }
-let variant=0,planKey='',replace=null;
+let variant=0,planKey='',replace=null,styleKey='';
 function boardContext(){
  const key=[state.map,state.queue,state.side].join('/');
  if(key!==planKey){variant=0;planKey=key;replace=null}
+ // A new team style shows its own plan first, even after browsing the alternative.
+ // Seats chosen in the editor stay where they are.
+ const style=cat?teamPlan(state,cat.heroes,counterPanel?.getAllies()||[],counterPanel?.getCurrent()):'';
+ if(style!==styleKey){if(style)variant=0;styleKey=style}
  return {state,catalog:cat,banned:banPanel.getBanned(),allies:counterPanel?.getAllies()||[],
   onlyPool:$('#counter-only-pool').checked?pool:null,current:counterPanel?.getCurrent(),enemies:counterPanel?.getEnemies()||[],variant,replace};
 }
@@ -154,6 +161,7 @@ function syncMatchPanels(focused){
   }
   live.innerHTML='<b>'+esc(plan.label)+'</b> · '+esc(plan.you)+(ctx.allies.length?'<small>'+esc(plan.warning)+'</small>':'');
  }
+ renderProfilePicks(ctx);
  if(focused)return;
  const setup=JSON.stringify([state,counterPanel?.getCurrent(),counterPanel?.getAllies(),
   banPanel.getBanned(),banPanel.getProtected(),ctx.enemies,ctx.onlyPool,pool,$('#only-pool').checked]);
@@ -162,6 +170,25 @@ function syncMatchPanels(focused){
  if(previousSetup!==setup||hadEnemies!==hasEnemies)banPanel.render();
  previousSetup=setup;
  hadEnemies=hasEnemies;
+}
+// The app's own order for this context: enemies first, then team and map.
+function contextOrder(ctx){
+ if(ctx.enemies.length)return recommend({state,heroes:cat.heroes,comp:ctx.enemies,allies:ctx.allies,banned:ctx.banned,mapStats:stats,tierStats}).all;
+ if(!queueRules(state.queue).official)return mapOptions(state,cat.heroes,[...ctx.banned,...ctx.allies],null,ctx.variant,ctx.allies);
+ return recommend({state,heroes:cat.heroes,allies:ctx.allies,banned:ctx.banned,mapStats:stats,tierStats}).all;
+}
+const ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+function renderProfilePicks(ctx=boardContext()){
+ const box=$('#profile-picks');
+ if(!box)return;
+ const picks=profile?personalPicks(profile,contextOrder(ctx),{exclude:[...ctx.allies,...ctx.banned]}):[];
+ box.hidden=!picks.length;
+ if(!picks.length){box.innerHTML='';return}
+ const scope=ctx.enemies.length?'vs these enemies':ctx.allies.length?'with this team':'on this map';
+ box.innerHTML=`<div class="swap-title"><strong>Your heroes</strong><span>${esc(profile.name)} · competitive record</span></div>
+  <div class="swap-list">${picks.map(p=>`<button type="button" data-play="${p.hero.key}" aria-label="${p.hero.key===ctx.current?'Playing':'Switch to'} ${esc(p.hero.name)}">
+   <img src="${p.hero.image}" alt=""><strong>${esc(p.hero.name)}</strong>
+   <small>${p.hero.key===ctx.current?'Playing · ':''}${Math.round(p.mine.winrate)}% in ${p.mine.games} games<br>${ordinal(p.contextRank)} ${scope}</small></button>`).join('')}</div>`;
 }
 function resetMatch(){
  variant=0;replace=null;previousSetup='';
@@ -282,6 +309,61 @@ function selectMap(key){
  recent=[key,...recent.filter(k=>k!==key)].slice(0,4);
  write('hs-recent',recent);persist();loadStats();
 }
+const profileDialog=$('#profile-dialog');
+function profileStatus(text,error=false){
+ $('#profile-status').textContent=text;
+ $('#profile-status').classList.toggle('error',error);
+}
+function renderProfile(){
+ const box=$('#profile-result');
+ if(!profile){box.innerHTML='';return}
+ const role=state.role;
+ const rank=profileRank(profile,state);
+ const ranks=[['tank','Tank'],['damage','DPS'],['support','Support'],['open','Open Queue']].filter(([k])=>profile.ranks[k])
+  .map(([k,label])=>`<li><span>${label}</span><b>${title(profile.ranks[k].division)}${profile.ranks[k].level?' '+profile.ranks[k].level:''}</b></li>`).join('');
+ const mains=topHeroes(profile,cat.heroes,role,5);
+ const updated=profile.updatedAt?new Date(profile.updatedAt).toLocaleDateString():'date not given';
+ box.innerHTML=`<div class="profile-head">${profile.avatar?`<img src="${esc(profile.avatar)}" alt="" width="56" height="56">`:''}<div><h3>${esc(displayTag(profile.id))}</h3>
+  <p>Competitive · ${profile.platform==='pc'?'PC':'Console'}${profile.season?' · Blizzard season '+profile.season:''} · Profile updated ${esc(updated)}</p></div></div>
+  ${ranks?`<ul class="profile-ranks">${ranks}</ul>`:'<p class="fineprint">No competitive rank is shown on this profile.</p>'}
+  ${rank&&rank.tier!==state.rank?`<button id="profile-rank" class="outline-button" type="button">Use ${title(rank.tier)} for ${esc(state.queue==='6v6-open'?'Open Queue':roleNames[state.role])}</button>`:''}
+  <h3 class="profile-sub">Most played ${esc(roleNames[role])}</h3>
+  ${mains.length?`<ol class="profile-mains">${mains.map(h=>{const r=profile.heroes[h.key];return `<li><img src="${h.image}" alt="" width="36" height="36"><b>${esc(h.name)}</b><span>${r.games} games · ${Math.round(r.winrate)}% won</span></li>`}).join('')}</ol>
+  <div class="profile-actions"><button id="profile-pool" class="outline-button" type="button">Save top ${Math.min(3,mains.length)} to practice pool</button><button id="profile-refresh" class="text-button" type="button">Refresh</button><button id="profile-forget" class="text-button" type="button">Forget profile</button></div>`:
+  `<p class="fineprint">No competitive ${esc(roleNames[role])} games on this profile. Switch role in setup to see your other heroes.</p><div class="profile-actions"><button id="profile-refresh" class="text-button" type="button">Refresh</button><button id="profile-forget" class="text-button" type="button">Forget profile</button></div>`}
+  <p class="fineprint">Win rates are your own competitive results from the profile, so small samples swing a lot. Picks in Match view blend the app's ranking for the map, team and enemies with how often and how well you play each hero. Source rates are unchanged.</p>`;
+ const use=$('#profile-rank');
+ if(use)use.onclick=()=>{rememberRank(rank.tier);renderProfile();toast('Rank set to '+title(rank.tier))};
+ const save=$('#profile-pool');
+ if(save)save.onclick=()=>{
+  const added=mains.slice(0,3).map(h=>h.key).filter(k=>!pool.includes(k));
+  pool=[...pool,...added];write('hs-pool',pool);render();
+  toast(added.length?added.length+' added to practice pool':'Already in your practice pool');
+ };
+ $('#profile-refresh').onclick=()=>lookUp(profile.id);
+ $('#profile-forget').onclick=()=>{profile=null;saveProfile(null);$('#profile-tag').value='';renderProfile();renderProfilePicks();profileStatus('Profile removed from this browser.')};
+}
+async function lookUp(tag){
+ const button=$('#profile-load');
+ button.disabled=true;
+ profileStatus('Looking up '+tag.trim()+'…');
+ try{
+  profile=await fetchProfile(tag,{platform:state.platform,ranks:cat.ranks,heroes:cat.heroes});
+  saveProfile(profile);
+  profileStatus('Loaded '+Object.keys(profile.heroes).length+' heroes with competitive games.');
+  renderProfile();renderProfilePicks();
+ }catch(error){
+  profileStatus(error instanceof ProfileError?error.message:'Something went wrong reading that profile. Try again.',true);
+ }finally{button.disabled=false}
+}
+$('#profile-open').onclick=()=>{
+ $('#profile-tag').value=profile?displayTag(profile.id):'';
+ profileStatus(profile?'Saved '+new Date(profile.fetchedAt).toLocaleDateString()+'. Refresh after you play.':'');
+ renderProfile();
+ profileDialog.showModal();
+ if(!profile)$('#profile-tag').focus();
+};
+$('#profile-form').onsubmit=event=>{event.preventDefault();lookUp($('#profile-tag').value)};
 $('#pair-open').onclick=()=>{
  drawBoard($('#pair-dialog .team-board'));
  pairDialog.showModal();

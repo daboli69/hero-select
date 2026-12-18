@@ -1,9 +1,9 @@
-import {lineup,mapOptions} from './lineups.mjs?v=33';
+import {lineup,mapOptions} from './lineups.mjs?v=36';
 import {roleNames} from './queues.mjs';
 import {escape} from './recommend-ui.mjs?v=33';
-import {recommend,DATA_SOURCES} from './recommend.mjs?v=33';
+import {recommend,DATA_SOURCES} from './recommend.mjs?v=36';
 import {getSidePlan} from './counter-lookup.mjs?v=30';
-import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=33';
+import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=36';
 
 export function planFor({state,catalog,banned,allies,variant,current,replace,enemies}){
  const team=lineup(state,catalog.heroes,banned,variant,allies,current,replace);
@@ -45,7 +45,7 @@ export function teamBoard(context){
  return `<div class="plan-intro" style="background-image:linear-gradient(90deg,#0c1320ef,#101928ad),url('${map.image}')">
   <small>${escape(map.name)} · ${map.gamemodes[0]}</small>
   <h3>${plan.known>=2?plan.label:team.name} <span>${team.shape}</span></h3>
-  <p>${plan.known>=2?team.name+" template · ":""}${team.tip}</p>
+  <p>${team.team?"Set by your teammates · ":plan.known>=2?team.name+" template · ":""}${team.tip}</p>
   <button type="button" data-variant="${1-variant}">Show ${team.other} ↔</button>
  </div><div class="plan-body">
  <div class="plan-title"><strong>Team pairings · ${format}${current&&remaining.length?" · Click to add allies":""}</strong><span>${current&&remaining.length?`<button class="confirm-rest" data-confirm-team="${remaining.join(',')}">Confirm all ${remaining.length} remaining</button>`:team.cue||"Click portraits to edit"}</span></div>
