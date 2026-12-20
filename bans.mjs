@@ -1,9 +1,9 @@
 import {lineup,mapBans} from './lineups.mjs?v=37';
-import banRates from './banrate-data.mjs?v=30';
+import banRates from './banrate-data.mjs?v=37';
 import {seasonId} from './season-scope.mjs';
-import {recommend,dataForQueue} from './recommend.mjs?v=36';
+import {recommend,dataForQueue} from './recommend.mjs?v=37';
 import {queueRules} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=33';
+import {escape} from './recommend-ui.mjs?v=37';
 const clamp=n=>Math.min(1,Math.max(-1,n));
 export function suggestBans({state,roster,current=null,banned=[],protectedHeroes=[],role='all',sort='priority',mapStats=[],tierStats=[],data=dataForQueue(state.queue),rateData=banRates}){
  const official=queueRules(state.queue).official;

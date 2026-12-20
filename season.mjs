@@ -1,9 +1,10 @@
-import changes from './patch-data.mjs';
+import changes from './patch-data.mjs?v=37';
 import {queueRules,roleNames} from './queues.mjs';
 
 export const season = {
  name:'Season 6 · Chasing Shadows',
  date:'2026-12-08',
+ latestBalance:'December 18, 2026',
  roleQueueTestEnd:'January 4, 2027',
  source:'https://overwatch.blizzard.com/en-us/news/patch-notes/live/2026/12/',
  mapUpdate:'Blizzard World has new routes and high ground on A, shorter sightlines and more cover on B, and a new high-ground route on C.'
@@ -20,7 +21,7 @@ export function renderSeason({catalog,state,query=''}){
  const format=queueRules(state.queue).official?'5v5':'6v6';
  const search=query.trim().toLowerCase();
  const heroes=catalog.enemyHeroes.filter(hero=>changes[format][hero.key]&&hero.name.toLowerCase().includes(search));
- document.querySelector('#patch-context').textContent=queueRules(state.queue).label;
+ document.querySelector('#patch-context').textContent=queueRules(state.queue).label+' · Balance notes through '+season.latestBalance;
  document.querySelector('#patch-general').textContent=format==='6v6'
   ?'Combat healing reduction dropped from 30% to 10%. Quick Melee fell from 40 to 30 damage and lost knockback.'
   :'Quick Melee lost knockback. Several perk movement bonuses and minor knockback effects were reduced.';

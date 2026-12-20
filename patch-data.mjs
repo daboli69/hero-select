@@ -151,7 +151,11 @@ export default {
    "Xuanwu Staff · Projectile explosion knockback removed"
   ],
   "hudson": [
+   "Dec 11 · Fixed Roughouse damage against Domina and Sigma, wall interruptions, and the unintended slow through Orisa’s Fortify.",
    "New DPS specialist with a grapple, a strong umbrella barrier and a darkness ultimate."
+  ],
+  "junker-queen": [
+   "Dec 18 · Carnage · Cooldown 7 → 9 seconds"
   ]
  },
  "6v6": {
@@ -167,28 +171,33 @@ export default {
    "Portable Fusion Repeater · Spread recovery rate 1 → 3 degrees per second"
   ],
   "dva": [
-   "Mech base health 250 → 350",
-   "Mech base armor 300 → 250",
-   "Pilot base health 175 → 150",
-   "Extended Boosters - Minor Perk · Extended duration per hit 0.5 → 0.4 seconds",
-   "Micro Missiles · Explosion damage 5.5 → 5"
+   "Dec 18 · Mech base health 350 → 325, total health 600 → 575",
+   "Dec 18 · Fusion Cannons · Damage per pellet 2 → 1.8",
+   "Dec 8 · Mech base health 250 → 350",
+   "Dec 8 · Mech base armor 300 → 250",
+   "Dec 8 · Pilot base health 175 → 150",
+   "Dec 8 · Extended Boosters - Minor Perk · Extended duration per hit 0.5 → 0.4 seconds",
+   "Dec 8 · Micro Missiles · Explosion damage 5.5 → 5"
   ],
   "domina": [
-   "Base shield health 375 → 325",
-   "Barrier Array · Cooldown 17 → 15 seconds",
-   "Barrier Array · Duration 8 → 7 seconds",
-   "Reconstruction - Passive · Ability lifesteal 100% → 70%",
-   "Crystal Charge · Cooldown 7 → 8 seconds",
-   "Crystal Charge · Explosion damage 100 → 80",
-   "Photon Magnum · Beam damage 60 → 50"
+   "Dec 18 · Shield health 325 → 350, total health 425 → 450",
+   "Dec 18 · Barrier Array · Health per segment 225 → 200",
+   "Dec 8 · Base shield health 375 → 325",
+   "Dec 8 · Barrier Array · Cooldown 17 → 15 seconds",
+   "Dec 8 · Barrier Array · Duration 8 → 7 seconds",
+   "Dec 8 · Reconstruction - Passive · Ability lifesteal 100% → 70%",
+   "Dec 8 · Crystal Charge · Cooldown 7 → 8 seconds",
+   "Dec 8 · Crystal Charge · Explosion damage 100 → 80",
+   "Dec 8 · Photon Magnum · Beam damage 60 → 50"
   ],
   "doomfist": [
-   "Base health 425 → 400",
-   "Hand Cannon · Ammo reload time 0.4 → 0.5 seconds",
-   "Seismic Slam · Damage 60 → 50",
-   "Rocket Punch · Maximum impact damage 75 → 70",
-   "Rocket Punch · Maximum wall slam damage 40 → 30",
-   "The Best Defense - Passive · Overhealth gain per hit 25 → 30"
+   "Dec 18 · Hand Cannon · Damage per pellet 5 → 4.5",
+   "Dec 8 · Base health 425 → 400",
+   "Dec 8 · Hand Cannon · Ammo reload time 0.4 → 0.5 seconds",
+   "Dec 8 · Seismic Slam · Damage 60 → 50",
+   "Dec 8 · Rocket Punch · Maximum impact damage 75 → 70",
+   "Dec 8 · Rocket Punch · Maximum wall slam damage 40 → 30",
+   "Dec 8 · The Best Defense - Passive · Overhealth gain per hit 25 → 30"
   ],
   "hazard": [
    "Base armor 225 → 175",
@@ -201,13 +210,15 @@ export default {
    "Violent Leap · Damage 70 → 60"
   ],
   "junker-queen": [
-   "Base health 500 → 450",
-   "Willy-Willy – Major Perk · Additional impact damage 30 → 20",
-   "Commanding Shout · Cooldown 13 → 12 seconds",
-   "Commanding Shout · Overhealth 200 → 150",
-   "Commanding Shout · Ally overhealth 75 → 50",
-   "Carnage · Impact damage 105 → 95",
-   "Rampage · Wound damage 90 → 70"
+   "Dec 18 · Carnage · Cooldown 7 → 9 seconds",
+   "Dec 18 · Scattergun · Damage per pellet 8 → 7.5",
+   "Dec 8 · Base health 500 → 450",
+   "Dec 8 · Willy-Willy – Major Perk · Additional impact damage 30 → 20",
+   "Dec 8 · Commanding Shout · Cooldown 13 → 12 seconds",
+   "Dec 8 · Commanding Shout · Overhealth 200 → 150",
+   "Dec 8 · Commanding Shout · Ally overhealth 75 → 50",
+   "Dec 8 · Carnage · Impact damage 105 → 95",
+   "Dec 8 · Rampage · Wound damage 90 → 70"
   ],
   "mauga": [
    "Base armor 150 → 125",
@@ -236,22 +247,25 @@ export default {
    "Annihilation · Damage per second 35 → 30"
   ],
   "reinhardt": [
-   "Rocket Hammer · Damage 100 → 90",
-   "Rocket Hammer · Knockback removed",
-   "Fire Strike · Damage 125 → 100"
+   "Dec 18 · Barrier Field · Regeneration rate 180 → 150",
+   "Dec 8 · Rocket Hammer · Damage 100 → 90",
+   "Dec 8 · Rocket Hammer · Knockback removed",
+   "Dec 8 · Fire Strike · Damage 125 → 100"
   ],
   "roadhog": [
-   "Base health 650 → 600",
-   "Hogdrogen Exposure – Major Perk · Ally healing 50% → 40%",
-   "Scrap Gun · Total damage per shot 108 → 86",
-   "Scrap Gun · Inner projectile damage 40 → 30",
-   "Scrap Gun · Outer projectile damage 4.25 → 3.5",
-   "Take a Breather · Resource regeneration rate 12.5 → 10 per second",
-   "Trash Compactor · Cooldown 11 → 13 seconds",
-   "Trash Compactor · Maximum explosion damage 200 → 170 ",
-   "Trash Compactor · Damage conversion rate 30% → 25%",
-   "Trash Compactor · Explosion horizontal knockback 8 → 5",
-   "Trash Compactor · Explosion vertical knockback 7 → 4"
+   "Dec 18 · Take a Breather · Resource drain rate 50 → 33",
+   "Dec 18 · Take a Breather · Total healing 400 → 350",
+   "Dec 8 · Base health 650 → 600",
+   "Dec 8 · Hogdrogen Exposure – Major Perk · Ally healing 50% → 40%",
+   "Dec 8 · Scrap Gun · Total damage per shot 108 → 86",
+   "Dec 8 · Scrap Gun · Inner projectile damage 40 → 30",
+   "Dec 8 · Scrap Gun · Outer projectile damage 4.25 → 3.5",
+   "Dec 8 · Take a Breather · Resource regeneration rate 12.5 → 10 per second",
+   "Dec 8 · Trash Compactor · Cooldown 11 → 13 seconds",
+   "Dec 8 · Trash Compactor · Maximum explosion damage 200 → 170 ",
+   "Dec 8 · Trash Compactor · Damage conversion rate 30% → 25%",
+   "Dec 8 · Trash Compactor · Explosion horizontal knockback 8 → 5",
+   "Dec 8 · Trash Compactor · Explosion vertical knockback 7 → 4"
   ],
   "sigma": [
    "Hyperspheres · Explosion damage 40 → 35",
@@ -279,26 +293,30 @@ export default {
    "Energy · Degeneration rate 2 → 2.25 energy per second"
   ],
   "anran": [
-   "Base health 250 → 200",
-   "Hungering Blaze – Major Perk · Additional healing per hit 25 → 15",
-   "Short Fuse - Major Perk · Cooldown reduction 1.5 seconds → 1 second",
-   "Fan the Flames · Impact damage 6 → 5",
-   "Dancing Blaze · Damage 50 → 40",
-   "Dancing Blaze · Healing per hit 25 → 15",
-   "Vermillion Ascent · Explosion damage 165 → 140",
-   "Vermillion Ascent · Vertical knockback 10 → 6"
+   "Dec 18 · Fan the Flames · Impact damage 5 → 5.5",
+   "Dec 18 · Dancing Blaze · Healing per subsequent hit 15 → 20",
+   "Dec 8 · Base health 250 → 200",
+   "Dec 8 · Hungering Blaze – Major Perk · Additional healing per hit 25 → 15",
+   "Dec 8 · Short Fuse - Major Perk · Cooldown reduction 1.5 seconds → 1 second",
+   "Dec 8 · Fan the Flames · Impact damage 6 → 5",
+   "Dec 8 · Dancing Blaze · Damage 50 → 40",
+   "Dec 8 · Dancing Blaze · Healing per hit 25 → 15",
+   "Dec 8 · Vermillion Ascent · Explosion damage 165 → 140",
+   "Dec 8 · Vermillion Ascent · Vertical knockback 10 → 6"
   ],
   "ashe": [
-   "Base health 250 → 200",
-   "B.O.B. · Gun damage 17 → 14",
-   "Coach Gun · Enemy knockback 20 → 16"
+   "Dec 18 · Dynamite · Damage over time 100 → 90",
+   "Dec 8 · Base health 250 → 200",
+   "Dec 8 · B.O.B. · Gun damage 17 → 14",
+   "Dec 8 · Coach Gun · Enemy knockback 20 → 16"
   ],
   "bastion": [
-   "Base health 250 → 200",
-   "Lindholm Explosives – Major Perk · Explosion damage 90 → 80",
-   "Lindholm Explosives – Major Perk · Impact damage 50 → 40",
-   "A-36 Tactical Grenade · Explosion damage 100 → 90",
-   "Configuration: Artillery · Explosion damage 250 → 200"
+   "Dec 18 · Configuration Assault · Damage 12 → 11",
+   "Dec 8 · Base health 250 → 200",
+   "Dec 8 · Lindholm Explosives – Major Perk · Explosion damage 90 → 80",
+   "Dec 8 · Lindholm Explosives – Major Perk · Impact damage 50 → 40",
+   "Dec 8 · A-36 Tactical Grenade · Explosion damage 100 → 90",
+   "Dec 8 · Configuration: Artillery · Explosion damage 250 → 200"
   ],
   "cassidy": [
    "Base health 250 → 200",
@@ -341,11 +359,12 @@ export default {
    "Dragonstrike · Damage per second 400 → 300"
   ],
   "junkrat": [
-   "Base health 250 → 200",
-   "Concussion Mine · Explosion damage 120 → 100",
-   "Frag Launcher · Horizontal knockback 5 → 4",
-   "Frag Launcher · Vertical knockback 8 → 5",
-   "Frag Launcher · Impact damage 45 → 40"
+   "Dec 18 · Frag Launcher · Explosion damage 80 → 70",
+   "Dec 8 · Base health 250 → 200",
+   "Dec 8 · Concussion Mine · Explosion damage 120 → 100",
+   "Dec 8 · Frag Launcher · Horizontal knockback 5 → 4",
+   "Dec 8 · Frag Launcher · Vertical knockback 8 → 5",
+   "Dec 8 · Frag Launcher · Impact damage 45 → 40"
   ],
   "mei": [
    "Base health 300 → 250",
@@ -355,9 +374,10 @@ export default {
    "Endothermic Blaster · Secondary fire damage 85 → 75"
   ],
   "pharah": [
-   "Base health 225 → 200",
-   "Concussive Force – Minor Perk · Explosion damage 30 → 15",
-   "Rocket Salvo – Major Perk · Mini-rocket damage 30 → 20"
+   "Dec 18 · Rocket Launcher · Explosion damage 80 → 70",
+   "Dec 8 · Base health 225 → 200",
+   "Dec 8 · Concussive Force – Minor Perk · Explosion damage 30 → 15",
+   "Dec 8 · Rocket Salvo – Major Perk · Mini-rocket damage 30 → 20"
   ],
   "reaper": [
    "Base health 300 → 250",
@@ -377,12 +397,13 @@ export default {
    "Satsuriku Spree · Maximum damage 180 → 160"
   ],
   "sierra": [
-   "Base health 250 → 200",
-   "Full Flight - Minor Perk · Grapple range bonus 25% → 20%",
-   "Helix Rifle · Damage 8.5 → 7.5",
-   "Tremor Charge · Outer shockwave damage 100 → 80",
-   "Tremor Charge · Inner shockwave damage 60 → 50",
-   "Trailblazer · Damage per explosion 180 → 150"
+   "Dec 18 · Helix Rifle · Damage 7.5 → 8",
+   "Dec 8 · Base health 250 → 200",
+   "Dec 8 · Full Flight - Minor Perk · Grapple range bonus 25% → 20%",
+   "Dec 8 · Helix Rifle · Damage 8.5 → 7.5",
+   "Dec 8 · Tremor Charge · Outer shockwave damage 100 → 80",
+   "Dec 8 · Tremor Charge · Inner shockwave damage 60 → 50",
+   "Dec 8 · Trailblazer · Damage per explosion 180 → 150"
   ],
   "sojourn": [
    "Base health 225 → 200",
@@ -401,13 +422,16 @@ export default {
    "Secondary Fire · Impact damage 50 → 40"
   ],
   "torbjorn": [
-   "Base health 225 → 175",
-   "Hammer Time - Minor Perk · Movement speed bonus 20% → 15%",
-   "Overload · Overhealth 100 → 75",
-   "Molten Core · Damage per second 190 → 160"
+   "Dec 18 · Rivet Gun · Primary fire damage 70 → 65",
+   "Dec 18 · Deploy Turret · Damage 12 → 11",
+   "Dec 8 · Base health 225 → 175",
+   "Dec 8 · Hammer Time - Minor Perk · Movement speed bonus 20% → 15%",
+   "Dec 8 · Overload · Overhealth 100 → 75",
+   "Dec 8 · Molten Core · Damage per second 190 → 160"
   ],
   "tracer": [
-   "Base health 175 → 150"
+   "Dec 18 · Pulse Pistols · Damage 5.75 → 5.5",
+   "Dec 8 · Base health 175 → 150"
   ],
   "vendetta": [
    "Base health 200 → 175",
@@ -426,7 +450,9 @@ export default {
    "Tectonic Shock · Damage 130 → 115"
   ],
   "widowmaker": [
-   "Base health 225 → 200"
+   "Dec 18 · Base health 200 → 175",
+   "Dec 18 · Venom Mine · Total damage 125 → 100",
+   "Dec 8 · Base health 225 → 200"
   ],
   "ana": [
    "Base health 250 → 200",
@@ -478,12 +504,13 @@ export default {
    "Purr · Healing per pulse 30 → 20"
   ],
   "juno": [
-   "Base shield health 150 → 125",
-   "Locked On – Minor Perk · Cooldown reduction per enemy hit 1 → 0.75 seconds",
-   "Mediblaster · Damage 7.5 → 6",
-   "Pulsar Torpedoes · Impact healing 85 → 70",
-   "Pulsar Torpedoes · Impact damage 85 → 70",
-   "Pulsar Torpedoes · Minimum lock on time 0.35 → 0.5 seconds"
+   "Dec 18 · Orbital Ray · Damage boost 30% → 25%",
+   "Dec 8 · Base shield health 150 → 125",
+   "Dec 8 · Locked On – Minor Perk · Cooldown reduction per enemy hit 1 → 0.75 seconds",
+   "Dec 8 · Mediblaster · Damage 7.5 → 6",
+   "Dec 8 · Pulsar Torpedoes · Impact healing 85 → 70",
+   "Dec 8 · Pulsar Torpedoes · Impact damage 85 → 70",
+   "Dec 8 · Pulsar Torpedoes · Minimum lock on time 0.35 → 0.5 seconds"
   ],
   "kiriko": [
    "Base health 250 → 200",
@@ -512,12 +539,13 @@ export default {
    "Flash Heal · Healing 60 → 50"
   ],
   "mizuki": [
-   "Base health 250 → 200",
-   "Resonant Return – Major Perk · Healing increase per bounce 10 → 5",
-   "Quickstep – Major Perk · Movement speed 20% → 15%",
-   "Spirit Glaive · Impact damage 30 → 25",
-   "Healing Kasa · Healing per bounce 90/70/50/30 → 80/60/40/20",
-   "Remedy Aura · Maximum healing 18 → 15 health per second"
+   "Dec 18 · Healing Kasa · Healing per bounce 80/60/40/20 → 85/65/45/25",
+   "Dec 8 · Base health 250 → 200",
+   "Dec 8 · Resonant Return – Major Perk · Healing increase per bounce 10 → 5",
+   "Dec 8 · Quickstep – Major Perk · Movement speed 20% → 15%",
+   "Dec 8 · Spirit Glaive · Impact damage 30 → 25",
+   "Dec 8 · Healing Kasa · Healing per bounce 90/70/50/30 → 80/60/40/20",
+   "Dec 8 · Remedy Aura · Maximum healing 18 → 15 health per second"
   ],
   "moira": [
    "Base health 225 → 200",
@@ -530,13 +558,14 @@ export default {
    "Fade · Cooldown 6 → 7 seconds"
   ],
   "sombra": [
-   "Base health 225 → 200",
-   "Machine Pistol · Damage per shot 6.5 → 6",
-   "Hotfix · Total healing 175 → 150",
-   "Hotfix · Instant heal 65 → 50",
-   "Hotfix · Healing rate 25 → 30 health per second",
-   "Cyberspace · Damage per second 25 → 20",
-   "Cyberspace · Healing per second 30 → 25"
+   "Dec 18 · Hotfix · Duration 12 → 10 seconds",
+   "Dec 8 · Base health 225 → 200",
+   "Dec 8 · Machine Pistol · Damage per shot 6.5 → 6",
+   "Dec 8 · Hotfix · Total healing 175 → 150",
+   "Dec 8 · Hotfix · Instant heal 65 → 50",
+   "Dec 8 · Hotfix · Healing rate 25 → 30 health per second",
+   "Dec 8 · Cyberspace · Damage per second 25 → 20",
+   "Dec 8 · Cyberspace · Healing per second 30 → 25"
   ],
   "wuyang": [
    "Base health 225 → 200",
@@ -553,6 +582,7 @@ export default {
    "Transcendence · Healing 400 → 300"
   ],
   "hudson": [
+   "Dec 11 · Fixed Roughouse damage against Domina and Sigma, wall interruptions, and the unintended slow through Orisa’s Fortify.",
    "New DPS specialist with a grapple, a strong umbrella barrier and a darkness ultimate."
   ]
  }
