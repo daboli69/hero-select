@@ -1,8 +1,8 @@
 import {lineup,mapOptions} from './lineups.mjs?v=37';
 import {roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=33';
-import {recommend,DATA_SOURCES} from './recommend.mjs?v=36';
-import {getSidePlan} from './counter-lookup.mjs?v=30';
+import {escape} from './recommend-ui.mjs?v=37';
+import {recommend,DATA_SOURCES} from './recommend.mjs?v=37';
+import {getSidePlan} from './counter-lookup.mjs?v=37';
 import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=37';
 
 export function planFor({state,catalog,banned,allies,variant,current,replace,enemies}){

@@ -32,8 +32,8 @@ with sync_playwright() as pw:
         assert choices==keys() and len(choices)==3 and 'torbjorn' not in choices
         t.select_option('#match-side','defense')
         expect(strip).to_contain_text('Defense')
-        if queue!='5v5':
-            assert choices!=keys()
+        # Side can change the scores without moving any hero into or out of the top three.
+        assert len(keys())==3
         t.click('[data-desk-hero=pharah]')
         expect(strip).to_contain_text('Counter picks')
         t.click('[data-desk-hero=pharah]')

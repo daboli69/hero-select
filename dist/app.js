@@ -1,23 +1,23 @@
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=36';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=37';
 import {teamPlan,mapOptions} from './lineups.mjs?v=37';
 import {createTankView} from './tank.mjs?v=37';
 import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
 import {queueRules,queues,roleNames} from './queues.mjs';
-import {season,renderSeason} from './season.mjs';
-import {createPerkPanel} from './perks.mjs?v=30';
-import {renderCarry} from './carry.mjs?v=33';
-import {createCounterLookup} from './counter-lookup.mjs?v=30';
-import {createBanPanel} from './bans.mjs?v=36';
-import {recommend} from './recommend.mjs?v=36';
-import {preMatchCard} from './recommend-ui.mjs?v=33';
+import {season,renderSeason} from './season.mjs?v=37';
+import {createPerkPanel} from './perks.mjs?v=37';
+import {renderCarry} from './carry.mjs?v=37';
+import {createCounterLookup} from './counter-lookup.mjs?v=37';
+import {createBanPanel} from './bans.mjs?v=37';
+import {recommend} from './recommend.mjs?v=37';
+import {preMatchCard} from './recommend-ui.mjs?v=37';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=36';
-import {createFreshness} from './freshness.mjs?v=33';
-import {createClimb} from './climb.mjs?v=33';
+import {createCounterPanel} from './counters.mjs?v=37';
+import {createFreshness} from './freshness.mjs?v=37';
+import {createClimb} from './climb.mjs?v=37';
 import {climbTrack} from './climb-model.mjs?v=26';
-import {practiceBackups} from './practice-backups.mjs?v=30';
-import {torbBackups,torbContext} from './torb.mjs?v=30';
-import {evidence} from './recommend-ui.mjs?v=33';
+import {practiceBackups} from './practice-backups.mjs?v=37';
+import {torbBackups,torbContext} from './torb.mjs?v=37';
+import {evidence} from './recommend-ui.mjs?v=37';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -107,7 +107,7 @@ function renderPicks(){
  const blend=recommend({state,heroes:cat.heroes,allies,mapStats:stats,tierStats,pool:$('#only-pool').checked?pool:null,banned:banPanel?.getBanned()||[]});
 const filtered=blend.picks;
 $('#data-status').textContent=blend.all.some(p=>p.primaryMap)?
- `Season 6 · ${title(state.rank)} · OWTICS snapshot ${blend.sourceDates.owtics.slice(0,10)}`:
+ `Season 6 · ${title(state.rank)} · OWTICS map import ${blend.sourceDates.owticsMap.slice(0,10)}`:
  'No verified Season 6 rates for this selection. Choose your hero and add enemies for general counter advice.';
 const toggle=$('#map-picks-toggle');
 toggle.hidden=filtered.length<=defaultMapPickCount;

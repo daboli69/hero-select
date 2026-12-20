@@ -1,5 +1,5 @@
 import {teamFit,teamStyle} from './team-fit.mjs?v=37';
-import ranked from './ranked-six.mjs?v=32';
+import ranked from './ranked-six.mjs?v=37';
 import {queueRules} from './queues.mjs';
 
 // Map plans are editorial, never measured pair or map win rates.
