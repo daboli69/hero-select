@@ -139,11 +139,45 @@ const fivePlans={
  Poke:{tank:'sigma domina orisa ramattra roadhog',damage:'ashe sojourn widowmaker torbjorn hanzo soldier-76 freja cassidy echo',support:'baptiste zenyatta brigitte illari ana mercy kiriko'}
 };
 
-function fiveLineup({roster,banned,variant,replace,current,confirmed,rosterPicks,plan,plans,tip,team}){
+// Side choices change how a style takes space or holds it. The base list
+// supplies substitutes if preferred heroes are occupied or banned.
+const fiveSidePicks={
+ offense:{
+  Brawl:{tank:'reinhardt ramattra',damage:'mei reaper symmetra',support:'lucio baptiste kiriko'},
+  Rush:{tank:'junker-queen reinhardt',damage:'reaper sojourn venture',support:'juno kiriko lucio'},
+  Dive:{tank:'winston dva doomfist',damage:'tracer genji echo',support:'ana kiriko juno'},
+  Poke:{tank:'sigma ramattra',damage:'sojourn ashe hanzo',support:'baptiste ana zenyatta'}
+ },
+ defense:{
+  Brawl:{tank:'reinhardt orisa',damage:'torbjorn cassidy mei',support:'baptiste brigitte lucio'},
+  Rush:{tank:'reinhardt junker-queen',damage:'mei cassidy torbjorn',support:'baptiste juno brigitte'},
+  Dive:{tank:'dva winston',damage:'tracer sojourn genji',support:'ana brigitte kiriko'},
+  Poke:{tank:'sigma domina',damage:'ashe widowmaker torbjorn',support:'baptiste zenyatta illari'}
+ }
+};
+
+const fiveSideJobs={
+ offense:{
+  Brawl:['Break the choke','Speed the crossing'],
+  Rush:['Pressure during the speed boost','Enable a fast rotation'],
+  Dive:['Follow the tank onto high ground','Support the engage from cover'],
+  Poke:['Clear the next sightline','Sustain the push from a safe angle']
+ },
+ defense:{
+  Brawl:['Hold the choke and watch the flank','Protect the backline'],
+  Rush:['Punish enemies who cross the corner','Keep an exit open for the team'],
+  Dive:['Contest high ground and punish overextends','Cover the backline between engages'],
+  Poke:['Hold a long sightline','Keep the firing angles covered']
+ }
+};
+
+function fiveLineup({state,roster,banned,variant,replace,current,confirmed,rosterPicks,plan,plans,tip,team}){
  const selected=new Set(rosterPicks);
  const eligible=roster.filter(hero=>!banned.includes(hero.key));
  const groups=roles.map((role,index)=>{
   const order=fivePlans[plan.name][role].split(' ');
+  const sideOrder=fiveSidePicks[state.side]?.[plan.name][role].split(' ')||[];
+  const sideJob=fiveSideJobs[state.side]?.[plan.name][index-1];
   const seats=Array(index===0?1:2).fill(null);
   const fixed=eligible.filter(hero=>hero.role===role&&selected.has(hero.key)&&rosterPicks.includes(hero.key));
   for(const hero of fixed){
@@ -153,6 +187,7 @@ function fiveLineup({roster,banned,variant,replace,current,confirmed,rosterPicks
     seat=order.indexOf(replaced);
     if(seat<0&&replaced)seat=plan[role].indexOf(replaced);
     if(seat>=0)seat%=seats.length;
+    seat=replace?.selfSeat??seat;
    }
    if(!Number.isInteger(seat)||seat<0||seat>=seats.length||seats[seat])seat=seats.indexOf(null);
    if(seat>=0)seats[seat]={hero,locked:confirmed.includes(hero.key)};
@@ -163,12 +198,14 @@ function fiveLineup({roster,banned,variant,replace,current,confirmed,rosterPicks
     const at=order.indexOf(hero.key);
     const fit=fivePair([...selected],hero.key);
     const mapFit=at<0?0:1-.06*at;
-    return {hero,fit,score:mapFit+.55*fit.value};
+    const priority=sideOrder.indexOf(hero.key);
+    const sideFit=priority<0?0:.68-.20*priority;
+    return {hero,fit,sideFit,score:mapFit+.55*fit.value+sideFit};
    }).sort((a,b)=>b.score-a.score);
    const pick=options[0];
    if(pick){
     selected.add(pick.hero.key);
-    seats[seat]={hero:pick.hero,locked:false,job:pick.fit.link||plan.jobs[index*2+seat]};
+    seats[seat]={hero:pick.hero,locked:false,job:(pick.sideFit&&sideJob)||pick.fit.link||plan.jobs[index*2+seat]};
    }
   }
   return {role,members:seats.filter(Boolean).map(member=>({...member,job:index===0?'Solo tank':member.job||'Team pick'}))};
@@ -186,7 +223,7 @@ export function lineup(state,roster,banned=[],variant=0,allies=[],current=null,r
  const rosterPicks=[...confirmed,current].filter(key=>key&&!banned.includes(key));
  const {plans,tip,team}=route(state,roster,confirmed,current);
  const key=plans[variant],plan=profiles[key];
- if(state.queue==='5v5')return fiveLineup({roster,banned,variant,replace,current,confirmed,rosterPicks,plan,plans,tip,team});
+ if(state.queue==='5v5')return fiveLineup({state,roster,banned,variant,replace,current,confirmed,rosterPicks,plan,plans,tip,team});
  const rules=queueRules(state.queue);
  const open=state.queue==='6v6-open';
  const counts=rules.size===5?[1,2,2]:open&&variant?[1,3,2]:[2,2,2];

@@ -1,7 +1,7 @@
-import {lineup,mapBans} from './lineups.mjs?v=40';
+import {lineup,mapBans} from './lineups.mjs?v=41';
 import banRates from './banrate-data.mjs?v=37';
 import {seasonId} from './season-scope.mjs';
-import {recommend,dataForQueue} from './recommend.mjs?v=40';
+import {recommend,dataForQueue} from './recommend.mjs?v=41';
 import {queueRules} from './queues.mjs';
 import {escape} from './recommend-ui.mjs?v=37';
 const clamp=n=>Math.min(1,Math.max(-1,n));

@@ -874,3 +874,6 @@ button.plan-hero:hover,.plan-intro button:hover{border-color:var(--orange);backg
 @media(max-width:919px){
  #pair-open-setup{display:none}
 }
+
+.pairing-side-label{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--text)}
+#pairing-side{padding:7px 10px;background:var(--panel);border:1px solid var(--line);border-radius:5px;color:var(--text)}
