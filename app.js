@@ -1,3 +1,4 @@
+import {createProMeta} from './pro-meta.mjs?v=38';
 import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=37';
 import {teamPlan,mapOptions} from './lineups.mjs?v=37';
 import {createTankView} from './tank.mjs?v=37';
@@ -56,7 +57,10 @@ function saveButton(k,cls='save-small',labelled=false){
  const text=labelled?(saved?'Saved to practice pool':'Save to practice pool'):(saved?'✓':'+');
  return `<button class="${cls}${saved?' saved':''}" data-save="${k}" aria-label="${label}" aria-pressed="${saved}">${text}</button>`;
 }
-function render(){const m=map();if(view==='tank')tankView?.render();$$('[data-role]').forEach(b=>{b.classList.toggle('selected',b.dataset.role===state.role);b.setAttribute('aria-pressed',b.dataset.role===state.role)});$('#queue').value=state.queue;$('#rank').value=state.rank;
+let proMeta;
+function render(){
+ if(view==='meta')proMeta?.render();
+ const m=map();if(view==='tank')tankView?.render();$$('[data-role]').forEach(b=>{b.classList.toggle('selected',b.dataset.role===state.role);b.setAttribute('aria-pressed',b.dataset.role===state.role)});$('#queue').value=state.queue;$('#rank').value=state.rank;
 const rules=queueRules(state.queue);
 $('#queue-scope').textContent=rules.official&&state.platform==='pc'?'Season 6 only · OWTICS · '+title(state.region):rules.official?'Season 6 rates unavailable · General tactics only':'Season 6 · Ranked 6v6 pooled across Role and Open Queue';
 $('#settings-label').textContent=rules.official?(state.platform==='pc'?'PC':'Console')+' · '+title(state.region):'Preferences';
@@ -219,6 +223,7 @@ function switchView(next){
  $('#carry-view').hidden=view!=='carry';
  document.body.classList.toggle('carry-open',view==='carry');
  $('#season-view').hidden=view!=='season';
+ $('#meta-view').hidden=view!=='meta';
  $('#match-setup').hidden=view==='season';
  $('#setup-playing').hidden=view!=='pick';
  document.body.classList.toggle('counters-open',view==='counters');
@@ -235,12 +240,14 @@ function switchView(next){
  if(view==='counters')counterLookup?.open();
  if(view==='tank')tankView?.open();
  if(view==='season')renderPatch();
+ if(view==='meta')proMeta?.open();
 }
 function renderMaps(){const q=$('#map-search').value.toLowerCase().replace(/[’']/g,'');const maps=cat.maps.filter(m=>(mode==='All'||m.gamemodes.includes(mode))&&m.name.toLowerCase().replace(/[’']/g,'').includes(q));$('#map-options').innerHTML=maps.length?maps.map(m=>`<button class="map-option ${m.key===state.map?'current':''}" data-map="${m.key}" style="background-image:url('${m.image}')"><span>${esc(m.name)}</span></button>`).join(''):'<p>No maps match your search.</p>';$('#recent-maps').innerHTML=recent.slice(0,4).filter(k=>cat.maps.some(m=>m.key===k)).map(k=>`<button class="recent-chip" data-map="${k}">◷ ${esc(cat.maps.find(m=>m.key===k).name)}</button>`).join('');$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode))}
 function openMaps(){mode='All';$('#map-search').value='';renderMaps();$('#map-dialog').showModal();$('#map-search').focus()}
 async function init(){cat=await (await fetch('catalog.json?v=26')).json();state.role=Object.hasOwn(roleNames,state.role)?state.role:'damage';state.queue=Object.hasOwn(queues,state.queue)?state.queue:'5v5';if(!cat.maps.some(m=>m.key===state.map))state.map='kings-row';if(!cat.ranks.includes(state.rank))state.rank='gold';if(!['pc','console'].includes(state.platform))state.platform='pc';if(!['americas','europe','asia'].includes(state.region))state.region='americas';pool=Array.isArray(pool)?pool.filter(k=>hero(k)):[];tankView=createTankView({root:$('#tank-view'),heroes:cat.heroes,getState:()=>state,mapName:()=>map().name,seed:()=>({allies:counterPanel?.getAllies()||[],enemies:counterPanel?.getEnemies()||[]})});counterLookup=createCounterLookup({roster:cat.enemyHeroes,getRank:()=>state.rank,maps:cat.maps,getContext:()=>state,onSideChange:setMatchSide,getMatch:()=>({current:counterPanel?.getCurrent(),allies:counterPanel?.getAllies(),banned:banPanel?.getBanned(),mapStats:stats,tierStats})});banPanel=createBanPanel({catalog:cat,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getCurrent:()=>counterPanel?.getCurrent()||null,getEnemyCount:()=>counterPanel?.getEnemyCount()||0,getAllies:()=>counterPanel?.getAllies()||[],getVariant:()=>variant,getReplacement:()=>replace,onChange:()=>render()});counterPanel=createCounterPanel({catalog:cat,getBanned:()=>banPanel.getBanned(),getProtected:()=>banPanel.getProtected(),onContextChange:syncMatchPanels,onNewMatch:resetMatch,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getPool:()=>pool,onSideChange:setMatchSide,onSave:k=>{if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}});$('#rank').innerHTML=cat.ranks.map(r=>`<option value="${r}">${title(r)}</option>`).join('');$('#map-filters').innerHTML=['All',...new Set(cat.maps.flatMap(m=>m.gamemodes))].map(m=>`<button data-mode="${m}">${title(m)}</button>`).join('');
 climb=createClimb({root:$('#climb-view'),catalog:cat,getContext:()=>({...state,hero:counterPanel.getCurrent(),allies:counterPanel.getAllies()})});
 const pairDialog=$('#pair-dialog');
+proMeta=createProMeta({root:$('#meta-view'),catalog:cat,getState:()=>state,getCurrent:()=>counterPanel.getCurrent(),saveButton,setMap:selectMap});
 const slotDialog=$('#slot-dialog');
 function palette(heroes,attribute,selected=[]){
  return heroes.map(h=>`<button type="button" ${attribute}="${h.key}" aria-pressed="${selected.includes(h.key)}"><img src="${h.image}" alt="">${esc(h.name)}</button>`).join('');

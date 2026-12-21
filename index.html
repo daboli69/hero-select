@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#10141d"><title>Hero Select — Pick with a plan</title><meta name="description" content="Fast Overwatch Tank, DPS, and Support picks using real map and rank win rates, plus a personal practice pool."><link rel="stylesheet" href="style.css?v=37"></head><body class="in-game">
-<header><a class="brand" href="./" aria-label="Hero Select home"><span class="brand-symbol">H<span>∕</span></span>HERO<span class="brand-light">SELECT</span></a><nav aria-label="Main"><button class="nav active" data-tab="pick" aria-current="page">Quick pick</button><button class="nav" data-tab="counters">Counters</button><button class="nav" data-tab="tank">Tank</button><button class="nav" data-tab="carry">Carry picks</button><button class="nav" data-tab="season">Season 6</button><button class="nav" data-tab="climb">Climb</button><button class="nav" data-tab="practice">Practice pool <span id="pool-count">0</span></button></nav><button class="source-button" id="about">Data & method <span>ⓘ</span></button></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#10141d"><title>Hero Select — Pick with a plan</title><meta name="description" content="Fast Overwatch Tank, DPS, and Support picks using real map and rank win rates, plus a personal practice pool."><link rel="stylesheet" href="style.css?v=38"></head><body class="in-game">
+<header><a class="brand" href="./" aria-label="Hero Select home"><span class="brand-symbol">H<span>∕</span></span>HERO<span class="brand-light">SELECT</span></a><nav aria-label="Main"><button class="nav active" data-tab="pick" aria-current="page">Quick pick</button><button class="nav" data-tab="counters">Counters</button><button class="nav" data-tab="tank">Tank</button><button class="nav" data-tab="meta">Map meta</button><button class="nav" data-tab="carry">Carry picks</button><button class="nav" data-tab="season">Season 6</button><button class="nav" data-tab="climb">Climb</button><button class="nav" data-tab="practice">Practice pool <span id="pool-count">0</span></button></nav><button class="source-button" id="about">Data & method <span>ⓘ</span></button></header>
 <main>
 <section id="live-match" aria-label="In-match decision"></section>
 <section id="match-setup" class="setup" aria-label="Match settings">
@@ -97,6 +97,27 @@
  </div>
 </section>
 <section id="tank-view" class="tank-view" aria-labelledby="tank-title" hidden></section>
+<section id="meta-view" aria-labelledby="meta-title" hidden>
+ <div class="section-title"><div><h1 id="meta-title">Map meta</h1><p id="meta-scope"></p></div>
+  <div class="meta-filters"><label for="meta-map">Map <select id="meta-map"></select></label>
+  <label for="meta-hero">Hero for perk splits <select id="meta-hero"></select></label></div>
+ </div>
+ <div class="meta-grid">
+  <section class="meta-panel"><h2>Who to practice</h2><p id="meta-pick-scope"></p>
+   <div id="meta-picks"></div>
+   <p class="fineprint" id="meta-practice-method"></p>
+  </section>
+  <section class="meta-panel"><h2>Pro picks and perks</h2>
+   <p id="meta-coverage" role="status"></p><p id="meta-pro-rate"></p>
+   <div id="meta-perks"></div>
+   <p class="fineprint">Hero appearance uses fully observed team-maps, including swaps. Perk splits use recorded selections for each tier. Unobserved choices stay out of the denominator.</p>
+   <details class="meta-series"><summary>OWCS match log</summary><label><input id="meta-archive" type="checkbox"> Show pre-Season 6 archive</label>
+    <p id="meta-imported"></p><div id="meta-series"></div>
+   </details>
+   <p class="meta-links"><a href="https://esports.overwatch.com/en-us/schedule" target="_blank" rel="noopener">Official OWCS schedule</a> <a href="https://owtracker.org/en/meta" target="_blank" rel="noopener">OWTracker ranked meta</a></p>
+  </section>
+ </div>
+</section>
 <section id="carry-view" class="carry-view" aria-labelledby="carry-title" hidden>
  <div class="carry-heading">
   <div><h1 id="carry-title">Carry picks</h1><p id="carry-context" role="status"></p></div>
@@ -130,4 +151,4 @@
 <p><strong>5v5 PC</strong> · OWTICS supplies regional map and tier rates without a separate platform filter. Grandmaster includes Champion. Tier ban rates cover all maps. Map-specific ban rates are unavailable.</p>
 <p>5v5 Quick pick starts with 55% tier performance and 45% map performance. These are ranking weights. The minimum tier win rate defaults to 48%. Small early-season samples can produce extreme rates.</p>
 <p><strong>In a fight</strong> · CounterPickGG provides general tactical guidance. In 5v5, known enemies can influence up to 40% of the combined score before side adjustments. Side advice reflects hero abilities. Confirmed teammates exclude occupied heroes. Their style, complementary abilities and CounterPickGG threat coverage adjust the order. These are guide judgments. Personal Climb records are shown separately. No rolling matchup or synergy statistics enter the score.</p>
-<p>Both 6v6 queues use the same <a href="https://www.counterwatch.gg/stats/overwatch/maps" target="_blank" rel="noopener">Counterwatch</a> Season 6 ranked sample for each tier. It pools maps and has no region or platform filter. In 6v6, known enemy matchups get 75% weight and tactical map fit with pooled rank evidence gets 25% before side adjustments. No 5v5 rates carry over. Win rates use weighted wins divided by weighted matches, with at least 80 weighted matches to display a rate. Smaller samples have less influence. Map picks prioritize tactical fit and use tier results as a secondary signal. The 5v5 win-rate filter applies only to 5v5. Pairings and 6v6 ban priorities are tactical examples. No verified Season 6 pair rates or 6v6 ban frequencies were available. Console has no verified platform-specific rates. Perk suggestions use hero kits. Your preferences and match logs stay in this browser.</p><a class="outline-button" href="https://overwatch.blizzard.com/en-us/rates/" target="_blank" rel="noopener">View Blizzard’s statistics</a></dialog><div id="toast" role="status"></div><script type="module" src="app.js?v=37"></script></body></html>
+<p>Both 6v6 queues use the same <a href="https://www.counterwatch.gg/stats/overwatch/maps" target="_blank" rel="noopener">Counterwatch</a> Season 6 ranked sample for each tier. It pools maps and has no region or platform filter. In 6v6, known enemy matchups get 75% weight and tactical map fit with pooled rank evidence gets 25% before side adjustments. No 5v5 rates carry over. Win rates use weighted wins divided by weighted matches, with at least 80 weighted matches to display a rate. Smaller samples have less influence. Map picks prioritize tactical fit and use tier results as a secondary signal. The 5v5 win-rate filter applies only to 5v5. Pairings and 6v6 ban priorities are tactical examples. No verified Season 6 pair rates or 6v6 ban frequencies were available. Console has no verified platform-specific rates. Perk suggestions use hero kits. Your preferences and match logs stay in this browser.</p><a class="outline-button" href="https://overwatch.blizzard.com/en-us/rates/" target="_blank" rel="noopener">View Blizzard’s statistics</a></dialog><div id="toast" role="status"></div><script type="module" src="app.js?v=38"></script></body></html>
