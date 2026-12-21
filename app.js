@@ -1,23 +1,23 @@
-import {createProMeta} from './pro-meta.mjs?v=38';
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=37';
-import {teamPlan,mapOptions} from './lineups.mjs?v=37';
-import {createTankView} from './tank.mjs?v=37';
+import {createProMeta} from './pro-meta.mjs?v=40';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=40';
+import {teamPlan,mapOptions} from './lineups.mjs?v=40';
+import {createTankView} from './tank.mjs?v=40';
 import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs?v=37';
 import {createPerkPanel} from './perks.mjs?v=37';
-import {renderCarry} from './carry.mjs?v=37';
-import {createCounterLookup} from './counter-lookup.mjs?v=37';
-import {createBanPanel} from './bans.mjs?v=37';
-import {recommend} from './recommend.mjs?v=37';
+import {renderCarry} from './carry.mjs?v=40';
+import {createCounterLookup} from './counter-lookup.mjs?v=40';
+import {createBanPanel} from './bans.mjs?v=40';
+import {recommend} from './recommend.mjs?v=40';
 import {preMatchCard} from './recommend-ui.mjs?v=37';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=39';
-import {createFreshness} from './freshness.mjs?v=37';
+import {createCounterPanel} from './counters.mjs?v=40';
+import {createFreshness} from './freshness.mjs?v=40';
 import {createClimb} from './climb.mjs?v=37';
 import {climbTrack} from './climb-model.mjs?v=26';
-import {practiceBackups} from './practice-backups.mjs?v=37';
-import {torbBackups,torbContext} from './torb.mjs?v=37';
+import {practiceBackups} from './practice-backups.mjs?v=40';
+import {torbBackups,torbContext} from './torb.mjs?v=40';
 import {evidence} from './recommend-ui.mjs?v=37';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
@@ -374,7 +374,7 @@ $('#profile-open').onclick=()=>{
  if(!profile)$('#profile-tag').focus();
 };
 $('#profile-form').onsubmit=event=>{event.preventDefault();lookUp($('#profile-tag').value)};
-$('#pair-open').onclick=()=>{
+$('#pair-open').onclick=$('#pair-open-setup').onclick=()=>{
  drawBoard($('#pair-dialog .team-board'));
  pairDialog.showModal();
 };

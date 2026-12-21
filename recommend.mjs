@@ -1,5 +1,5 @@
-import {teamFit} from './team-fit.mjs?v=37';
-import {mapOptions,sixRecord} from './lineups.mjs?v=37';
+import {teamFit} from './team-fit.mjs?v=40';
+import {mapOptions,sixRecord} from './lineups.mjs?v=40';
 import raw from './owtics-data.mjs?v=37';
 import {verifiedRegions} from './season-scope.mjs';
 const owtics={...raw,regions:verifiedRegions(raw.regions)};
@@ -68,8 +68,9 @@ export function recommend({state,heroes,comp=[],allies=[],mapStats=[],tierStats=
   const six=sixFit?sixRecord(state,k):null;
   const guide=sixFit ? .75*matchScore+.25*(fit?.score??.23*(six?.edge??0)) : matchScore;
   const individual=tactical?guide:contextScore;
-  const fitGuide=(data===DATA_SOURCES||data===SIX_PLAYER_SOURCES)?teamFit(teammates,selected,k):null;
-  const base=individual===null?null:individual+(fitGuide?.edge??0)*(selected.length ? .14 : .24);
+  const fitGuide=(data===DATA_SOURCES||data===SIX_PLAYER_SOURCES)?teamFit(teammates,selected,k,undefined,state.queue):null;
+  const teamWeight=selected.length ? .14 : state.queue==='5v5' ? .45 : .24;
+  const base=individual===null?null:individual+(fitGuide?.edge??0)*teamWeight;
   const score=plan&&base!==null ? .9*base+.1*plan.fit : base;
   const mapEvidence=[ofMap,owMap,cwMap?{source:'Counterwatch',rate:cwMap.rate,sample:cwMap.sample}:null].filter(Boolean);
   const tierEvidence=[ofTier,owTier,cwTier?{source:'Counterwatch',rate:cwTier.rate,sample:cwTier.sample}:null].filter(Boolean);

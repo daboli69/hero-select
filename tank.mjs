@@ -1,6 +1,6 @@
 import guide from './counterpick-data.mjs';
-import {composition,fitsStyle} from './team-fit.mjs?v=37';
-import {mapPlans,styleTanks} from './lineups.mjs?v=37';
+import {composition,fitsStyle} from './team-fit.mjs?v=40';
+import {mapPlans,styleTanks} from './lineups.mjs?v=40';
 
 // Pairings that work because of how the kits interact. These are not co-pick or win statistics.
 const links={
@@ -40,7 +40,7 @@ export function tankSynergy(state,heroes,allies=[],{enemyTank=null,ratings=guide
  const picks=tanksOf(heroes).filter(h=>!team.includes(h.key)).map(hero=>{
   const reasons=[];let score=0;
   const pairs=team.filter(k=>links[hero.key]?.[k]||links[k]?.[hero.key]).map(k=>({ally:k,text:links[hero.key]?.[k]||links[k]?.[hero.key]}));
-  const core=styleTanks(style).indexOf(hero.key);
+  const core=styleTanks(style,state.queue).indexOf(hero.key);
   if(style&&(fitsStyle(hero.key,style)||core>=0)){score+=3+(core>=0?1-core/6:0);reasons.push(`Leads the ${style} style your team is built for`)}
   const shared=team.filter(k=>['Brawl','Dive','Poke','Rush'].some(s=>fitsStyle(k,s)&&fitsStyle(hero.key,s)));
   if(team.length)score+=2*shared.length/team.length;
