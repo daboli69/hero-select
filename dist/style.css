@@ -852,3 +852,21 @@ button.plan-hero:hover,.plan-intro button:hover{border-color:var(--orange);backg
 #meta-series time,#meta-series span{color:#b8c8dc;font-size:.83rem}
 .meta-links{display:flex;column-gap:16px;flex-wrap:wrap}
 @media(max-width:810px){.meta-grid{grid-template-columns:1fr}}
+
+/* Keep the portrait picker usable without a search or a selected hero. */
+#desk-team-line{margin:0 0 6px;color:#9be0c8;font-size:.87rem;overflow-wrap:anywhere}
+.swap-team{display:block;color:#a9e3ca;font-size:.84em;margin-top:2px}
+#live-match .fit-hero .verdict-team{color:#a9e3ca}
+@media(min-width:920px){
+ #live-match #desk-roster{display:grid;gap:6px;margin:8px 0}
+ #desk-hint{font-size:1rem;color:var(--text)}
+ #live-match .desk-switch button{padding-inline:9px}
+ #live-match .desk-switch button:not([aria-pressed=true]){border:1px solid #52657c}
+ #live-match .desk-role button{display:grid;grid-template-rows:minmax(0,1fr) auto}
+ #live-match .desk-role img{height:100%;min-height:0}
+ .portrait-name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:.60rem;line-height:1.25;padding:2px 1px;color:#ebf2fb;background:#141e2d}
+ .desk-role button:disabled .portrait-name{opacity:.5}
+ body:not(.has-current):not(.has-enemies) #live-match #fight-check{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+ body:not(.has-current):not(.has-enemies) #live-match #fight-check:not(:has(#fast-swaps:not([hidden]))){grid-template-columns:1fr}
+ body:not(.has-current):not(.has-enemies) #live-match .desk-role>div{grid-template-columns:repeat(12,minmax(0,52px))}
+}

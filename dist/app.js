@@ -12,7 +12,7 @@ import {createBanPanel} from './bans.mjs?v=37';
 import {recommend} from './recommend.mjs?v=37';
 import {preMatchCard} from './recommend-ui.mjs?v=37';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=37';
+import {createCounterPanel} from './counters.mjs?v=39';
 import {createFreshness} from './freshness.mjs?v=37';
 import {createClimb} from './climb.mjs?v=37';
 import {climbTrack} from './climb-model.mjs?v=26';
@@ -159,12 +159,12 @@ function syncMatchPanels(focused){
  live.hidden=!ctx.current;
  if(ctx.current){
   const {plan}=planFor(ctx);
-  if(ctx.allies.length&&!ctx.enemies.length&&document.body.classList.contains('in-game')){
-   const strip=$('#fast-swaps');
-   strip.innerHTML=switchStrip(ctx);
-   strip.hidden=false;
-  }
   live.innerHTML='<b>'+esc(plan.label)+'</b> · '+esc(plan.you)+(ctx.allies.length?'<small>'+esc(plan.warning)+'</small>':'');
+ }
+ if(ctx.allies.length&&!ctx.enemies.length&&document.body.classList.contains('in-game')){
+  const strip=$('#fast-swaps');
+  strip.innerHTML=switchStrip(ctx);
+  strip.hidden=false;
  }
  renderProfilePicks(ctx);
  if(focused)return;
@@ -444,7 +444,10 @@ $('#rank').onchange=event=>rememberRank(event.target.value);$('#map-open').oncli
  const search=$('#enemy-quick-search');
  search.scrollIntoView({block:'center'});
  search.focus({preventScroll:true});
-};$('#map-search').oninput=renderMaps;$('#map-filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;renderMaps()}};$('#map-dialog').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;$('#map-dialog').close();selectMap(b.dataset.map)});$('#refresh').onclick=()=>loadStats(true);$('#map-picks-toggle').onclick=toggleMapPicks;$('#only-pool').onchange=()=>render();$('#settings').onclick=()=>{$('#match-shortcuts').checked=state.shortcuts!==false;$('#platform').value=state.platform;$('#region').value=state.region;$('#minimum').value=state.minimum??48;$('#settings-dialog').showModal()};$('#save-settings').onclick=()=>{state.shortcuts=$('#match-shortcuts').checked;state.platform=$('#platform').value;state.region=$('#region').value;state.minimum=Number($('#minimum').value);persist();$('#settings-dialog').close();loadStats()};$('#about').onclick=()=>$('#about-dialog').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());$$('[data-tab]').forEach(b=>b.onclick=()=>switchView(b.dataset.tab));$('#carry-difficulty').onchange=renderCarryView;$('#open-practice').onclick=()=>switchView('practice');$('#back-pick').onclick=()=>switchView('pick');document.addEventListener('click',e=>{if(e.target.closest('[data-restart]')){counterPanel.newMatch();return}const play=e.target.closest('[data-play]');if(play){
+};$('#map-search').oninput=renderMaps;$('#map-filters').onclick=e=>{if(e.target.dataset.mode){mode=e.target.dataset.mode;renderMaps()}};$('#map-dialog').addEventListener('click',e=>{const b=e.target.closest('[data-map]');if(!b)return;$('#map-dialog').close();selectMap(b.dataset.map)});$('#refresh').onclick=()=>loadStats(true);$('#map-picks-toggle').onclick=toggleMapPicks;$('#only-pool').onchange=()=>render();$('#settings').onclick=()=>{$('#match-shortcuts').checked=state.shortcuts!==false;$('#platform').value=state.platform;$('#region').value=state.region;$('#minimum').value=state.minimum??48;$('#settings-dialog').showModal()};$('#save-settings').onclick=()=>{state.shortcuts=$('#match-shortcuts').checked;state.platform=$('#platform').value;state.region=$('#region').value;state.minimum=Number($('#minimum').value);persist();$('#settings-dialog').close();loadStats()};$('#about').onclick=()=>$('#about-dialog').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).close());$$('[data-tab]').forEach(b=>b.onclick=()=>{
+ switchView(b.dataset.tab);
+ if(b.dataset.tab==='pick')counterPanel.showEnemies();
+});$('#carry-difficulty').onchange=renderCarryView;$('#open-practice').onclick=()=>switchView('practice');$('#back-pick').onclick=()=>switchView('pick');document.addEventListener('click',e=>{if(e.target.closest('[data-restart]')){counterPanel.newMatch();return}const play=e.target.closest('[data-play]');if(play){
  counterPanel?.setCurrent(play.dataset.play);
  if(counterPanel?.getCurrent()===play.dataset.play){
   $('#fight-check').scrollIntoView({block:'start'});
