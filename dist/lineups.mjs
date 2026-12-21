@@ -1,4 +1,4 @@
-import {teamFit,teamStyle} from './team-fit.mjs?v=37';
+import {teamFit,teamStyle,soloTankPlans,fivePair} from './team-fit.mjs?v=40';
 import ranked from './ranked-six.mjs?v=37';
 import {queueRules} from './queues.mjs';
 
@@ -79,14 +79,20 @@ function route(state,roster=[],allies=[],current=null){
  const [first,second,threat,tip]=routes[state.map]||routes['kings-row'];
  const reverse=state.side==='defense'&&second==='poke';
  const base=reverse?[second,first]:[first,second];
- const style=styleKey(teamStyle(roster,allies,current,base.map(k=>profiles[k].name)));
- const plans=style?[style,...base.filter(k=>k!==style)].slice(0,2):base.slice();
+ const preferred=base.map(key=>profiles[key].name);
+ const tank=state.queue==='5v5'&&[...allies,current].find(key=>roster.some(hero=>hero.key===key&&hero.role==='tank'));
+ const tankPlans=soloTankPlans(tank,preferred).map(styleKey);
+ const style=tankPlans[0]||styleKey(teamStyle(roster,allies,current,preferred));
+ const plans=tankPlans.length?[tankPlans[0],tankPlans[1]??tankPlans[0]]:
+  style?[style,...base.filter(k=>k!==style)].slice(0,2):base.slice();
  return {plans,base,styled:!!style,team:!!style&&style!==base[0],threat,tip};
 }
 // Tanks a style is built around, in order of fit.
-export function styleTanks(style){return profiles[styleKey(style)]?.tank||[]}
+export function styleTanks(style,queue){
+ return queue==='5v5'?fivePlans[style]?.tank.split(' ')||[]:profiles[styleKey(style)]?.tank||[];
+}
 // The map's own plans in order, before teammates change them.
-export function mapPlans(state){return route(state).base.map(key=>({key,name:profiles[key].name,tank:profiles[key].tank}))}
+export function mapPlans(state){return route(state).base.map(key=>({key,name:profiles[key].name,tank:styleTanks(profiles[key].name,state.queue)}))}
 export function teamPlan(state,roster,allies=[],current=null){
  const {plans,team}=route(state,roster,allies,current);
  return team?plans[0]:'';
@@ -125,9 +131,62 @@ export function mapBans(state,roster,exclude=[],role='all',variant=0,allies=[],c
  }).filter(p=>p.hero&&!exclude.includes(p.hero.key)&&(role==='all'||role===p.hero.role))
  .sort((a,b)=>b.score-a.score);
 }
+// Five-player teams have a solo tank and complementary jobs in the two other roles.
+const fivePlans={
+ Brawl:{tank:'reinhardt ramattra orisa zarya mauga roadhog',damage:'mei cassidy reaper symmetra torbjorn bastion venture junkrat',support:'baptiste lucio kiriko moira juno ana brigitte'},
+ Rush:{tank:'junker-queen reinhardt zarya ramattra',damage:'reaper mei symmetra sojourn cassidy venture tracer',support:'juno kiriko lucio moira baptiste brigitte'},
+ Dive:{tank:'winston dva doomfist wrecking-ball hazard dmon',damage:'tracer genji echo sombra anran venture sojourn pharah',support:'ana brigitte kiriko juno lucio wuyang'},
+ Poke:{tank:'sigma domina orisa ramattra roadhog',damage:'ashe sojourn widowmaker torbjorn hanzo soldier-76 freja cassidy echo',support:'baptiste zenyatta brigitte illari ana mercy kiriko'}
+};
+
+function fiveLineup({roster,banned,variant,replace,current,confirmed,rosterPicks,plan,plans,tip,team}){
+ const selected=new Set(rosterPicks);
+ const eligible=roster.filter(hero=>!banned.includes(hero.key));
+ const groups=roles.map((role,index)=>{
+  const order=fivePlans[plan.name][role].split(' ');
+  const seats=Array(index===0?1:2).fill(null);
+  const fixed=eligible.filter(hero=>hero.role===role&&selected.has(hero.key)&&rosterPicks.includes(hero.key));
+  for(const hero of fixed){
+   let seat=replace?.slots?.[hero.key];
+   if(hero.key===current){
+    const replaced=replace?.self??replace;
+    seat=order.indexOf(replaced);
+    if(seat<0&&replaced)seat=plan[role].indexOf(replaced);
+    if(seat>=0)seat%=seats.length;
+   }
+   if(!Number.isInteger(seat)||seat<0||seat>=seats.length||seats[seat])seat=seats.indexOf(null);
+   if(seat>=0)seats[seat]={hero,locked:confirmed.includes(hero.key)};
+  }
+  for(let seat=0;seat<seats.length;seat++){
+   if(seats[seat])continue;
+   const options=eligible.filter(hero=>hero.role===role&&!selected.has(hero.key)).map(hero=>{
+    const at=order.indexOf(hero.key);
+    const fit=fivePair([...selected],hero.key);
+    const mapFit=at<0?0:1-.06*at;
+    return {hero,fit,score:mapFit+.55*fit.value};
+   }).sort((a,b)=>b.score-a.score);
+   const pick=options[0];
+   if(pick){
+    selected.add(pick.hero.key);
+    seats[seat]={hero:pick.hero,locked:false,job:pick.fit.link||plan.jobs[index*2+seat]};
+   }
+  }
+  return {role,members:seats.filter(Boolean).map(member=>({...member,job:index===0?'Solo tank':member.job||'Team pick'}))};
+ });
+ const tank=groups[0].members[0]?.hero.key;
+ const draft=groups.flatMap(group=>group.members.map(member=>member.hero.key));
+ const cue=groups[2].members.map(member=>fivePair(draft.filter(key=>key!==member.hero.key),member.hero.key))
+  .find(pair=>pair.partner===tank)?.link;
+ return {cue,name:plan.name,other:profiles[plans[1-variant]].name,
+  canAlternate:plans[0]!==plans[1],tip,groups,shape:'1–2–2',team:team&&!variant};
+}
+
 export function lineup(state,roster,banned=[],variant=0,allies=[],current=null,replace=null){
  const confirmed=allies.filter(k=>!banned.includes(k));
- const {plans,tip,team}=route(state,roster,confirmed,current),key=plans[variant],plan=profiles[key];
+ const rosterPicks=[...confirmed,current].filter(key=>key&&!banned.includes(key));
+ const {plans,tip,team}=route(state,roster,confirmed,current);
+ const key=plans[variant],plan=profiles[key];
+ if(state.queue==='5v5')return fiveLineup({roster,banned,variant,replace,current,confirmed,rosterPicks,plan,plans,tip,team});
  const rules=queueRules(state.queue);
  const open=state.queue==='6v6-open';
  const counts=rules.size===5?[1,2,2]:open&&variant?[1,3,2]:[2,2,2];

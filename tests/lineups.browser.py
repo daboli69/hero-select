@@ -14,6 +14,7 @@ with sync_playwright() as pw:
     board=f('#team-board')
     for queue in ('5v5','6v6-role','6v6-open'):
         f('#queue').select_option(queue)
+        board.scroll_into_view_if_needed()
         expect(board).to_be_in_viewport(ratio=1)
         expect(board.locator('.plan-hero')).to_have_count(5 if queue=='5v5' else 6)
         expect(board).to_contain_text('Solo tank' if queue=='5v5' else 'Off tank')

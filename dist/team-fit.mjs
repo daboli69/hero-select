@@ -10,6 +10,57 @@ const styles={
 };
 for(const k in styles)styles[k]=new Set(styles[k].split(' '));
 export function fitsStyle(key,style){return !!styles[style]?.has(key)}
+// The solo tank sets the engage pattern. Flexible tanks keep the map's
+// preferred style when it is one they can actually play.
+const soloStyles={
+ reinhardt:['Brawl','Rush'], ramattra:['Brawl','Poke'], 'junker-queen':['Rush','Brawl'],
+ winston:['Dive'], dva:['Dive'], doomfist:['Dive'], 'wrecking-ball':['Dive'], hazard:['Dive','Brawl'],
+ sigma:['Poke'], domina:['Poke'], orisa:['Brawl','Poke'],
+ zarya:['Brawl','Rush'], mauga:['Brawl','Poke'], roadhog:['Poke','Brawl'], dmon:['Dive','Brawl']
+};
+
+export function soloTankPlans(tank,preferred){
+ const choices=soloStyles[tank]||[];
+ return [...new Set([...preferred.filter(style=>choices.includes(style)),...choices])];
+}
+export function soloStyle(tank,preferred){
+ return soloTankPlans(tank,preferred)[0];
+}
+
+const diveDps=['tracer','genji','echo','sombra','anran','venture','vendetta'];
+const rangedDps=['ashe','widowmaker','hanzo','sojourn','soldier-76','freja','cassidy','emre','sierra'];
+const rangedHeals=['ana','kiriko','juno','lifeweaver','wuyang'];
+const sustain=['ana','baptiste','kiriko','moira','juno','wuyang','lifeweaver'];
+const speed=['lucio','juno'];
+const peel=['brigitte','lucio','kiriko','baptiste'];
+const closeDps=['mei','reaper','symmetra','cassidy','torbjorn','bastion','venture'];
+
+// Pair rules describe the job the two heroes can do together.
+const pairRules=[
+ [['winston','dva','doomfist','wrecking-ball','hazard','dmon'],diveDps,'Follow the tank’s first jump',.8],
+ [['winston','dva','doomfist','wrecking-ball','hazard','dmon'],rangedHeals,'Heal across the tank’s engage',.95],
+ [['reinhardt','ramattra','junker-queen','zarya'],speed,'Speed the frontline through the choke',1],
+ [['reinhardt','ramattra','junker-queen','orisa','zarya','mauga'],closeDps,'Pressure the same close angle as your tank',.65],
+ [['sigma','domina','orisa','roadhog'],rangedDps,'Crossfire while the tank holds the main lane',.8],
+ [['sigma','domina'],['baptiste','zenyatta','illari'],'Sustain or pressure from the tank’s sightline',.85],
+ [['ana','zenyatta'],peel,'Protect the backline when the tank commits',.95],
+ [['mercy'],['ashe','echo','pharah','sojourn'],'Pocket a DPS on a separate angle',.85],
+ [['lucio'],sustain,'Pair speed with a support who can sustain the push',.85],
+ [['zenyatta','mercy','brigitte'],sustain,'Cover sustained healing while the other support uses utility',.65],
+ [['mei'],['cassidy','reaper','bastion'],'Focus the target cut off by Mei’s wall',.55]
+];
+
+export function fivePair(allies,candidate){
+ let best={value:0,link:''};
+ for(const [left,right,link,value] of pairRules){
+  if(value<=best.value)continue;
+  const partner=allies.find(ally=>(left.includes(ally)&&right.includes(candidate))||
+   (right.includes(ally)&&left.includes(candidate)));
+  if(partner)best={value,link,partner};
+ }
+ return best;
+}
+
 const tactics={
  Brawl:['Stage at cover, then focus the first enemy through the choke.','Hold the near corner. Let them walk into your range.','Take one corner at a time and focus the same target.'],
  Poke:['Clear the high angle before crossing. Move up after a pick.','Hold two sightlines and give ground before they close.','Split sightlines and focus whoever crosses first.'],
@@ -37,9 +88,9 @@ export function teamStyle(heroes,allies,current,preferred=[]){
  const comp=composition(keys,preferred[0],heroes,preferred);
  return comp.count?comp.name:null;
 }
-export function teamFit(allies,enemies,candidate,ratings=guide.ratings){
+export function teamFit(allies,enemies,candidate,ratings=guide.ratings,queue){
  if(!allies.length)return null;
- const threats=enemies.length?enemies:Object.keys(ratings);
+ const threats=enemies.length||queue==='5v5'?enemies:Object.keys(ratings);
  const gaps=[];
  for(const enemy of threats){
   const row=ratings[enemy];
@@ -50,6 +101,10 @@ export function teamFit(allies,enemies,candidate,ratings=guide.ratings){
  const covered=gaps.filter(g=>g.reply>=7).sort((a,b)=>b.weight-a.weight||b.reply-a.reply);
  const sum=list=>list.reduce((n,g)=>n+g.weight,0);
  const coverage=sum(covered)/(sum(gaps)||1);
+ if(queue==='5v5'){
+  const pair=fivePair(allies,candidate);
+  return {edge:.65*pair.value+.55*coverage,link:pair.link,partner:pair.partner,covered,gaps};
+ }
  const ground=allies.some(k=>['reinhardt','junker-queen','ramattra','orisa','roadhog'].includes(k));
  const jump=allies.some(k=>['winston','wrecking-ball','doomfist'].includes(k));
  const speed=['lucio','juno'];
@@ -75,7 +130,9 @@ export function coach(state,heroes,allies,current,enemies,plan){
  const keys=[...allies,...(current?[current]:[])];
  const name=k=>heroes.find(h=>h.key===k)?.name;
  const comp=composition(keys,plan,heroes);
- const style=keys.length<2||!comp.count?plan:comp.name;
+ const tank=keys.find(key=>heroes.find(hero=>hero.key===key)?.role==='tank');
+ const solo=state.queue==='5v5'&&soloStyle(tank,[plan]);
+ const style=solo||(keys.length<2||!comp.count?plan:comp.name);
  const suited=keys.filter(k=>styles[style]?.has(k)).length;
  const tanks=allies.filter(k=>heroes.find(h=>h.key===k)?.role==='tank');
  const double=tanks.includes('reinhardt')&&tanks.includes('orisa');
@@ -85,7 +142,7 @@ export function coach(state,heroes,allies,current,enemies,plan){
  const lane=state.map==='numbani'?'the upper walkway':'the side lane';
  const play=double?'Reinhardt leads past cover. Orisa watches the side door and saves Fortify for the next push.':
   tactics[style][state.side==='offense'?0:state.side==='defense'?1:2];
- const fit=teamFit(allies,enemies,current);
+ const fit=teamFit(allies,enemies,current,undefined,state.queue);
  const gap=fit?.gaps.find(g=>g.reply<=3);
  const cover=fit?.covered[0];
  const warning=enemies.length&&current&&gap?name(gap.enemy)+' pressures both you and '+name(gap.ally)+'.':
@@ -119,5 +176,5 @@ export function coach(state,heroes,allies,current,enemies,plan){
   else if(flank&&state.role!=='tank')you='Keep a clear angle back to your supports against '+name(flank)+'. '+you;
  }
  if(!current&&double)you=state.role==='support'?'Bring speed for the crossing or sustain both tanks from one angle.':'Take high ground your tanks cannot reach. Pressure the same corner as Reinhardt.';
- return {label:keys.length<2?plan+' plan':comp.label+(keys.length<3?' lean':''),play,warning,you,style,known:keys.length};
+ return {label:solo||(keys.length<2?plan+' plan':comp.label+(keys.length<3?' lean':'')),play,warning,you,style,known:keys.length};
 }

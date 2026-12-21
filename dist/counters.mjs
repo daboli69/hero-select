@@ -1,10 +1,10 @@
-import {sixRecord} from './lineups.mjs?v=37';
-import {recommend,compareHero} from './recommend.mjs?v=37';
-import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=37';
+import {sixRecord} from './lineups.mjs?v=40';
+import {recommend,compareHero} from './recommend.mjs?v=40';
+import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=40';
 import {metricBoxes,evidence} from './recommend-ui.mjs?v=37';
 import {hudsonTactic} from './season.mjs?v=37';
 import {queueRules,slotLabel} from './queues.mjs';
-import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=37';
+import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=40';
 import counterpickData from './counterpick-data.mjs';
 // Curated ability interactions. These weights express tactical judgment, not measured odds.
 export const SLOT_ROLES=['tank','damage','damage','support','support'];
@@ -484,6 +484,7 @@ export function createCounterPanel({
   const inMatch=own&&compact;
   if(!inMatch&&focusedMatch)setMatchFocus(false);
   $('#match-focus-toggle').hidden=!inMatch;
+  $('#pair-open-setup').hidden=!!inMatch;
   const destination=compact?$('#live-match'):$('.match-inputs');
   if(check.parentElement!==destination)destination.append(check);
 

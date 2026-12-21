@@ -1,9 +1,9 @@
-import {lineup,mapOptions} from './lineups.mjs?v=37';
+import {lineup,mapOptions} from './lineups.mjs?v=40';
 import {roleNames} from './queues.mjs';
 import {escape} from './recommend-ui.mjs?v=37';
-import {recommend,DATA_SOURCES} from './recommend.mjs?v=37';
-import {getSidePlan} from './counter-lookup.mjs?v=37';
-import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=37';
+import {recommend,DATA_SOURCES} from './recommend.mjs?v=40';
+import {getSidePlan} from './counter-lookup.mjs?v=40';
+import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=40';
 
 export function planFor({state,catalog,banned,allies,variant,current,replace,enemies}){
  const team=lineup(state,catalog.heroes,banned,variant,allies,current,replace);
@@ -39,14 +39,14 @@ export function teamBoard(context){
   return `<button data-play="${p.hero.key}"><img src="${p.hero.image}" alt=""><span><b>${name(p.hero.key)}</b> ${Number.isFinite(rate)?rate.toFixed(1)+'% '+(row?'pooled 6v6':'map'):'Guide'}<small>${reason}</small></span></button>`;
  }).join('')}</div>`:''}
  <details class="fit-source"><summary>Why these picks · ${actual||'Team fit is a tactical estimate'}</summary>
- <p>Season 6 · ${format} · ${escape(state.rank)}. ${state.queue==='5v5'?'OWTICS map and tier results where available.':'Counterwatch tier results pool both queues and all maps.'} Side and team adjustments are tactical. Win rates describe individual heroes and do not predict the benefit of switching. CounterPickGG rates threats at 3/10 or lower for a teammate and replies at 7/10 or higher. Before enemies are known, these are possible threats. Only confirmed teammates affect scores. No verified season-specific pro lineups or rank pair rates.</p>
+ <p>Season 6 · ${format} · ${escape(state.rank)}. ${state.queue==='5v5'?'OWTICS map and tier results where available.':'Counterwatch tier results pool both queues and all maps.'} Side and team adjustments are tactical. Win rates describe individual heroes and do not predict the benefit of switching. CounterPickGG rates threats at 3/10 or lower for a teammate and replies at 7/10 or higher. ${state.queue==='5v5'?'5v5 uses those matchups after you enter opponents. Before that, ally fit comes from complementary hero abilities.':'Before enemies are known, these are possible threats.'} Only confirmed teammates affect scores. No verified season-specific pro lineups or rank pair rates.</p>
  ${picks.map(p=>`<p>${name(p.hero.key)} · ${pairs(p.hero.key)||'No matching Climb pairs'}${p.six||p.record?' · ≈'+Math.round((p.six||p.record).sample)+' weighted tier matches':''}</p>`).join('')}
  <p>Personal records use Climb games at this rank and queue across maps without a logged swap. One match can count for several allies. These records do not change rankings.</p></details>`:'';
  return `<div class="plan-intro" style="background-image:linear-gradient(90deg,#0c1320ef,#101928ad),url('${map.image}')">
   <small>${escape(map.name)} · ${map.gamemodes[0]}</small>
   <h3>${plan.known>=2?plan.label:team.name} <span>${team.shape}</span></h3>
   <p>${team.team?"Set by your teammates · ":plan.known>=2?team.name+" template · ":""}${team.tip}</p>
-  <button type="button" data-variant="${1-variant}">Show ${team.other} ↔</button>
+  ${team.canAlternate===false?'':`<button type="button" data-variant="${1-variant}">Show ${team.other} ↔</button>`}
  </div><div class="plan-body">
  <div class="plan-title"><strong>Team pairings · ${format}${current&&remaining.length?" · Click to add allies":""}</strong><span>${current&&remaining.length?`<button class="confirm-rest" data-confirm-team="${remaining.join(',')}">Confirm all ${remaining.length} remaining</button>`:team.cue||"Click portraits to edit"}</span></div>
  <div class="plan-roles">${team.groups.filter(g=>g.members.length).map(g=>`<div class="plan-role ${g.role}" style="flex-grow:${g.members.length}">

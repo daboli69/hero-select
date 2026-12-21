@@ -65,3 +65,33 @@ for(const queue of ['5v5','6v6-role','6v6-open']){
  assert.match(mapOptions(six,catalog.heroes,[],null,0,['winston','dva']).find(p=>p.hero.key==='genji').reason,/^Dive|Follow/);
  console.log('Checked that confirmed teammates set the comp in every view.');
 }
+
+// The 5v5 draft follows the actual solo tank and preserves the player's hero.
+{
+ const {lineup}=await import('../dist/lineups.mjs');
+ const kings={...state,queue:'5v5',map:'kings-row'};
+ const keys=group=>group.members.map(member=>member.hero.key);
+ const draft=(tank,other=[],variant=0)=>lineup(kings,catalog.heroes,[],variant,[tank,...other],'torbjorn');
+ const dive=draft('winston');
+ assert.equal(dive.name,'Dive');
+ assert.equal(draft('winston',[],1).name,'Dive');
+ assert.equal(dive.canAlternate,false);
+ assert.deepEqual(keys(dive.groups[1]),['torbjorn','tracer']);
+ assert.deepEqual(keys(dive.groups[2]),['ana','brigitte']);
+ const brawl=draft('reinhardt');
+ assert.equal(brawl.name,'Brawl');
+ assert.deepEqual(keys(brawl.groups[2]),['lucio','baptiste']);
+ const poke=draft('sigma',['widowmaker','zenyatta']);
+ assert.equal(poke.name,'Poke');
+ assert.deepEqual(new Set(keys(poke.groups[1])),new Set(['torbjorn','widowmaker']));
+ assert.deepEqual(new Set(keys(poke.groups[2])),new Set(['baptiste','zenyatta']));
+ const ownTank=lineup({...kings,role:'tank'},catalog.heroes,[],0,[],'winston');
+ assert.equal(ownTank.name,'Dive');
+ assert.deepEqual(keys(ownTank.groups[0]),['winston']);
+ const fit=(teammates,key,enemies=[])=>teamFit(teammates,enemies,key,undefined,'5v5');
+ assert(fit(['winston'],'ana').edge>fit(['winston'],'mercy').edge);
+ assert(fit(['reinhardt'],'lucio').edge>fit(['sigma'],'lucio').edge);
+ assert.deepEqual(fit(['reinhardt'],'ashe').gaps,[]);
+ assert(fit(['reinhardt'],'ashe',['pharah']).covered.some(pair=>pair.ally==='reinhardt'));
+ console.log('Verified 5v5 solo-tank identity, complementary supports, confirmed slots and observed-only threat coverage.');
+}

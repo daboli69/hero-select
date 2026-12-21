@@ -15,6 +15,8 @@ Chasing Shadows includes Hudson and the Blizzard World rework. The Season 6 tab 
 
 Desktop Quick pick shows portraits and assignments for the selected map. Change plans with the button on the map image. In Match view use **Pairings**. Click a portrait in your role to play that hero. Known allies occupy their slots and marked bans remove heroes. All 31 maps have two editorial plans. 5v5 has one tank, 6v6 Role uses 2–2–2, and Open starts at 2–2–2 with a flexible 1–3–2 alternative.
 
+In 5v5, dedicated solo-tank lineups pair DPS and supports around the tank's engage style and the map. Confirmed heroes keep their slots. Team switch rankings combine verified seasonal individual hero results with tactical ability combinations. CounterPickGG threat coverage contributes after opponents are entered.
+
 6v6 map picks prioritize positions in the two tactical plans. Ban suggestions prioritize map threats outside the planned lineup. Both use a small tier adjustment. No measured current-season 6v6 map, ban or pair rates were available. Only ranked hero observations with at least 80 weighted matches contribute. The displayed rate is weighted wins divided by weighted matches. For ranking, the deviation from 50% is shrunk toward even with 200 neutral matches and capped at ±10 percentage points. In-match 6v6 counter scoring uses 75% general matchup guidance and 25% map and tier fit before side adjustments. These editorial weights have no measured effect on wins.
 
 Run `python scripts/import-ranked-six.py` for a manual refresh of the Counterwatch segment starting December 9 UTC. Inspect the snapshot metadata and rerun the tests before publishing. Changing the season requires checking the new segment boundaries first.

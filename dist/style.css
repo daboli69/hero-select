@@ -870,3 +870,7 @@ button.plan-hero:hover,.plan-intro button:hover{border-color:var(--orange);backg
  body:not(.has-current):not(.has-enemies) #live-match #fight-check:not(:has(#fast-swaps:not([hidden]))){grid-template-columns:1fr}
  body:not(.has-current):not(.has-enemies) #live-match .desk-role>div{grid-template-columns:repeat(12,minmax(0,52px))}
 }
+
+@media(max-width:919px){
+ #pair-open-setup{display:none}
+}
