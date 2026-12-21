@@ -159,6 +159,12 @@ export function createCounterPanel({
   const notes=[good&&`Pairs well with ${hero(good.ally).name}`,weak&&`Weaker pairing with ${hero(weak.ally).name}`].filter(Boolean);
   return notes.join(' · ')||'No clear edge with these teammates.';
  }
+ function teamReason(pick){
+  const fit=pick?.fitGuide;
+  const gap=fit?.covered[0];
+  if(gap)return 'Covers '+hero(gap.ally).name+' against '+hero(gap.enemy).name;
+  return fit?.link||'';
+ }
  function ratedPairs(pick){
   return pick.pairs.filter(pair=>pair.enemy!==pick.hero.key&&pair.signal!==null);
  }
@@ -222,8 +228,9 @@ export function createCounterPanel({
   const status=$('#match-verdict');
   if(status.textContent!==message)status.textContent=message;
   const swap=enemies.length&&action==='consider'?alternative.hero:null;
+  const team=swap?teamReason(alternative):'';
   const decision=!enemies.length?'ready':swap?'swap':'stay';
-  const nextMarkup=`<div class="fit-hero" data-decision="${decision}"><img src="${(swap||own).image}" alt=""><div><strong>${escape(headline)}</strong><p>${escape(reason)}</p>${coverage}</div></div>
+  const nextMarkup=`<div class="fit-hero" data-decision="${decision}"><img src="${(swap||own).image}" alt=""><div><strong>${escape(headline)}</strong><p>${escape(reason)}</p>${team?`<p class="verdict-team">${escape(team)}</p>`:''}${coverage}</div></div>
    ${swap?`<button class="accept-swap" type="button" data-play="${swap.key}">I switched to ${escape(swap.name)}</button>`:''}
    ${metricBoxes(action==='consider'?alternative:pick)}${turretTip(getState(),own.key)}${evidence(action==='consider'?alternative:pick,result.sourceDates)}`;
   if(fitMarkup===nextMarkup)return;
@@ -286,14 +293,14 @@ export function createCounterPanel({
  }));
  // One portrait grid serves both teams. The mode decides which side a click edits.
  let deskMode='enemy';
- desk.innerHTML=`<div class="desk-mode"><span id="desk-hint">Click a portrait to add or remove an enemy</span>
+ desk.innerHTML=`<div class="desk-mode"><strong id="desk-hint">Click the enemy causing trouble</strong>
   <div class="desk-switch" role="group" aria-label="Portrait clicks edit">
    <button type="button" data-desk-mode="enemy" aria-pressed="true">Enemies</button>
-   <button type="button" data-desk-mode="ally" aria-pressed="false">Teammates <kbd class="team-key">T</kbd></button>
+   <button type="button" data-desk-mode="ally" aria-pressed="false">Teammates <span id="desk-ally-count"></span><kbd class="team-key">T</kbd></button>
   </div></div>`+deskHeroes.map(({role,heroes})=>`
   <div class="desk-role"><span>${roleName(role)}</span><div>${heroes.map(h=>`
    <button type="button" data-desk-hero="${h.key}" aria-label="${escape(h.name)}">
-    <img src="${h.image}" alt="">
+    <img src="${h.image}" alt=""><span class="portrait-name" aria-hidden="true">${escape(h.name)}</span>
    </button>`).join('')}</div></div>`).join('');
  const desktop=globalThis.matchMedia?.('(min-width: 920px)');
  function placeDeskControls(){
@@ -380,7 +387,7 @@ export function createCounterPanel({
   desk.classList?.toggle('ally-mode',deskMode==='ally');
   for(const b of desk.querySelectorAll?.('[data-desk-mode]')??[])b.setAttribute('aria-pressed',String(b.dataset.deskMode===deskMode));
   const hint=$('#desk-hint');
-  if(hint)hint.textContent=deskMode==='ally'?'Click a portrait to add or remove a teammate':'Click a portrait to add or remove an enemy';
+  if(hint)hint.textContent=deskMode==='ally'?'Click your teammates':'Click the enemy causing trouble';
   desk.setAttribute?.('aria-label',deskMode==='ally'?'Click portraits to add or remove teammates':'Click portraits to add or remove enemies');
   render();
  }
@@ -512,6 +519,9 @@ export function createCounterPanel({
   if(allies.some(key=>banned.includes(key))){allies=allies.filter(key=>!banned.includes(key));save()}
   if(banned.includes(current[state.role])){current[state.role]=null;save()}
   const enemies=comp.filter(Boolean),teammates=getAllies(),own=hero(getCurrent());
+  $('#desk-ally-count').textContent=teammates.length?'('+teammates.length+')':'';
+  $('#desk-team-line').textContent=teammates.length?'With '+teammates.map(key=>hero(key).name).join(', '):'';
+  $('#desk-team-line').hidden=!teammates.length;
   placeFightCheck(own);
   $('#train-hero').href='trainer.html'+(own?'?hero='+encodeURIComponent(own.key):'');
   const recent=read('hs-recent-enemies',[]).map(hero).filter(h=>h&&quickCandidate(h));
@@ -564,7 +574,7 @@ export function createCounterPanel({
    strip.innerHTML=options.length?`<div class="swap-title"><strong>${title}</strong><span>${roleName(state.role)} · General guide</span></div>
     <div class="swap-list">${options.map(p=>`<button type="button" data-play="${p.hero.key}">
      <img src="${p.hero.image}" alt=""><strong>${escape(p.hero.name)}</strong>
-     <small>${escape(enemyNotes(p))}</small>
+     <small>${escape(enemyNotes(p))}${teamReason(p)?`<span class="swap-team">${escape(teamReason(p))}</span>`:''}</small>
     </button>`).join('')}</div>`:
     '<small>No other qualifying picks. Check role, pool or rank filters.</small>';
   }
@@ -747,7 +757,7 @@ export function createCounterPanel({
   try{sessionStorage.removeItem('hs-recent-enemies')}catch{}
   previousEnemies=null;
   comp=rules().roles.map(()=>null);current={};allies=[];clearQuickSearch();
-  if(deskMode!=='enemy'){deskMode='enemy';desk.classList?.remove('ally-mode');for(const b of desk.querySelectorAll?.('[data-desk-mode]')??[])b.setAttribute('aria-pressed',String(b.dataset.deskMode==='enemy'));const hint=$('#desk-hint');if(hint)hint.textContent='Click a portrait to add or remove an enemy'}
+  if(deskMode!=='enemy'){deskMode='enemy';desk.classList?.remove('ally-mode');for(const b of desk.querySelectorAll?.('[data-desk-mode]')??[])b.setAttribute('aria-pressed',String(b.dataset.deskMode==='enemy'));const hint=$('#desk-hint');if(hint)hint.textContent='Click the enemy causing trouble'}
   save();
   try{sessionStorage.removeItem(storageKey('current'));sessionStorage.removeItem(storageKey('allies'))}catch{}
   render();onNewMatch();
@@ -777,5 +787,8 @@ export function createCounterPanel({
   }
   allies=next;save();if(refresh)render();
  }
- return {render,resumeFocus,newMatch,setTeammate,setCurrent,getCurrent,getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
+ return {render,resumeFocus,newMatch,showEnemies:()=>{
+  if(deskMode!=='enemy')setDeskMode('enemy');
+  if(desktop?.matches)$('#fight-check').scrollIntoView({block:'nearest'});
+ },setTeammate,setCurrent,getCurrent,getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
 }
