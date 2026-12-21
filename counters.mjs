@@ -1,10 +1,10 @@
-import {sixRecord} from './lineups.mjs?v=40';
-import {recommend,compareHero} from './recommend.mjs?v=40';
-import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=40';
+import {sixRecord} from './lineups.mjs?v=41';
+import {recommend,compareHero} from './recommend.mjs?v=41';
+import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=41';
 import {metricBoxes,evidence} from './recommend-ui.mjs?v=37';
 import {hudsonTactic} from './season.mjs?v=37';
 import {queueRules,slotLabel} from './queues.mjs';
-import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=40';
+import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=41';
 import counterpickData from './counterpick-data.mjs';
 // Curated ability interactions. These weights express tactical judgment, not measured odds.
 export const SLOT_ROLES=['tank','damage','damage','support','support'];

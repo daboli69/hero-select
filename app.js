@@ -1,23 +1,23 @@
-import {createProMeta} from './pro-meta.mjs?v=40';
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=40';
-import {teamPlan,mapOptions} from './lineups.mjs?v=40';
-import {createTankView} from './tank.mjs?v=40';
+import {createProMeta} from './pro-meta.mjs?v=41';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=41';
+import {teamPlan,mapOptions} from './lineups.mjs?v=41';
+import {createTankView} from './tank.mjs?v=41';
 import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs?v=37';
 import {createPerkPanel} from './perks.mjs?v=37';
-import {renderCarry} from './carry.mjs?v=40';
-import {createCounterLookup} from './counter-lookup.mjs?v=40';
-import {createBanPanel} from './bans.mjs?v=40';
-import {recommend} from './recommend.mjs?v=40';
+import {renderCarry} from './carry.mjs?v=41';
+import {createCounterLookup} from './counter-lookup.mjs?v=41';
+import {createBanPanel} from './bans.mjs?v=41';
+import {recommend} from './recommend.mjs?v=41';
 import {preMatchCard} from './recommend-ui.mjs?v=37';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=40';
-import {createFreshness} from './freshness.mjs?v=40';
+import {createCounterPanel} from './counters.mjs?v=41';
+import {createFreshness} from './freshness.mjs?v=41';
 import {createClimb} from './climb.mjs?v=37';
 import {climbTrack} from './climb-model.mjs?v=26';
-import {practiceBackups} from './practice-backups.mjs?v=40';
-import {torbBackups,torbContext} from './torb.mjs?v=40';
+import {practiceBackups} from './practice-backups.mjs?v=41';
+import {torbBackups,torbContext} from './torb.mjs?v=41';
 import {evidence} from './recommend-ui.mjs?v=37';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
@@ -46,7 +46,9 @@ function rememberRank(rank){
  loadStats();
 }
 function setMatchSide(side){
- state.side=['offense','defense'].includes(side)?side:'any';
+ const next=['offense','defense'].includes(side)?side:'any';
+ if(state.side!==next)variant=0;
+ state.side=next;
  persist();
  counterPanel?.render();
 }
@@ -79,7 +81,7 @@ function renderCarryView(){
 }
 let variant=0,planKey='',replace=null,styleKey='';
 function boardContext(){
- const key=[state.map,state.queue,state.side].join('/');
+ const key=[state.map,state.queue].join('/');
  if(key!==planKey){variant=0;planKey=key;replace=null}
  // A new team style shows its own plan first, even after browsing the alternative.
  // Seats chosen in the editor stay where they are.
@@ -266,7 +268,7 @@ function editSlot(key,seat,asSelf){
  const finish=pick=>{
   slotDialog.close();
   if(mine){
-   if(!current||key!==current)replace={...replace,self:key};
+   if(!current||key!==current)replace={...replace,self:key,selfSeat:seat};
    counterPanel.setCurrent(pick);
   }else{
    const slots={...replace?.slots};
@@ -374,7 +376,14 @@ $('#profile-open').onclick=()=>{
  if(!profile)$('#profile-tag').focus();
 };
 $('#profile-form').onsubmit=event=>{event.preventDefault();lookUp($('#profile-tag').value)};
+const pairingSide=$('#pairing-side');
+pairingSide.onchange=()=>{
+ setMatchSide(pairingSide.value);
+ drawBoard($('#pair-dialog .team-board'));
+};
 $('#pair-open').onclick=$('#pair-open-setup').onclick=()=>{
+ pairingSide.value=state.side;
+
  drawBoard($('#pair-dialog .team-board'));
  pairDialog.showModal();
 };

@@ -1,8 +1,8 @@
-import {lineup,mapOptions} from './lineups.mjs?v=40';
+import {lineup,mapOptions} from './lineups.mjs?v=41';
 import {roleNames} from './queues.mjs';
 import {escape} from './recommend-ui.mjs?v=37';
-import {recommend,DATA_SOURCES} from './recommend.mjs?v=40';
-import {getSidePlan} from './counter-lookup.mjs?v=40';
+import {recommend,DATA_SOURCES} from './recommend.mjs?v=41';
+import {getSidePlan} from './counter-lookup.mjs?v=41';
 import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=40';
 
 export function planFor({state,catalog,banned,allies,variant,current,replace,enemies}){
@@ -45,6 +45,7 @@ export function teamBoard(context){
  return `<div class="plan-intro" style="background-image:linear-gradient(90deg,#0c1320ef,#101928ad),url('${map.image}')">
   <small>${escape(map.name)} · ${map.gamemodes[0]}</small>
   <h3>${plan.known>=2?plan.label:team.name} <span>${team.shape}</span></h3>
+  ${state.side==='any'?'':`<small>${state.side==='offense'?'Attack':'Defense'}</small>`}
   <p>${team.team?"Set by your teammates · ":plan.known>=2?team.name+" template · ":""}${team.tip}</p>
   ${team.canAlternate===false?'':`<button type="button" data-variant="${1-variant}">Show ${team.other} ↔</button>`}
  </div><div class="plan-body">
