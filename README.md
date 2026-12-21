@@ -158,3 +158,11 @@ attribute an outcome to a hero in a swapped game.
 The December 12 UTC import includes 744 exact map tables, 24 tier tables and 24 all-map tier ban tables. The OWTICS filter identifies season 26, display season 6, launch split, ID `U2Vhc29uOlMyNk0w`. The importer and browser reject other or missing IDs. The source exposes neither a match count nor the exact observation cutoff. Fetch timestamps are visible under Data & method.
 
 Published snapshots require a manual update. Use a fresh HERO_STATS_CACHE directory to fetch new map records. Run `python scripts/import-blend-data.py season-only` and `scripts/import-ban-rates.py`, then verify with `node --test tests/*.test.mjs` and `python tests/season.browser.py SITE_URL`. Recheck the upstream ID and split before publishing a season rollover. OverFast, legacy snapshots and rolling Counterwatch extracts are excluded from the app's active data sources.
+
+## Map meta and OWCS
+
+The Map meta tab shows seasonal ranked picks for the selected map and a separate OWCS series log. Refresh the public OWCS series snapshot with `python scripts/import-owcs.py`. The December snapshot contains 299 completed series from the public schedule, all before Season 6. The archive is opt-in. The schedule gives series results without hero or perk telemetry. OWTracker is linked as a ranked reference.
+
+Populate `dist/owcs-observations.json` only with audited map records. Each entry in `maps` links to a schedule `series` ID and a catalog `map` key. Keep one record per played map, with `mapNumber` and a source permalink or VOD timestamp for auditing. List the two teams in schedule order. Each team's `heroes` contains every observed distinct hero used during that map. Set `complete` only when both teams' swaps are covered. The hero denominator is two team-maps per complete map. Each team's `perks` lists individual verified selections as objects with `hero`, `tier` (2 or 3), and `name`. Record a selection once per occurrence. Missing or unreadable choices stay out of the perk denominator. Current-season stats only join observations against the current-season series IDs. Do not import aggregate counts that lack dates, match IDs, or map attribution into this view.
+
+Run `python tests/pro-meta.browser.py SITE_URL` to check the production data and a separate simulated match with known hero and perk counts.
