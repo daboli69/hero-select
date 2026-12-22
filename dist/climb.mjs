@@ -1,7 +1,7 @@
 import {seasonId} from './season-scope.mjs';
 import {climbEstimate,climbTrack,rankLabel,rankPoints,results,tiers,validRank} from './climb-model.mjs?v=26';
 import {queues,roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=37';
+import {escape} from './recommend-ui.mjs?v=42';
 
 const storageKey='hs-climb-v1';
 const queueLabel=queue=>queues[queue??'5v5'].label;

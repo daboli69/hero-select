@@ -877,3 +877,16 @@ button.plan-hero:hover,.plan-intro button:hover{border-color:var(--orange);backg
 
 .pairing-side-label{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--text)}
 #pairing-side{padding:7px 10px;background:var(--panel);border:1px solid var(--line);border-radius:5px;color:var(--text)}
+
+.pick-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:4px;min-width:0}
+.fit-options>.pick-actions{flex:1 1 120px}
+.verdict-actions{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+#fight-check .pick-actions>.pass-hero,.pass-hero,.fit-options .pick-actions>.pass-hero{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;
+ min-height:32px;padding:4px 8px;border:1px solid #53657f;border-radius:5px;
+ background:#172333;color:#d6e3f4;font-size:.83rem;line-height:1.15;white-space:nowrap
+}
+.pass-hero:hover,#fight-check .pick-actions>.pass-hero:hover{color:white;border-color:var(--orange)}
+.passed-recommendations{display:flex;align-items:center;gap:8px;color:#c4d1e2;font-size:.85rem;grid-column:1/-1}
+.passed-recommendations[hidden]{display:none}
+.team-board>.passed-recommendations{padding:4px 14px 8px}

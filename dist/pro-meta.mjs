@@ -1,8 +1,8 @@
 import {dataForQueue} from './recommend.mjs?v=41';
 import {mapOptions} from './lineups.mjs?v=41';
 import {queueRules,roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=37';
-import {suggestedPerks} from './perks.mjs?v=37';
+import {escape} from './recommend-ui.mjs?v=42';
+import {suggestedPerks} from './perks.mjs?v=42';
 
 export const seriesSource='https://esports.overwatch.com/en-us/schedule';
 

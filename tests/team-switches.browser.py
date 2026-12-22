@@ -20,11 +20,11 @@ with sync_playwright() as pw:
         t.click('#match-focus-toggle')
         t.click('#pair-open')
         t.click('#pair-dialog [data-lock=winston]')
-        choices=f('#pair-dialog .fit-options button').evaluate_all('bs=>bs.map(b=>b.dataset.play)')
+        choices=f('#pair-dialog .fit-options [data-play]').evaluate_all('bs=>bs.map(b=>b.dataset.play)')
         t.keyboard.press('Escape')
         strip=f('#fast-swaps')
         def keys():
-            return strip.locator('button').evaluate_all('bs=>bs.map(b=>b.dataset.play)')
+            return strip.locator('[data-play]').evaluate_all('bs=>bs.map(b=>b.dataset.play)')
         expect(strip).to_be_in_viewport(ratio=1)
         expect(strip).to_contain_text('Team switches')
         expect(strip).to_contain_text('Attack')
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
         expect(strip).to_contain_text('Team switches')
         expect(f('#current-hero')).to_have_value('torbjorn')
         swap=keys()[0]
-        strip.locator('button').first.click()
+        strip.locator('[data-play]').first.click()
         expect(f('#current-hero')).to_have_value(swap)
         assert swap not in keys()
         t.click('#clear-enemies')

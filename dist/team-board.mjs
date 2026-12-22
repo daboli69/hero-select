@@ -1,17 +1,18 @@
 import {lineup,mapOptions} from './lineups.mjs?v=41';
 import {roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=37';
+import {escape,passButton,passedStatus} from './recommend-ui.mjs?v=42';
 import {recommend,DATA_SOURCES} from './recommend.mjs?v=41';
-import {getSidePlan} from './counter-lookup.mjs?v=41';
+import {getSidePlan} from './counter-lookup.mjs?v=42';
 import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=40';
 
-export function planFor({state,catalog,banned,allies,variant,current,replace,enemies}){
- const team=lineup(state,catalog.heroes,banned,variant,allies,current,replace);
+export function planFor({state,catalog,banned,allies,variant,current,replace,enemies,passed=[]}){
+ const skipped=passed.filter(key=>key!==current&&!allies.includes(key));
+ const team=lineup(state,catalog.heroes,[...banned,...skipped],variant,allies,current,replace);
  const plan=coach(state,catalog.heroes,allies,current,enemies,team.name);
  return {team,plan};
 }
 export function teamBoard(context){
- const {state,catalog,banned,allies,variant,current,replace,enemies,entries}=context;
+ const {state,catalog,banned,allies,variant,current,replace,enemies,entries,passed=[]}=context;
  const map=catalog.maps.find(m=>m.key===state.map);
  const {team,plan}=planFor(context);
  const format=state.queue==='5v5'?'5v5':state.queue==='6v6-role'?'6v6 Role':'6v6 Open';
@@ -20,7 +21,7 @@ export function teamBoard(context){
  if(enemies.length){
   const results=recommend({state,heroes:catalog.heroes,allies,banned,comp:enemies,
    pool:context.onlyPool,sidePlan:h=>getSidePlan(h,state.side,map.gamemodes[0])});
-  picks=results.picks.filter(p=>p.hero.key!==current).slice(0,3);
+  picks=results.picks.filter(p=>p.hero.key!==current&&!passed.includes(p.hero.key)).slice(0,3);
  }else if(allies.length)picks=teamSwitches(context);
  const pairs=key=>personalPairs(state,key,allies,entries).map(x=>name(x.ally)+' · '+x.wins+' wins in '+x.n+' games').join(' / ');
  const actual=current&&pairs(current);
@@ -36,7 +37,7 @@ export function teamBoard(context){
   const gap=fit?.covered[0];
   const reason=!enemies.length?p.reason:gap?(enemies.length?'Cover ':'If ')+name(gap.enemy)+(enemies.length?' for ':' pressures ')+name(gap.ally):
    p.good?.length?'Into '+name(p.good[0].enemy):p.reason||'Map and rank fit';
-  return `<button data-play="${p.hero.key}"><img src="${p.hero.image}" alt=""><span><b>${name(p.hero.key)}</b> ${Number.isFinite(rate)?rate.toFixed(1)+'% '+(row?'pooled 6v6':'map'):'Guide'}<small>${reason}</small></span></button>`;
+  return `<div class="pick-actions"><button data-play="${p.hero.key}"><img src="${p.hero.image}" alt=""><span><b>${name(p.hero.key)}</b> ${Number.isFinite(rate)?rate.toFixed(1)+'% '+(row?'pooled 6v6':'map'):'Guide'}<small>${reason}</small></span></button>${passButton(p.hero)}</div>`;
  }).join('')}</div>`:''}
  <details class="fit-source"><summary>Why these picks · ${actual||'Team fit is a tactical estimate'}</summary>
  <p>Season 6 · ${format} · ${escape(state.rank)}. ${state.queue==='5v5'?'OWTICS map and tier results where available.':'Counterwatch tier results pool both queues and all maps.'} Side and team adjustments are tactical. Win rates describe individual heroes and do not predict the benefit of switching. CounterPickGG rates threats at 3/10 or lower for a teammate and replies at 7/10 or higher. ${state.queue==='5v5'?'5v5 uses those matchups after you enter opponents. Before that, ally fit comes from complementary hero abilities.':'Before enemies are known, these are possible threats.'} Only confirmed teammates affect scores. No verified season-specific pro lineups or rank pair rates.</p>
@@ -60,7 +61,7 @@ export function teamBoard(context){
    <img src="${hero.image}" alt=""><b>${escape(hero.name)}</b>
    <span>${locked?'Teammate':own?'You':job}</span>
   </button><button class="edit-slot" ${confirm?"data-lock":"data-edit-slot"}="${hero.key}" aria-label="${confirm?"Confirm teammate":"Change"} ${escape(hero.name)}">${quickAdd?'Change hero':own||locked?'Change':confirm?'✓ Confirm':'Replace'}</button></div>`;
- }).join('')}</div></div>`).join('')}</div></div>${advice}`;
+ }).join('')}</div></div>`).join('')}</div></div>${advice}${passed.length?`<div class="passed-recommendations">${passedStatus(passed.map(key=>catalog.heroes.find(hero=>hero.key===key)))}</div>`:''}`;
 }
 
 export function votes(state,catalog,keys){
@@ -88,13 +89,13 @@ export function sixCards(state,roster,blocked,pool,all,saveButton,variant,allies
    <img src="${hero.image}" alt="">
    <div><strong>${escape(hero.name)}</strong><p>${reason}</p>
    <small>${record?`${record.rate.toFixed(1)}% pooled 6v6 WR · ≈${Math.round(record.sample)} weighted matches`:'Tactical pick · Limited rank sample'}</small></div>
-   <div>${saveButton(hero.key)}<button type="button" class="play-hero" data-play="${hero.key}" aria-label="Play ${escape(hero.name)}">Play</button></div>
+   <div>${saveButton(hero.key)}<button type="button" class="play-hero" data-play="${hero.key}" aria-label="Play ${escape(hero.name)}">Play</button>${passButton(hero)}</div>
   </article>`).join('')||'<p>No eligible heroes. Check your pool and bans.</p>'};
 }
 
 // Before opponents are known, compare legal picks against the confirmed team.
 // The side adjustment is a tactical weight. It never changes displayed rates.
-export function teamSwitches({state,catalog,banned,allies,current,variant=0,onlyPool=null}){
+export function teamSwitches({state,catalog,banned,allies,current,variant=0,onlyPool=null,passed=[]}){
  const map=catalog.maps.find(m=>m.key===state.map);
  const sidePlan=h=>getSidePlan(h,state.side,map.gamemodes[0]);
  const pool=onlyPool?[...onlyPool,current]:null;
@@ -108,7 +109,7 @@ export function teamSwitches({state,catalog,banned,allies,current,variant=0,only
     return {...p,sidePlan:side,score:side ? .9*p.score+.1*side.fit : p.score};
    }).sort((a,b)=>b.score-a.score);
  }
- return options.filter(p=>p.hero.key!==current).slice(0,3).map(p=>{
+ return options.filter(p=>p.hero.key!==current&&!passed.includes(p.hero.key)).slice(0,3).map(p=>{
   const fit=p.fitGuide||p.fit;
   const gap=fit?.covered[0];
   const ally=catalog.heroes.find(h=>h.key===gap?.ally);
@@ -127,8 +128,8 @@ export function switchStrip(context){
  const side={offense:'Attack',defense:'Defense',any:'Any side'}[state.side]||'Any side';
  const rank=state.rank[0].toUpperCase()+state.rank.slice(1);
  return `<div class="swap-title"><strong>Team switches</strong><span>${escape(map.name)} · ${side} · ${rank}</span></div>
-  ${picks.length?`<div class="swap-list">${picks.map(p=>`<button type="button" data-play="${p.hero.key}" aria-label="Switch to ${escape(p.hero.name)}">
+  ${picks.length?`<div class="swap-list">${picks.map(p=>`<div class="pick-actions"><button type="button" data-play="${p.hero.key}" aria-label="Switch to ${escape(p.hero.name)}">
    <img src="${p.hero.image}" alt=""><strong>${escape(p.hero.name)}</strong>
-   <small>${escape(p.reason)} · ${p.stat}</small></button>`).join('')}</div>`:
+   <small>${escape(p.reason)} · ${p.stat}</small></button>${passButton(p.hero)}</div>`).join('')}</div>`:
   '<small>No eligible alternatives. Check the pool, bans and rank filters.</small>'}`;
 }

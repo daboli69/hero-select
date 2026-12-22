@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     find('[data-group]').tap()
     slots=find('#enemy-slots .filled')
     expect(slots).to_have_count(3)
-    expect(find('#fast-swaps button').first).to_be_in_viewport()
+    expect(find('#fast-swaps [data-play]').first).to_be_in_viewport()
     search.fill('mercy sigma')
     search.press('Enter')
     expect(find('#quick-enemy-status')).to_contain_text('No changes')
@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         expect(find('#enemy-dialog')).to_be_visible()
     find('#multi-done').tap()
     expect(slots).to_have_count(2)
-    cards=find('#fast-swaps button')
+    cards=find('#fast-swaps [data-play]')
     assert 1<=cards.count()<=3
     expect(cards.first).to_be_in_viewport(ratio=1)
     expect(find('#fast-swaps')).to_contain_text('Pharah')

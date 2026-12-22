@@ -1,7 +1,7 @@
 import {sixRecord} from './lineups.mjs?v=41';
 import {recommend,compareHero} from './recommend.mjs?v=41';
-import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=41';
-import {metricBoxes,evidence} from './recommend-ui.mjs?v=37';
+import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=42';
+import {metricBoxes,evidence,passButton} from './recommend-ui.mjs?v=42';
 import {hudsonTactic} from './season.mjs?v=37';
 import {queueRules,slotLabel} from './queues.mjs';
 import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=41';
@@ -86,7 +86,7 @@ export function getSourcedCounters({comp,heroes,role,stats=[],pool=null,data=cou
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function createCounterPanel({
  catalog,getState,getStats,getTierStats=()=>[],getPool,onSave,getBanned=()=>[],
- getProtected=()=>[],onContextChange=()=>{},onNewMatch=()=>{},onSideChange=()=>{}
+ getPassed=()=>[],getProtected=()=>[],onContextChange=()=>{},onNewMatch=()=>{},onSideChange=()=>{}
 }){
  const roster=catalog.enemyHeroes||catalog.heroes;
  const $=s=>document.querySelector(s);
@@ -231,7 +231,7 @@ export function createCounterPanel({
   const team=swap?teamReason(alternative):'';
   const decision=!enemies.length?'ready':swap?'swap':'stay';
   const nextMarkup=`<div class="fit-hero" data-decision="${decision}"><img src="${(swap||own).image}" alt=""><div><strong>${escape(headline)}</strong><p>${escape(reason)}</p>${team?`<p class="verdict-team">${escape(team)}</p>`:''}${coverage}</div></div>
-   ${swap?`<button class="accept-swap" type="button" data-play="${swap.key}">I switched to ${escape(swap.name)}</button>`:''}
+   ${swap?`<div class="verdict-actions"><button class="accept-swap" type="button" data-play="${swap.key}">I switched to ${escape(swap.name)}</button>${passButton(swap)}</div>`:''}
    ${metricBoxes(action==='consider'?alternative:pick)}${turretTip(getState(),own.key)}${evidence(action==='consider'?alternative:pick,result.sourceDates)}`;
   if(fitMarkup===nextMarkup)return;
   fitMarkup=nextMarkup;
@@ -556,14 +556,15 @@ export function createCounterPanel({
   const isTorb=own?.key==='torbjorn'&&torbContext(state);
   const usingPool=!!own&&saved.some(key=>hero(key)?.role===state.role);
   const currentPick=result.all.find(p=>p.hero.key===own?.key);
-  const picksForVerdict=result.picks.filter(p=>p.hero.key===own?.key||
+  const availablePicks=result.picks.filter(p=>p.hero.key===own?.key||!getPassed().includes(p.hero.key));
+  const picksForVerdict=availablePicks.filter(p=>p.hero.key===own?.key||
    (isTorb?(!usingPool||saved.includes(p.hero.key))&&torbSwapAllowed(currentPick,p):!usingPool||saved.includes(p.hero.key)));
   const comparison=compareHero({...result,picks:picksForVerdict},own?.key);
   renderFit(result,own,comparison,enemies,usingPool);
   $('#counter-context').textContent=enemies.length?'Swap options':'';
   $('#switch-verdict').hidden=!!own||!enemies.length;
   $('#switch-verdict').textContent='Choose your hero above to compare it with these options.';
-  const picks=result.picks.filter(p=>p.hero.key!==own?.key);
+  const picks=availablePicks.filter(p=>p.hero.key!==own?.key);
   const strip=$('#fast-swaps');
   strip.hidden=!enemies.length||!compact;
   if(!strip.hidden){
@@ -573,10 +574,10 @@ export function createCounterPanel({
    const options=(edges.length?edges:available).slice(0,3);
    const title=edges.length?'Counter picks':'Alternatives · no clear edge';
    strip.innerHTML=options.length?`<div class="swap-title"><strong>${title}</strong><span>${roleName(state.role)} · General guide</span></div>
-    <div class="swap-list">${options.map(p=>`<button type="button" data-play="${p.hero.key}">
+    <div class="swap-list">${options.map(p=>`<div class="pick-actions"><button type="button" data-play="${p.hero.key}">
      <img src="${p.hero.image}" alt=""><strong>${escape(p.hero.name)}</strong>
      <small>${escape(enemyNotes(p))}${teamReason(p)?`<span class="swap-team">${escape(teamReason(p))}</span>`:''}</small>
-    </button>`).join('')}</div>`:
+    </button>${passButton(p.hero)}</div>`).join('')}</div>`:
     '<small>No other qualifying picks. Check role, pool or rank filters.</small>';
   }
   if(!focusedMatch)$('#counter-results').innerHTML=!enemies.length?'':picks.length?picks.slice(0,3).map((p,i)=>`
@@ -585,7 +586,7 @@ export function createCounterPanel({
     ${metricBoxes(p)}<p class="counter-coverage">${escape(enemyNotes(p))}</p>
     ${teammates.length?`<p class="counter-caution">${escape(allyNotes(p))}</p>`:''}
     ${p.sidePlan?.label?`<p class="counter-caution">${escape(p.sidePlan.label)} on ${escape(state.side)}</p>`:''}
-    <button class="play-hero" data-play="${p.hero.key}">Use ${escape(p.hero.name)}</button>
+    <button class="play-hero" data-play="${p.hero.key}">Use ${escape(p.hero.name)}</button>${passButton(p.hero)}
     ${evidence(p,result.sourceDates)}
    </article>`).join(''):'<div class="counter-empty"><strong>No qualifying swap with these filters.</strong></div>';
   if($('#enemy-dialog').open)renderPicker();
