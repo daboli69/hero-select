@@ -1,5 +1,5 @@
 import {createProMeta} from './pro-meta.mjs?v=42';
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=42';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=43';
 import {teamPlan,mapOptions} from './lineups.mjs?v=41';
 import {createTankView} from './tank.mjs?v=41';
 import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
@@ -272,12 +272,17 @@ document.addEventListener('click',event=>{
  const key=pass?.dataset.passHero;
  if(pass&&(!hero(key)||key===counterPanel.getCurrent()||passedHeroes.includes(key)))return;
  const keyboard=event.detail===0;
+ const pairingBoard=event.target.closest('#team-board');
  if(pass)passedHeroes=[...passedHeroes,key];
  else passedHeroes=passedHeroes.slice(0,-1);
  savePasses();
  counterPanel.render();
  if(pairDialog.open)drawBoard($('#pair-dialog .team-board'));
- if(keyboard)document.querySelector(pairDialog.open?'#pair-dialog [data-undo-pass]':'#passed-recommendations [data-undo-pass]')?.focus({preventScroll:true});
+ if(keyboard){
+  const scope=pairDialog.open?pairDialog:pairingBoard||$('#passed-recommendations');
+  const next=scope.querySelector('[data-undo-pass]')||pairingBoard?.querySelector('[data-pass-hero]');
+  (next||(pairDialog.open?$('#pairing-side'):null))?.focus({preventScroll:true});
+ }
 });
 proMeta=createProMeta({root:$('#meta-view'),catalog:cat,getState:()=>state,getCurrent:()=>counterPanel.getCurrent(),saveButton,setMap:selectMap});
 const slotDialog=$('#slot-dialog');

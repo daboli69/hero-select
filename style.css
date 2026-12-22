@@ -890,3 +890,8 @@ button.plan-hero:hover,.plan-intro button:hover{border-color:var(--orange);backg
 .passed-recommendations{display:flex;align-items:center;gap:8px;color:#c4d1e2;font-size:.85rem;grid-column:1/-1}
 .passed-recommendations[hidden]{display:none}
 .team-board>.passed-recommendations{padding:4px 14px 8px}
+
+.plan-slot .slot-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px}
+.plan-slot.confirmed .slot-actions{grid-template-columns:1fr}
+.slot-actions .pass-hero{min-height:28px;padding:4px 6px;border-radius:0 0 5px 0}
+.slot-actions .edit-slot:has(+ .pass-hero){border-bottom-right-radius:0}

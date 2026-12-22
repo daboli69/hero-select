@@ -60,7 +60,8 @@ export function teamBoard(context){
   return `<div class="plan-slot ${locked||own?'confirmed':''}"><button class="plan-hero" type="button" ${canPlay?'data-play':quickAdd?'data-lock':'data-edit-slot'}="${hero.key}" aria-label="${canPlay?'Play':quickAdd?'Add teammate':'Edit'} ${escape(hero.name)}">
    <img src="${hero.image}" alt=""><b>${escape(hero.name)}</b>
    <span>${locked?'Teammate':own?'You':job}</span>
-  </button><button class="edit-slot" ${confirm?"data-lock":"data-edit-slot"}="${hero.key}" aria-label="${confirm?"Confirm teammate":"Change"} ${escape(hero.name)}">${quickAdd?'Change hero':own||locked?'Change':confirm?'✓ Confirm':'Replace'}</button></div>`;
+  </button><div class="slot-actions"><button class="edit-slot" ${confirm?"data-lock":"data-edit-slot"}="${hero.key}" aria-label="${confirm?"Confirm teammate":"Change"} ${escape(hero.name)}">${quickAdd?'Change hero':own||locked?'Change':confirm?'✓ Confirm':'Replace'}</button>
+   ${own||locked?'':passButton(hero)}</div></div>`;
  }).join('')}</div></div>`).join('')}</div></div>${advice}${passed.length?`<div class="passed-recommendations">${passedStatus(passed.map(key=>catalog.heroes.find(hero=>hero.key===key)))}</div>`:''}`;
 }
 
