@@ -1,24 +1,24 @@
-import {createProMeta} from './pro-meta.mjs?v=41';
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=41';
+import {createProMeta} from './pro-meta.mjs?v=42';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=42';
 import {teamPlan,mapOptions} from './lineups.mjs?v=41';
 import {createTankView} from './tank.mjs?v=41';
 import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs?v=37';
-import {createPerkPanel} from './perks.mjs?v=37';
-import {renderCarry} from './carry.mjs?v=41';
-import {createCounterLookup} from './counter-lookup.mjs?v=41';
-import {createBanPanel} from './bans.mjs?v=41';
+import {createPerkPanel} from './perks.mjs?v=42';
+import {renderCarry} from './carry.mjs?v=42';
+import {createCounterLookup} from './counter-lookup.mjs?v=42';
+import {createBanPanel} from './bans.mjs?v=42';
 import {recommend} from './recommend.mjs?v=41';
-import {preMatchCard} from './recommend-ui.mjs?v=37';
+import {preMatchCard,passButton,passedStatus} from './recommend-ui.mjs?v=42';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=41';
+import {createCounterPanel} from './counters.mjs?v=42';
 import {createFreshness} from './freshness.mjs?v=41';
-import {createClimb} from './climb.mjs?v=37';
+import {createClimb} from './climb.mjs?v=42';
 import {climbTrack} from './climb-model.mjs?v=26';
 import {practiceBackups} from './practice-backups.mjs?v=41';
 import {torbBackups,torbContext} from './torb.mjs?v=41';
-import {evidence} from './recommend-ui.mjs?v=37';
+import {evidence} from './recommend-ui.mjs?v=42';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -31,6 +31,17 @@ let counterPanel,banPanel,counterLookup,tankView,perkPanel,freshnessPanel,climb;
 
 const defaultMapPickCount=6;
 let showAllMapPicks=false;
+const passKey='hs-match-passes';
+let passedHeroes=[];
+function restorePasses(){
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(passKey));
+  if(Array.isArray(saved))passedHeroes=saved.filter(key=>hero(key));
+ }catch{}
+}
+function savePasses(){
+ try{sessionStorage.setItem(passKey,JSON.stringify(passedHeroes))}catch{}
+}
 let timer;function toast(t){$('#toast').textContent=t;$('#toast').classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>$('#toast').classList.remove('visible'),2200)}
 const hero=k=>cat.heroes.find(h=>h.key===k),map=()=>cat.maps.find(m=>m.key===state.map);
 const pct=n=>Number(n).toFixed(1)+'%';
@@ -88,7 +99,7 @@ function boardContext(){
  const style=cat?teamPlan(state,cat.heroes,counterPanel?.getAllies()||[],counterPanel?.getCurrent()):'';
  if(style!==styleKey){if(style)variant=0;styleKey=style}
  return {state,catalog:cat,banned:banPanel.getBanned(),allies:counterPanel?.getAllies()||[],
-  onlyPool:$('#counter-only-pool').checked?pool:null,current:counterPanel?.getCurrent(),enemies:counterPanel?.getEnemies()||[],variant,replace};
+  onlyPool:$('#counter-only-pool').checked?pool:null,current:counterPanel?.getCurrent(),passed:passedHeroes,enemies:counterPanel?.getEnemies()||[],variant,replace};
 }
 function drawBoard(target){
  const entries=read('hs-climb-v1',{})?.entries;
@@ -100,7 +111,7 @@ function renderPicks(){
  const six=!queueRules(state.queue).official;
  $('#top-picks').classList.toggle('six-grid',six);
  if(six){
-  const cards=sixCards(state,cat.heroes,[...allies,...banPanel.getBanned()],$('#only-pool').checked?pool:null,showAllMapPicks,saveButton,variant,allies,counterPanel?.getEnemies()||[]);
+  const cards=sixCards(state,cat.heroes,[...allies,...banPanel.getBanned(),...passedHeroes],$('#only-pool').checked?pool:null,showAllMapPicks,saveButton,variant,allies,counterPanel?.getEnemies()||[]);
   $('#data-status').textContent='Tactical map picks · '+title(state.rank)+' · Season 6 ranked 6v6 rates across all maps and both queues';
   $('#top-picks').innerHTML=cards.html;
   const toggle=$('#map-picks-toggle');
@@ -111,7 +122,7 @@ function renderPicks(){
   return;
  }
  const blend=recommend({state,heroes:cat.heroes,allies,mapStats:stats,tierStats,pool:$('#only-pool').checked?pool:null,banned:banPanel?.getBanned()||[]});
-const filtered=blend.picks;
+const filtered=blend.picks.filter(p=>!passedHeroes.includes(p.hero.key));
 $('#data-status').textContent=blend.all.some(p=>p.primaryMap)?
  `Season 6 · ${title(state.rank)} · OWTICS map import ${blend.sourceDates.owticsMap.slice(0,10)}`:
  'No verified Season 6 rates for this selection. Choose your hero and add enemies for general counter advice.';
@@ -157,6 +168,10 @@ function syncMatchPanels(focused){
  perkPanel?.render();
  if(view==='counters')counterLookup.refresh();
  const ctx=boardContext(),live=$('#live-plan');
+ const passStatus=$('#passed-recommendations');
+ passStatus.hidden=!passedHeroes.length;
+ const passMarkup=passedHeroes.length?passedStatus(passedHeroes.map(hero)):'';
+ if(passStatus.innerHTML!==passMarkup)passStatus.innerHTML=passMarkup;
  if(!ctx.current&&replace?.self)replace.self=null;
  live.hidden=!ctx.current;
  if(ctx.current){
@@ -171,7 +186,7 @@ function syncMatchPanels(focused){
  renderProfilePicks(ctx);
  if(focused)return;
  const setup=JSON.stringify([state,counterPanel?.getCurrent(),counterPanel?.getAllies(),
-  banPanel.getBanned(),banPanel.getProtected(),ctx.enemies,ctx.onlyPool,pool,$('#only-pool').checked]);
+  banPanel.getBanned(),banPanel.getProtected(),ctx.enemies,ctx.onlyPool,passedHeroes,pool,$('#only-pool').checked]);
  const hasEnemies=!!counterPanel?.getEnemyCount();
  if(previousSetup!==setup)renderPicks();
  if(previousSetup!==setup||hadEnemies!==hasEnemies)banPanel.render();
@@ -188,17 +203,18 @@ const ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function renderProfilePicks(ctx=boardContext()){
  const box=$('#profile-picks');
  if(!box)return;
- const picks=profile?personalPicks(profile,contextOrder(ctx),{exclude:[...ctx.allies,...ctx.banned]}):[];
+ const picks=profile?personalPicks(profile,contextOrder(ctx),{exclude:[...ctx.allies,...ctx.banned,...ctx.passed.filter(key=>key!==ctx.current)]}):[];
  box.hidden=!picks.length;
  if(!picks.length){box.innerHTML='';return}
  const scope=ctx.enemies.length?'vs these enemies':ctx.allies.length?'with this team':'on this map';
  box.innerHTML=`<div class="swap-title"><strong>Your heroes</strong><span>${esc(profile.name)} · competitive record</span></div>
-  <div class="swap-list">${picks.map(p=>`<button type="button" data-play="${p.hero.key}" aria-label="${p.hero.key===ctx.current?'Playing':'Switch to'} ${esc(p.hero.name)}">
+  <div class="swap-list">${picks.map(p=>`<div class="pick-actions"><button type="button" data-play="${p.hero.key}" aria-label="${p.hero.key===ctx.current?'Playing':'Switch to'} ${esc(p.hero.name)}">
    <img src="${p.hero.image}" alt=""><strong>${esc(p.hero.name)}</strong>
-   <small>${p.hero.key===ctx.current?'Playing · ':''}${Math.round(p.mine.winrate)}% in ${p.mine.games} games<br>${ordinal(p.contextRank)} ${scope}</small></button>`).join('')}</div>`;
+   <small>${p.hero.key===ctx.current?'Playing · ':''}${Math.round(p.mine.winrate)}% in ${p.mine.games} games<br>${ordinal(p.contextRank)} ${scope}</small></button>${p.hero.key===ctx.current?'':passButton(p.hero)}</div>`).join('')}</div>`;
 }
 function resetMatch(){
  variant=0;replace=null;previousSetup='';
+ passedHeroes=[];savePasses();
  banPanel.reset();
  state.side='any';
  persist();
@@ -246,9 +262,23 @@ function switchView(next){
 }
 function renderMaps(){const q=$('#map-search').value.toLowerCase().replace(/[’']/g,'');const maps=cat.maps.filter(m=>(mode==='All'||m.gamemodes.includes(mode))&&m.name.toLowerCase().replace(/[’']/g,'').includes(q));$('#map-options').innerHTML=maps.length?maps.map(m=>`<button class="map-option ${m.key===state.map?'current':''}" data-map="${m.key}" style="background-image:url('${m.image}')"><span>${esc(m.name)}</span></button>`).join(''):'<p>No maps match your search.</p>';$('#recent-maps').innerHTML=recent.slice(0,4).filter(k=>cat.maps.some(m=>m.key===k)).map(k=>`<button class="recent-chip" data-map="${k}">◷ ${esc(cat.maps.find(m=>m.key===k).name)}</button>`).join('');$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode))}
 function openMaps(){mode='All';$('#map-search').value='';renderMaps();$('#map-dialog').showModal();$('#map-search').focus()}
-async function init(){cat=await (await fetch('catalog.json?v=26')).json();state.role=Object.hasOwn(roleNames,state.role)?state.role:'damage';state.queue=Object.hasOwn(queues,state.queue)?state.queue:'5v5';if(!cat.maps.some(m=>m.key===state.map))state.map='kings-row';if(!cat.ranks.includes(state.rank))state.rank='gold';if(!['pc','console'].includes(state.platform))state.platform='pc';if(!['americas','europe','asia'].includes(state.region))state.region='americas';pool=Array.isArray(pool)?pool.filter(k=>hero(k)):[];tankView=createTankView({root:$('#tank-view'),heroes:cat.heroes,getState:()=>state,mapName:()=>map().name,seed:()=>({allies:counterPanel?.getAllies()||[],enemies:counterPanel?.getEnemies()||[]})});counterLookup=createCounterLookup({roster:cat.enemyHeroes,getRank:()=>state.rank,maps:cat.maps,getContext:()=>state,onSideChange:setMatchSide,getMatch:()=>({current:counterPanel?.getCurrent(),allies:counterPanel?.getAllies(),banned:banPanel?.getBanned(),mapStats:stats,tierStats})});banPanel=createBanPanel({catalog:cat,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getCurrent:()=>counterPanel?.getCurrent()||null,getEnemyCount:()=>counterPanel?.getEnemyCount()||0,getAllies:()=>counterPanel?.getAllies()||[],getVariant:()=>variant,getReplacement:()=>replace,onChange:()=>render()});counterPanel=createCounterPanel({catalog:cat,getBanned:()=>banPanel.getBanned(),getProtected:()=>banPanel.getProtected(),onContextChange:syncMatchPanels,onNewMatch:resetMatch,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getPool:()=>pool,onSideChange:setMatchSide,onSave:k=>{if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}});$('#rank').innerHTML=cat.ranks.map(r=>`<option value="${r}">${title(r)}</option>`).join('');$('#map-filters').innerHTML=['All',...new Set(cat.maps.flatMap(m=>m.gamemodes))].map(m=>`<button data-mode="${m}">${title(m)}</button>`).join('');
+async function init(){cat=await (await fetch('catalog.json?v=26')).json();state.role=Object.hasOwn(roleNames,state.role)?state.role:'damage';state.queue=Object.hasOwn(queues,state.queue)?state.queue:'5v5';if(!cat.maps.some(m=>m.key===state.map))state.map='kings-row';if(!cat.ranks.includes(state.rank))state.rank='gold';if(!['pc','console'].includes(state.platform))state.platform='pc';if(!['americas','europe','asia'].includes(state.region))state.region='americas';pool=Array.isArray(pool)?pool.filter(k=>hero(k)):[];restorePasses();tankView=createTankView({root:$('#tank-view'),heroes:cat.heroes,getState:()=>state,mapName:()=>map().name,seed:()=>({allies:counterPanel?.getAllies()||[],enemies:counterPanel?.getEnemies()||[]})});counterLookup=createCounterLookup({roster:cat.enemyHeroes,getRank:()=>state.rank,maps:cat.maps,getContext:()=>state,onSideChange:setMatchSide,getMatch:()=>({current:counterPanel?.getCurrent(),allies:counterPanel?.getAllies(),banned:banPanel?.getBanned(),mapStats:stats,tierStats})});banPanel=createBanPanel({catalog:cat,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getCurrent:()=>counterPanel?.getCurrent()||null,getEnemyCount:()=>counterPanel?.getEnemyCount()||0,getAllies:()=>counterPanel?.getAllies()||[],getVariant:()=>variant,getReplacement:()=>replace,onChange:()=>render()});counterPanel=createCounterPanel({catalog:cat,getPassed:()=>passedHeroes,getBanned:()=>banPanel.getBanned(),getProtected:()=>banPanel.getProtected(),onContextChange:syncMatchPanels,onNewMatch:resetMatch,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getPool:()=>pool,onSideChange:setMatchSide,onSave:k=>{if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}});$('#rank').innerHTML=cat.ranks.map(r=>`<option value="${r}">${title(r)}</option>`).join('');$('#map-filters').innerHTML=['All',...new Set(cat.maps.flatMap(m=>m.gamemodes))].map(m=>`<button data-mode="${m}">${title(m)}</button>`).join('');
 climb=createClimb({root:$('#climb-view'),catalog:cat,getContext:()=>({...state,hero:counterPanel.getCurrent(),allies:counterPanel.getAllies()})});
 const pairDialog=$('#pair-dialog');
+document.addEventListener('click',event=>{
+ const pass=event.target.closest('[data-pass-hero]');
+ const undo=event.target.closest('[data-undo-pass]');
+ if(!pass&&!undo)return;
+ const key=pass?.dataset.passHero;
+ if(pass&&(!hero(key)||key===counterPanel.getCurrent()||passedHeroes.includes(key)))return;
+ const keyboard=event.detail===0;
+ if(pass)passedHeroes=[...passedHeroes,key];
+ else passedHeroes=passedHeroes.slice(0,-1);
+ savePasses();
+ counterPanel.render();
+ if(pairDialog.open)drawBoard($('#pair-dialog .team-board'));
+ if(keyboard)document.querySelector(pairDialog.open?'#pair-dialog [data-undo-pass]':'#passed-recommendations [data-undo-pass]')?.focus({preventScroll:true});
+});
 proMeta=createProMeta({root:$('#meta-view'),catalog:cat,getState:()=>state,getCurrent:()=>counterPanel.getCurrent(),saveButton,setMap:selectMap});
 const slotDialog=$('#slot-dialog');
 function palette(heroes,attribute,selected=[]){

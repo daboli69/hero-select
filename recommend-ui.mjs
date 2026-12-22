@@ -15,4 +15,15 @@ export function evidence(p,dates={}){
   <p>${p.scopeNotes.map(escape).join('<br>')}</p></details>`;
 }
 export function metricBoxes(p){return `<div class="blend-metrics"><span title="${escape(p.primaryMap?.source||'Unavailable')}"><strong>${pct(p.primaryMap?.rate)}</strong><small>MAP WR</small></span><span title="${escape(p.primaryTier?.source||'Unavailable')}"><strong>${pct(p.primaryTier?.rate)}</strong><small>TIER WR</small></span></div>`}
-export function preMatchCard(p,i,saveButton,dates,queue){const patch=patchSummary(p.hero.key,queue);return `<article class="hero-card ${i===0?'best':''}"><div class="hero-art"><img src="${p.hero.image}" alt="${escape(p.hero.name)}"><span class="card-tag">${i===0?'BEST BALANCE':'ALTERNATIVE'}</span>${saveButton(p.hero.key,'card-save')}</div><div class="hero-info"><h3>${escape(p.hero.name)}</h3>${metricBoxes(p)}${patch?`<p class="patch-highlight">Season 6 · ${escape(patch)}</p>`:''}<button class="play-hero" data-play="${p.hero.key}">Play ${escape(p.hero.name)}</button>${evidence(p,dates)}</div></article>`}
+export function preMatchCard(p,i,saveButton,dates,queue){const patch=patchSummary(p.hero.key,queue);return `<article class="hero-card ${i===0?'best':''}"><div class="hero-art"><img src="${p.hero.image}" alt="${escape(p.hero.name)}"><span class="card-tag">${i===0?'BEST BALANCE':'ALTERNATIVE'}</span>${saveButton(p.hero.key,'card-save')}</div><div class="hero-info"><h3>${escape(p.hero.name)}</h3>${metricBoxes(p)}${patch?`<p class="patch-highlight">Season 6 · ${escape(patch)}</p>`:''}<button class="play-hero" data-play="${p.hero.key}">Play ${escape(p.hero.name)}</button>${passButton(p.hero)}${evidence(p,dates)}</div></article>`}
+
+export function passButton(hero){
+ return `<button type="button" class="pass-hero" data-pass-hero="${hero.key}" aria-label="Pass on ${escape(hero.name)}">Pass</button>`;
+}
+
+export function passedStatus(heroes){
+ const last=heroes.at(-1);
+ if(!last)return '';
+ return `<span>Passed ${heroes.length===1?escape(last.name):heroes.length+' heroes'}</span>
+  <button type="button" class="pass-hero" data-undo-pass aria-label="Undo pass on ${escape(last.name)}">Undo</button>`;
+}
