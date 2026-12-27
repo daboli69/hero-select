@@ -1,3 +1,4 @@
+import {answers,review} from './review.mjs?v=48';
 import {seasonGames,issues,summarize,heroHistory} from './competition.mjs?v=47';
 import {seasonId} from './season-scope.mjs';
 import {climbEstimate,climbTrack,rankLabel,rankPoints,results,tiers,validRank} from './climb-model.mjs?v=26';
@@ -19,7 +20,7 @@ export function createClimb({root,catalog,getContext}){
   if(Array.isArray(stored?.entries)&&stored.targets)data=stored;
  }catch{}
  let editing=null,renderedContext;
- const contextKey=({queue,role,map,rank,hero})=>[queue,role,map,rank,hero].join(':');
+ const contextKey=({queue,role,map,rank,hero,side,enemies})=>[queue,role,map,rank,hero,side,enemies].join(':');
  const roster=catalog.enemyHeroes??catalog.heroes;
  const hero=key=>roster.find(entry=>entry.key===key);
  const map=key=>catalog.maps.find(entry=>entry.key===key)?.name??'Map unavailable';
@@ -41,14 +42,34 @@ export function createClimb({root,catalog,getContext}){
   <label>Change shown (± points) <input name="change" type="number" min="-500" max="500" placeholder="Optional"></label>
   <label>Started on <select name="hero"></select></label>
   <label>Switched to <select name="swap"></select></label>
+  <div id="switch-review" hidden>
+   <label>Last switch from <select name="before"></select></label>
+   <label>Against <select name="opponent"></select></label>
+   <label>Did the switch solve the problem? <select name="answer"><option value="">Skip</option>${Object.entries(answers).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+  </div>
   <fieldset id="game-issues"><legend>What gave you trouble? · optional</legend>${Object.entries(issues).map(([k,[label]])=>`<label><input type="checkbox" name="issue" value="${k}">${label}</label>`).join('')}</fieldset>
   <button type="submit">Save match</button><button type="button" id="climb-cancel" hidden>Cancel edit</button>
  </form>
  <p id="climb-message" role="status"></p>
- <section id="review-patterns"></section><section aria-labelledby="climb-games-title"><h2 id="climb-games-title">Recent games</h2><div id="climb-games"></div></section>
+ <section id="weekly-review"></section><section id="review-patterns"></section><section aria-labelledby="climb-games-title"><h2 id="climb-games-title">Recent games</h2><div id="climb-games"></div></section>
  <section aria-labelledby="climb-heroes-title"><h2 id="climb-heroes-title">Hero results</h2><div id="climb-heroes"></div></section>`;
  const $=selector=>root.querySelector(selector);
  const form=$('#climb-form'),targetForm=$('#climb-target');
+ let snapshot;
+ function updateSwitch(){
+  const {hero:started,swap,before,opponent,answer}=form.elements;
+  $('#switch-review').hidden=!swap.value;
+  const valid=snapshot?.to===swap.value;
+  before.value=valid?snapshot.from:started.value;
+  const targets=valid?snapshot.enemies||[]:[];
+  opponent.innerHTML='<option value="">No specific enemy</option>'+[...roster].sort((a,b)=>Number(targets.includes(b.key))-Number(targets.includes(a.key))||a.name.localeCompare(b.name))
+   .map(h=>`<option value="${h.key}">${escape(h.name)}${targets.includes(h.key)?' · spotted':''}</option>`).join('');
+  opponent.value=valid?snapshot.target??'':'';
+  answer.value=valid?snapshot.answer??'':'';
+ }
+ form.elements.hero.onchange=()=>{snapshot=null;updateSwitch()};
+ form.elements.swap.onchange=updateSwitch;
+ form.elements.before.onchange=()=>{snapshot=null;form.elements.answer.value='';form.elements.opponent.value=''};
  function save(next){
   try{localStorage.setItem(storageKey,JSON.stringify(next))}
   catch{$('#climb-message').textContent='Could not save this entry in your browser.';return false}
@@ -81,10 +102,11 @@ export function createClimb({root,catalog,getContext}){
   targetForm.elements.tier.value=target.tier;
   targetForm.elements.division.value=target.division;
   $('#climb-games').innerHTML=previous.length?previous.slice(-15).reverse().map(entry=>`<div class="climb-row"><span><strong>${capital(entry.result)} · ${rankLabel(entry.rank)} · ${entry.rank.progress}%</strong>
-   <small>${date(entry.at)} · ${escape(map(entry.map))}${entry.allies?.length?' · With '+entry.allies.map(k=>escape(hero(k)?.name??'')).join(', '):''} · ${escape(hero(entry.hero)?.name??'Hero unlogged')}${entry.swap?' → '+escape(hero(entry.swap)?.name??'Hero unlogged'):''}
+   <small>${date(entry.at)} · ${escape(map(entry.map))}${entry.allies?.length?' · With '+entry.allies.map(k=>escape(hero(k)?.name??'')).join(', '):''} · ${escape(hero(entry.hero)?.name??'Hero unlogged')}${entry.switchLog?.from&&entry.switchLog.from!==entry.hero?' → '+escape(hero(entry.switchLog.from)?.name??''):''}${entry.swap?' → '+escape(hero(entry.swap)?.name??'Hero unlogged'):''}
    ${(entry.issues||[]).map(k=>issues[k]?.[0]).filter(Boolean).join(" · ")} ${Number.isFinite(entry.change)?' · '+(entry.change>=0?'+':'')+entry.change+' points':''}</small></span>
    <button type="button" data-climb-edit="${escape(entry.id)}" aria-label="Edit ${entry.result} on ${escape(map(entry.map))}">Edit</button></div>`).join(''):'<p>No matches logged on this ladder.</p>';
   const recent=seasonGames(context,previous);
+  $('#weekly-review').innerHTML=review(recent,context,roster,map);
   const trends=Object.entries(issues).map(([k,[name,tip]])=>({name,tip,...summarize(recent.filter(g=>g.issues?.includes(k)))}));
   for(const side of ['offense','defense']){
    trends.push({name:side==='offense'?'Attacking':'Defending',tip:'Review your opening angle on this side.',...summarize(recent.filter(g=>g.side===side))});
@@ -94,7 +116,7 @@ export function createClimb({root,catalog,getContext}){
   $('#review-patterns').innerHTML='<h2>Review patterns</h2>'+ (patterns.map(s=>`<p><strong>${s.name}</strong> · ${format(s)} ${s.rate<.5?s.tip:''}</p>`).join('')||'<p>Log five decisive games with the same tag or side to see a pattern.</p>')+'<small>Season 6 · same role and queue. These are game results by reported situation, not causes. Side means the last selected side. Intervals use the Wilson method.</small>';
   const counts=new Map();
   for(const entry of previous){
-   for(const key of new Set([entry.hero,entry.swap].filter(Boolean))){
+   for(const key of new Set([entry.hero,entry.switchLog?.from,entry.swap].filter(Boolean))){
     const count=counts.get(key)??{win:0,loss:0,draw:0,swaps:0};
     count[entry.result]++;
     if(entry.swap)count.swaps++;
@@ -118,9 +140,12 @@ export function createClimb({root,catalog,getContext}){
   form.elements.progress.value=initial.progress;
   form.elements.result.value=entry?.result??'';
   form.elements.change.value=entry?.change??'';
-  const switched=!entry&&match.first&&match.hero&&match.first!==match.hero;
+  snapshot=match.switchLog?.map===match.map&&match.switchLog.to===(entry?match.swap:match.hero)?match.switchLog:null;
+  const switched=!entry&&match.first&&match.hero&&(match.first!==match.hero||snapshot);
+  form.elements.before.innerHTML='<option value="">Unknown</option>'+options;
   form.elements.hero.value=(switched?match.first:match.hero)??'';
   form.elements.swap.value=switched?match.hero:entry?.swap??'';
+  updateSwitch();
   if(switched)$('#climb-context').textContent+=' · Check the first and last heroes before saving.';
   for(const box of form.querySelectorAll('[name=issue]'))box.checked=entry?.issues?.includes(box.value)??false;
   $('#climb-form-title').textContent=entry?'Edit match':'Log a match';
@@ -141,12 +166,18 @@ export function createClimb({root,catalog,getContext}){
   if(!validRank(rank)||!results.includes(values.get('result')))return;
   const change=values.get('change')===''?null:Number(values.get('change'));
   const started=values.get('hero')||null,swapped=values.get('swap')||null;
-  if(swapped&&swapped===started){
+  const from=values.get('before')||null;
+  if(swapped&&swapped===from){
    $('#climb-message').textContent='Choose a different hero for the swap.';
    return;
   }
   const entry={season:seasonId,id:editing??crypto.randomUUID(),at:editing?match.at:new Date().toISOString(),queue:match.queue??'5v5',role:match.role,map:match.map,
    result:values.get('result'),rank,change,hero:started,swap:swapped,side:match.side||'any',
+   enemies:match.enemies??[],
+   switchLog:swapped&&from?{
+    ...(snapshot?.to===swapped&&snapshot.from===from?snapshot:{}),from,to:swapped,map:match.map,
+    target:values.get('opponent')||null,answer:values.get('answer')||null
+   }:null,
    issues:values.getAll('issue').filter(k=>Object.hasOwn(issues,k)),
    allies:started===match.hero&&!swapped?(match.allies??[]).filter(k=>k!==started):[]};
   const entries=editing?data.entries.map(game=>game.id===editing?entry:game):[...data.entries,entry];
