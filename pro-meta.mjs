@@ -1,8 +1,9 @@
-import {dataForQueue} from './recommend.mjs?v=44';
-import {mapOptions} from './lineups.mjs?v=41';
+import {rankedContext,mapDifference} from './rank-context.mjs?v=45';
+import {dataForQueue} from './recommend.mjs?v=45';
+import {mapOptions} from './lineups.mjs?v=45';
 import {queueRules,roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=42';
-import {suggestedPerks} from './perks.mjs?v=42';
+import {escape} from './recommend-ui.mjs?v=45';
+import {suggestedPerks} from './perks.mjs?v=45';
 
 export const seriesSource='https://esports.overwatch.com/en-us/schedule';
 
@@ -90,7 +91,7 @@ export function createProMeta({root,catalog,getState,getCurrent,saveButton,setMa
    if(!response.ok)throw new Error('Public snapshot unavailable');
    return response.json();
   };
-  pending=Promise.all([get('owcs-series.json?v=38'),get('owcs-observations.json?v=38')]).then(([schedule,observations])=>{
+  pending=Promise.all([get('owcs-series.json?v=45'),get('owcs-observations.json?v=38')]).then(([schedule,observations])=>{
    snapshot={...schedule,observations:observations.maps};
   }).catch(()=>{snapshot=false}).finally(()=>{pending=null;render()});
  }
@@ -125,7 +126,8 @@ export function createProMeta({root,catalog,getState,getCurrent,saveButton,setMa
   root.querySelector('#meta-picks').innerHTML=picks.map(p=>`<article class="meta-pick">
    <button type="button" data-meta-hero="${p.hero.key}"><img src="${p.hero.image}" alt=""><b>${escape(p.hero.name)}</b></button>
    <div><strong>${p.ranked?`${pct(p.ranked.rate)} map WR · ${pct(p.ranked.pick)} pick rate`:p.record?`${pct(p.record.rate)} pooled rank WR`:'Tactical pick'}</strong>
-   <small>${p.ranked?`${pct(p.ranked.tier)} all-map rank WR`:p.record?`≈${Math.round(p.record.sample)} weighted matches`:''}</small>
+   <small>${p.ranked?`${pct(p.ranked.tier)} all-map rank WR · ${mapDifference(p.ranked.rate,p.ranked.tier)}`:p.record?`≈${Math.round(p.record.sample)} weighted matches`:''}</small>
+   ${p.ranked&&rankedContext(state,p.hero.key)?`<small>${rankedContext(state,p.hero.key)} · comparison only</small>`:''}
    <p>${escape(p.reason||'Review a replay for repeatable angles and exits.')}</p></div>
    ${saveButton(p.hero.key)}</article>`).join('')||'<p>No eligible picks for these filters.</p>';
   const matches=archive.checked?series.filter(row=>!row.season6):current;

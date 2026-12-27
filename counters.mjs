@@ -1,12 +1,12 @@
 import {createFight,tune} from './fight.mjs?v=44';
-import {sixRecord,mapOptions} from './lineups.mjs?v=41';
-import {recommend,compareHero} from './recommend.mjs?v=44';
-import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=44';
-import {metricBoxes,evidence,passButton} from './recommend-ui.mjs?v=42';
-import {hudsonTactic} from './season.mjs?v=37';
+import {sixRecord,mapOptions} from './lineups.mjs?v=45';
+import {recommend,compareHero} from './recommend.mjs?v=45';
+import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=45';
+import {metricBoxes,evidence,passButton} from './recommend-ui.mjs?v=45';
+import {hudsonTactic} from './season.mjs?v=45';
 import {queueRules,slotLabel} from './queues.mjs';
-import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=44';
-import counterpickData from './counterpick-data.mjs';
+import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=45';
+import counterpickData from './counterpick-data.mjs?v=45';
 // Curated ability interactions. These weights express tactical judgment, not measured odds.
 export const SLOT_ROLES=['tank','damage','damage','support','support'];
 export const SLOT_NAMES=['Tank','DPS 1','DPS 2','Support 1','Support 2'];
@@ -631,7 +631,7 @@ export function createCounterPanel({
   if(!opener.hidden){
    const options=picks.slice(0,4);
    opener.innerHTML='<h2>Opening picks</h2><p>'+escape(roleName(state.role))+' · '+(context.sided&&state.side!=='any'?(state.side==='defense'?'Defense':'Attack'):'Map fit')+' · Select your hero</p>'+options.map(p=>
-    `<div><button data-play="${p.hero.key}"><img src="${p.hero.image}" alt=""><strong>${escape(p.hero.name)}</strong><small>${escape([p.mapRate!=null?p.mapRate.toFixed(1)+'% map WR':'Tactical fit',p.sidePlan?.label,...p.reasons].filter(Boolean).join(' · '))}</small></button>${passButton(p.hero)}</div>`).join('')+(options.length?'':'No eligible picks. Check filters and bans.');
+    `<div><button data-play="${p.hero.key}"><img src="${p.hero.image}" alt=""><strong>${escape(p.hero.name)}</strong><small>${escape([p.mapRate!=null?p.mapRate.toFixed(1)+'% map WR'+(result.sourceDates.owticsMap!==result.sourceDates.owtics?' · '+result.sourceDates.owticsMap.slice(0,10):''):'Tactical fit',p.sidePlan?.label,...p.reasons].filter(Boolean).join(' · '))}</small></button>${passButton(p.hero)}</div>`).join('')+(options.length?'':'No eligible picks. Check filters and bans.');
   }
   const strip=$('#fast-swaps');
   if(strip.dataset)strip.dataset.tuned=active?'yes':'no';

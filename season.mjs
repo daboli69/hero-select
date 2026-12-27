@@ -1,10 +1,10 @@
-import changes from './patch-data.mjs?v=37';
+import changes from './patch-data.mjs?v=45';
 import {queueRules,roleNames} from './queues.mjs';
 
 export const season = {
  name:'Season 6 · Chasing Shadows',
  date:'2026-12-08',
- latestBalance:'December 18, 2026',
+ latestBalance:'December 23, 2026 · Includes Dec 8 addendum',
  roleQueueTestEnd:'January 4, 2027',
  source:'https://overwatch.blizzard.com/en-us/news/patch-notes/live/2026/12/',
  mapUpdate:'Blizzard World has new routes and high ground on A, shorter sightlines and more cover on B, and a new high-ground route on C.'

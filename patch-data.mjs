@@ -156,6 +156,9 @@ export default {
   ],
   "junker-queen": [
    "Dec 18 · Carnage · Cooldown 7 → 9 seconds"
+  ],
+  "orisa": [
+   "Dec 8 addendum · Javelin Spin · Initial contact knockback 18 → 12"
   ]
  },
  "6v6": {
@@ -168,7 +171,8 @@ export default {
    "Limit Break · Activation overhealth 250 → 150",
    "Portable Fusion Repeater · Maximum spread 1.75 → 1.6 degrees",
    "Portable Fusion Repeater · Spread recovery 1 second → 0.4 seconds",
-   "Portable Fusion Repeater · Spread recovery rate 1 → 3 degrees per second"
+   "Portable Fusion Repeater · Spread recovery rate 1 → 3 degrees per second",
+   "Dec 8 addendum · Base health 275 → 250"
   ],
   "dva": [
    "Dec 18 · Mech base health 350 → 325, total health 600 → 575",
@@ -250,7 +254,8 @@ export default {
    "Dec 18 · Barrier Field · Regeneration rate 180 → 150",
    "Dec 8 · Rocket Hammer · Damage 100 → 90",
    "Dec 8 · Rocket Hammer · Knockback removed",
-   "Dec 8 · Fire Strike · Damage 125 → 100"
+   "Dec 8 · Fire Strike · Damage 125 → 100",
+   "Dec 8 addendum · Base health 325 → 300"
   ],
   "roadhog": [
    "Dec 18 · Take a Breather · Resource drain rate 50 → 33",
@@ -284,7 +289,8 @@ export default {
   "wrecking-ball": [
    "Adaptive Barrier - Major Perk Removed",
    "Steamroller - Minor -> Major Perk. Roll impact bonus damage to Tanks 100% → 80%",
-   "Pack Rat - Minor Perk New. Health packs heal for an additional 100 health"
+   "Pack Rat - Minor Perk New. Health packs heal for an additional 100 health",
+   "Dec 8 addendum · Adaptive Shield duration 7 → 6 seconds · Piledriver cooldown 10 → 8 seconds · Fireball damage 60 → 50"
   ],
   "zarya": [
    "Base health 225 → 200",
@@ -302,7 +308,8 @@ export default {
    "Dec 8 · Dancing Blaze · Damage 50 → 40",
    "Dec 8 · Dancing Blaze · Healing per hit 25 → 15",
    "Dec 8 · Vermillion Ascent · Explosion damage 165 → 140",
-   "Dec 8 · Vermillion Ascent · Vertical knockback 10 → 6"
+   "Dec 8 · Vermillion Ascent · Vertical knockback 10 → 6",
+   "Dec 8 addendum · Vermillion Ascent · Minimum explosion damage 90 → 65"
   ],
   "ashe": [
    "Dec 18 · Dynamite · Damage over time 100 → 90",
@@ -364,7 +371,8 @@ export default {
    "Dec 8 · Concussion Mine · Explosion damage 120 → 100",
    "Dec 8 · Frag Launcher · Horizontal knockback 5 → 4",
    "Dec 8 · Frag Launcher · Vertical knockback 8 → 5",
-   "Dec 8 · Frag Launcher · Impact damage 45 → 40"
+   "Dec 8 · Frag Launcher · Impact damage 45 → 40",
+   "Dec 8 addendum · Concussion Mine · Minimum explosion damage 55 → 50"
   ],
   "mei": [
    "Base health 300 → 250",
@@ -447,7 +455,8 @@ export default {
    "Drill Dash · Damage over time 60 → 45",
    "Burrow · Maximum damage 110 → 100",
    "Burrow · Horizontal knockback 5 → 3",
-   "Tectonic Shock · Damage 130 → 115"
+   "Tectonic Shock · Damage 130 → 115",
+   "Dec 8 addendum · Burrow · Minimum damage 55 → 50"
   ],
   "widowmaker": [
    "Dec 18 · Base health 200 → 175",
@@ -495,7 +504,8 @@ export default {
    "Base health 250 → 200",
    "Solar Rifle · Primary fire damage 75 → 65",
    "Solar Rifle · Secondary fire healing per second 115 → 100",
-   "Captive Sun · Sunstruck explosion damage 160 → 140"
+   "Captive Sun · Sunstruck explosion damage 160 → 140",
+   "Dec 8 addendum · Solar Rifle · Minimum damage 25 → 15"
   ],
   "jetpack-cat": [
    "Base health 200 → 175",

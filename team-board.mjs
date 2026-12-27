@@ -1,9 +1,9 @@
-import {lineup,mapOptions} from './lineups.mjs?v=41';
+import {lineup,mapOptions} from './lineups.mjs?v=45';
 import {roleNames} from './queues.mjs';
-import {escape,passButton,passedStatus} from './recommend-ui.mjs?v=42';
-import {recommend,DATA_SOURCES} from './recommend.mjs?v=44';
-import {getSidePlan} from './counter-lookup.mjs?v=44';
-import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=40';
+import {escape,passButton,passedStatus} from './recommend-ui.mjs?v=45';
+import {recommend,DATA_SOURCES} from './recommend.mjs?v=45';
+import {getSidePlan} from './counter-lookup.mjs?v=45';
+import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=45';
 
 export function planFor({state,catalog,banned,allies,variant,current,replace,enemies,passed=[]}){
  const skipped=passed.filter(key=>key!==current&&!allies.includes(key));
@@ -82,7 +82,7 @@ export function votes(state,catalog,keys,comfort={}){
    const adjustment=comfort[key]>=1&&comfort[key]<=5?(comfort[key]-3)*(measured ? .6 : .04):0;
    return {key,rate:measured?rate:null,fit,score:baseScore<0?-1:Math.max(0,baseScore+adjustment)};
   }).sort((a,b)=>b.score-a.score);
-  return {map,...ranked[0],backup:ranked[1]?.score>=0?ranked[1].key:null};
+  return {map,...ranked[0],imported:tier?.[map.key]?.retrievedAt?.slice(0,10),backup:ranked[1]?.score>=0?ranked[1].key:null};
  }).filter(v=>v.score>=0).sort((a,b)=>b.score-a.score);
 }
 export function sixCards(state,roster,blocked,pool,all,saveButton,variant,allies,enemies){
