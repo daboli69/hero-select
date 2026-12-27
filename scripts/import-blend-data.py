@@ -36,7 +36,7 @@ def fetch_ow(job):
  region,rank,mapkey=job;tier='GRANDMASTER_AND_CHAMPION' if rank=='grandmaster' else rank.upper();path='map/'+mapkey if mapkey else 'hero';url='https://owtics.gg/en-US/'+path+'.data?region='+REGIONS[region]+'&tier='+tier
  cache=CACHE/(region+'-'+rank+'-'+(mapkey or 'all')+'.json')
  try:
-  if cache.exists():d=json.load(open(cache))
+  if os.environ.get("HERO_STATS_REPLAY")=="1" and cache.exists():d=json.load(open(cache))
   else:
    raw=curl(url);a=json.JSONDecoder().raw_decode(raw)[0];x=unflatten(a);route=x['app/routes/map.$slug' if mapkey else 'app/routes/hero']['data'];d=route;cache.write_text(json.dumps(d))
   data=query_data(d,'GetMapBySlug' if mapkey else 'GetHeroesStatistics')
@@ -78,6 +78,16 @@ if __name__=='__main__':
     key=HERO.get(norm(v['hero']['slug']));t=next((t for t in v['tiers'] if t['tier']==tier),None)
     if key and t:rows.append([key,t['winRate'],t['pickRate']])
    assert rows;result[region][rank]['all']={'rows':rows,'tier':tier,'season':d['filter']['season']['id']}
+ # Keep the last valid season slice when upstream returns stale or missing data.
+ target=OUT/'owtics-data.mjs'
+ if errors and target.exists():
+  old=json.loads(target.read_text().removeprefix('export default ').strip().rstrip(';'))
+  for region,rank,key,_ in errors:
+   record=old['regions'].get(region,{}).get(rank,{}).get(key)
+   if record and record.get('season')==EXPECTED_SEASON and record.get('rows'):
+    result[region][rank][key]={**record,'retrievedAt':record.get('retrievedAt',old['retrievedAt'])}
+ if n==len(errors) or os.environ.get("HERO_STATS_REPLAY")=="1":
+  raise ValueError('No fresh map import. Existing snapshot left intact.')
  (OUT/'owtics-data.mjs').write_text('export default '+json.dumps(out,separators=(',',':'))+';\n')
  print('OWTICS snapshot saved;',n-len(errors),'valid exact-filter slices',flush=True)
  if 'season-only' in sys.argv:raise SystemExit

@@ -15,8 +15,8 @@ with sync_playwright() as pw:
     f=page.locator
     expect(f('#data-status')).to_contain_text('Season 6')
     checks=page.evaluate("""async ()=>{
-      const ow=(await import('./owtics-data.mjs?v=37')).default;
-      const bans=(await import('./banrate-data.mjs?v=37')).default;
+      const ow=(await import('./owtics-data.mjs?v=45')).default;
+      const bans=(await import('./banrate-data.mjs?v=45')).default;
       const slices=Object.values(ow.regions).flatMap(r=>Object.values(r).flatMap(t=>Object.values(t)));
       const tiers=Object.values(bans.regions).flatMap(r=>Object.values(r));
       const region=ow.regions.americas.platinum;
@@ -24,12 +24,12 @@ with sync_playwright() as pw:
        ...['kings-row','all'].map(k=>region[k].rows.find(r=>r[0]==='torbjorn')[1].toFixed(1)+'%')];
     }""")
     dates=page.evaluate("""async ()=>{
-      const ow=(await import('./owtics-data.mjs?v=37')).default;
-      const six=(await import('./ranked-six.mjs?v=37')).default;
+      const ow=(await import('./owtics-data.mjs?v=45')).default;
+      const six=(await import('./ranked-six.mjs?v=45')).default;
       return [ow.retrievedAt.slice(0,10), six.generatedAt.slice(0,10),
         ow.regions.americas.bronze.colosseo.retrievedAt?.slice(0,10)];
     }""")
-    assert dates[0]>='2026-12-20' and dates[1]>='2026-12-20',dates
+    assert dates[0]>='2026-12-27' and dates[1]>='2026-12-27',dates
     assert dates[2] is None or dates[2]<=dates[0],dates
     assert checks[:3]==[768,24,['U2Vhc29uOlMyNk0w']],checks
     row=f('#ranking tr').filter(has_text='Torbjörn')

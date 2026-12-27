@@ -1,25 +1,25 @@
 import {seasonId} from './season-scope.mjs';
-import {createProMeta} from './pro-meta.mjs?v=44';
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=44';
-import {teamPlan,mapOptions} from './lineups.mjs?v=41';
-import {createTankView} from './tank.mjs?v=41';
+import {createProMeta} from './pro-meta.mjs?v=45';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=45';
+import {teamPlan,mapOptions} from './lineups.mjs?v=45';
+import {createTankView} from './tank.mjs?v=45';
 import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
 import {queueRules,queues,roleNames} from './queues.mjs';
-import {season,renderSeason} from './season.mjs?v=37';
-import {createPerkPanel} from './perks.mjs?v=42';
-import {renderCarry} from './carry.mjs?v=44';
-import {createCounterLookup} from './counter-lookup.mjs?v=44';
-import {createBanPanel} from './bans.mjs?v=44';
-import {recommend} from './recommend.mjs?v=44';
-import {preMatchCard,passButton,passedStatus} from './recommend-ui.mjs?v=42';
+import {season,renderSeason} from './season.mjs?v=45';
+import {createPerkPanel} from './perks.mjs?v=45';
+import {renderCarry} from './carry.mjs?v=45';
+import {createCounterLookup} from './counter-lookup.mjs?v=45';
+import {createBanPanel} from './bans.mjs?v=45';
+import {recommend} from './recommend.mjs?v=45';
+import {preMatchCard,passButton,passedStatus} from './recommend-ui.mjs?v=45';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=44';
-import {createFreshness} from './freshness.mjs?v=44';
-import {createClimb} from './climb.mjs?v=42';
+import {createCounterPanel} from './counters.mjs?v=45';
+import {createFreshness} from './freshness.mjs?v=45';
+import {createClimb} from './climb.mjs?v=45';
 import {climbTrack} from './climb-model.mjs?v=26';
-import {practiceBackups} from './practice-backups.mjs?v=44';
-import {torbBackups,torbContext} from './torb.mjs?v=44';
-import {evidence} from './recommend-ui.mjs?v=42';
+import {practiceBackups} from './practice-backups.mjs?v=45';
+import {torbBackups,torbContext} from './torb.mjs?v=45';
+import {evidence} from './recommend-ui.mjs?v=45';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -347,8 +347,8 @@ function renderVotes(){
   const games=history.filter(e=>e.map===v.map.key);
   v.record=games.length?' · You '+['win','loss','draw'].map(r=>games.filter(e=>e.result===r).length).join('–'):'';
  }
- $('#vote-results').innerHTML=ranked.length?'<h3>Vote priority · Best favorite on each map</h3><div>'+ranked.map(({map,key,rate,fit,backup,record},i)=>
-  `<button type="button" data-vote-map="${map.key}" style="background-image:linear-gradient(90deg,#0b101cf5,#0b101cb8),url('${map.image}')"><img src="${hero(key).image}" alt=""><span>${i+1}. ${esc(map.name)}<small>${esc(hero(key).name)} · ${rate!==null?rate.toFixed(1)+'% map WR':fit.reason.split(' · ')[0]}${backup?' · Alt '+esc(hero(backup).name):''}${record}</small></span></button>`).join('')+'</div><p>Choose a map to use it in Hero Select. Unrated maps without a tactical match are omitted.</p>':keys.length?'<p>No eligible favorites with coverage here. Check bans or select more heroes.</p>':'<p>Click a hero to see the strongest map votes.</p>';
+ $('#vote-results').innerHTML=ranked.length?'<h3>Vote priority · Best favorite on each map</h3><div>'+ranked.map(({map,key,rate,fit,backup,record,imported},i)=>
+  `<button type="button" data-vote-map="${map.key}" style="background-image:linear-gradient(90deg,#0b101cf5,#0b101cb8),url('${map.image}')"><img src="${hero(key).image}" alt=""><span>${i+1}. ${esc(map.name)}<small>${esc(hero(key).name)} · ${rate!==null?rate.toFixed(1)+'% map WR':fit.reason.split(' · ')[0]}${backup?' · Alt '+esc(hero(backup).name):''}${record}${imported?' · '+esc(imported):''}</small></span></button>`).join('')+'</div><p>Choose a map to use it in Hero Select. Unrated maps without a tactical match are omitted.</p>':keys.length?'<p>No eligible favorites with coverage here. Check bans or select more heroes.</p>':'<p>Click a hero to see the strongest map votes.</p>';
 }
 $('#ballot').onchange=e=>{if(e.target.value)ballot.push(e.target.value);renderVotes()};
 $('#ballot').onclick=e=>{if(e.target.dataset.ballot){ballot=ballot.filter(k=>k!==e.target.dataset.ballot);renderVotes()}};

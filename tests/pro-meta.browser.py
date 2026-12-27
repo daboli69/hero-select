@@ -15,6 +15,8 @@ with sync_playwright() as play:
     page.select_option('#meta-map', 'numbani')
     page.select_option('#meta-hero', 'torbjorn')
     expect(page.locator('#meta-picks')).to_contain_text('map WR')
+    expect(page.locator('#meta-picks')).to_contain_text('pp vs all maps')
+    expect(page.locator('#meta-picks')).to_contain_text('ranked 5v5 since 2026-12-19')
     expect(page.locator('#meta-pro-rate')).to_contain_text('No verified pro pick rate')
     expect(page.locator('#meta-perks')).to_contain_text('Kit guidance')
     expect(page.locator('#meta-perks progress')).to_have_count(0)
