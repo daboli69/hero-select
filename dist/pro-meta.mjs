@@ -1,4 +1,4 @@
-import {dataForQueue} from './recommend.mjs?v=41';
+import {dataForQueue} from './recommend.mjs?v=44';
 import {mapOptions} from './lineups.mjs?v=41';
 import {queueRules,roleNames} from './queues.mjs';
 import {escape} from './recommend-ui.mjs?v=42';

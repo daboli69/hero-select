@@ -31,7 +31,7 @@ with sync_playwright() as p:
         page.keyboard.type('rein ana')
         page.keyboard.press('Enter')
         expect(f('#enemy-slots .filled')).to_have_count(4)
-        for selector in ['#clear-enemies','#current-fit .fit-hero','#fast-swaps button:first-child','#match-focus-toggle']:
+        for selector in ['#clear-enemies','#current-fit .fit-hero','#fast-swaps .pick-actions:first-child [data-play]','#match-focus-toggle']:
             expect(f(selector)).to_be_in_viewport(ratio=1)
         assert f('#current-fit').bounding_box()['x'] > f('#desk-roster').bounding_box()['x']
         f('#match-focus-toggle').click()

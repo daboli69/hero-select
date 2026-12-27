@@ -30,7 +30,7 @@ export function scoreMatchup(enemy,candidate,ratings,matchups,queue) {
  ]);
  return {enemy,cp:Number.isFinite(cp)?cp:null,cwScore,cwUsers:communityPair?.users??null,signal};
 }
-export function recommend({state,heroes,comp=[],allies=[],mapStats=[],tierStats=[],pool=null,banned=[],minimum=state.minimum??48,data=dataForQueue(state.queue),sidePlan=()=>null}) {
+export function recommend({state,heroes,comp=[],priority=null,allies=[],mapStats=[],tierStats=[],pool=null,banned=[],minimum=state.minimum??48,data=dataForQueue(state.queue),sidePlan=()=>null}) {
  // Untagged API records and previous browser caches are never season evidence.
  if(data===DATA_SOURCES||!queueRules(state.queue).official){mapStats=[];tierStats=[]}
  const selected=[...new Set(comp.filter(Boolean))];
@@ -53,7 +53,8 @@ export function recommend({state,heroes,comp=[],allies=[],mapStats=[],tierStats=
   const tierRate=weighted([{value:officialTier,weight:.85},{value:cwTier?.rate,weight:.15}]);
   const mapPart=rateSignal(mapRate),tierPart=rateSignal(tierRate),preScore=weighted([{value:Number.isFinite(tierRate)?tierPart:null,weight:.55},{value:Number.isFinite(mapRate)?mapPart:null,weight:.45}]);
   const pairs=selected.map(enemy=>scoreMatchup(enemy,k,data.counterpick.ratings,cw?.matchups,state.queue));
-  const known=pairs.filter(p=>p.signal!==null),matchScore=selected.length?pairs.reduce((s,p)=>s+(p.signal??0),0)/selected.length:0;
+  const known=pairs.filter(p=>p.signal!==null),focus=known.find(p=>p.enemy===priority);
+  const matchScore=selected.length?(pairs.reduce((s,p)=>s+(p.signal??0),0)+(focus?.signal??0))/(selected.length+Number(!!focus)):0;
   const allyPairs=teammates.map(ally=>{
    const pair=cw?.synergies?.[k]?.[ally];
    return {ally,lift:pair?.[0]??null,sample:pair?.[1]??null};

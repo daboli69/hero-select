@@ -1,0 +1,69 @@
+#situation,#priority,.phase-row,#ballot{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#situation{display:grid;margin-top:8px;padding-top:8px;border-top:1px solid #38465d;gap:6px}
+#priority{margin-top:5px}
+#priority b,.phase-row b{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:#94dbc9;margin-right:3px}
+.problems{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+:is(#situation,#priority,#ballot,#guide-list) button,#situation select,#ballot select,#skill-list select{
+ background:#202e43;color:#e2edff;border:1px solid #4c607c;padding:4px 8px;border-radius:5px;
+ font-size:.86rem;line-height:1.2;min-height:30px;width:auto;height:auto;cursor:pointer
+}
+#situation .problems button{background:#172438;padding-inline:3px}
+:is(#situation,#priority,#ballot,#guide-list) button:hover{border-color:#ffab6a}
+:is(#situation,#priority,#guide-list) button[aria-pressed=true],#situation .problems button[aria-pressed=true]{background:#ffad72;color:#141b26;font-weight:700;border-color:#ffc090}
+#situation .phase-row:last-child button:not([aria-pressed=true]){color:#a8c9ed;background:transparent;border-color:transparent}
+#situation .phase-row:last-child button:hover{text-decoration:underline}
+#priority #clear-line{margin-left:auto}
+#ballot{margin:12px 0}
+#ballot select{max-width:205px}
+.fight-dialog{width:min(860px,94vw);max-height:85vh;overflow:auto}
+.fight-dialog .dialog-title{position:sticky;top:0;background:#18202d;z-index:2}
+.fight-dialog p{color:#cfdef1;line-height:1.5;margin:12px 0}
+#skill-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:5px}
+#skill-list label,#guide-list :is(button,span){display:flex;gap:6px;align-items:center;color:#edf5ff;font-size:.93rem}
+#skill-list label,#guide-list>div{padding:5px;background:#111a28;border-radius:5px}
+#skill-list img,#guide-list img{width:35px;height:35px;border-radius:4px}
+#skill-list select{margin-left:auto}
+#guide-list>div{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:6px;margin-bottom:4px}
+#guide-list button:disabled{opacity:.65}
+#live-match .fit-hero .factors{color:#ffbc8e}
+@media(min-width:920px){
+ body.in-game:has(#live-match:not([hidden])) main{max-width:1640px;padding:0 2vw}
+ body.in-game:has(#live-match:not([hidden])) header{height:54px;min-height:0}
+ body.in-game #live-match #fight-check{background:linear-gradient(108deg,#182131 48%,#121b28);padding:12px 16px;border:1px solid #39485d;border-radius:10px}
+ body.in-game #live-match .desk-role>div{grid-template-columns:repeat(12,minmax(0,1fr))}
+ body.in-game #live-match #desk-roster{gap:5px;margin:6px 0}
+ #live-match .decision-desk{min-width:0}
+ #live-match #current-fit{border-radius:7px}
+ #live-match #enemy-slots .enemy-slot.filled{padding:3px;min-height:36px}
+ #live-match #enemy-slots .enemy-slot.filled strong{font-size:.83rem}
+ #live-match #enemy-slots{gap:3px}
+ #live-match .desk-switch button{min-height:34px}
+ body.in-game #live-match .quick-enemy-entry :is(button,input){min-height:38px;height:38px}
+ body.in-game #live-match #fight-check .desk-role button{max-height:clamp(36px,5.6vh,58px);width:100%;aspect-ratio:auto;height:clamp(36px,5.6vh,58px)}
+ #live-match #desk-roster .portrait-name{font-size:clamp(.58rem,.74vw,.75rem)}
+ body.in-game #live-match #fight-check .desk-role img{object-fit:contain;background:#23364b}
+ #live-match #fight-check .quick-enemy-heading{min-height:32px}
+ body.in-game #live-match #fight-check{gap:9px 18px}
+ #live-match #current-fit .fit-hero strong{font-size:clamp(1.4rem,2vw,2.1rem)}
+}
+@media(min-width:920px) and (max-height:820px){
+ body.in-game #live-match #fight-check{padding:8px 12px}
+ body.in-game #live-match #live-controls{padding-bottom:6px}
+ body.in-game #live-match #fight-check .desk-role button{height:clamp(34px,5.1vh,41px)}
+ #situation{gap:4px;margin-top:4px;padding-top:4px}
+ #priority button,#situation button,#situation select{font-size:.81rem;min-height:27px;padding:3px 6px}
+ #live-match .swap-list button{min-height:42px}
+}
+#opening{padding:14px;border-left:1px solid #435069}
+#opening h2{font-size:1.5rem;margin:0;color:#ffb080}
+#opening p{color:#bdd0e4;margin:6px 0 15px}
+#opening>div{display:flex;gap:5px;margin-bottom:7px}
+#opening button{display:flex;align-items:center;gap:12px;background:#202d42;border:1px solid #455877;border-radius:6px;padding:8px}
+#opening button:hover{border-color:var(--orange)}
+#opening button[data-play]{flex:1;text-align:left}
+#opening img{width:48px;border-radius:5px}
+#opening small{color:#b9cce4;margin-left:auto}
+@media(min-width:920px){
+ body:not(.has-current):not(.has-enemies) #live-match #fight-check:has(#opening:not([hidden])){grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important}
+}
+@media(max-width:919px){#situation,#priority,#after-game{display:none}}
