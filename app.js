@@ -1,23 +1,24 @@
-import {createProMeta} from './pro-meta.mjs?v=42';
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=43';
+import {seasonId} from './season-scope.mjs';
+import {createProMeta} from './pro-meta.mjs?v=44';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=44';
 import {teamPlan,mapOptions} from './lineups.mjs?v=41';
 import {createTankView} from './tank.mjs?v=41';
 import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs?v=37';
 import {createPerkPanel} from './perks.mjs?v=42';
-import {renderCarry} from './carry.mjs?v=42';
-import {createCounterLookup} from './counter-lookup.mjs?v=42';
-import {createBanPanel} from './bans.mjs?v=42';
-import {recommend} from './recommend.mjs?v=41';
+import {renderCarry} from './carry.mjs?v=44';
+import {createCounterLookup} from './counter-lookup.mjs?v=44';
+import {createBanPanel} from './bans.mjs?v=44';
+import {recommend} from './recommend.mjs?v=44';
 import {preMatchCard,passButton,passedStatus} from './recommend-ui.mjs?v=42';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=42';
-import {createFreshness} from './freshness.mjs?v=41';
+import {createCounterPanel} from './counters.mjs?v=44';
+import {createFreshness} from './freshness.mjs?v=44';
 import {createClimb} from './climb.mjs?v=42';
 import {climbTrack} from './climb-model.mjs?v=26';
-import {practiceBackups} from './practice-backups.mjs?v=41';
-import {torbBackups,torbContext} from './torb.mjs?v=41';
+import {practiceBackups} from './practice-backups.mjs?v=44';
+import {torbBackups,torbContext} from './torb.mjs?v=44';
 import {evidence} from './recommend-ui.mjs?v=42';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
@@ -25,6 +26,7 @@ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const title=s=>s.charAt(0).toUpperCase()+s.slice(1);
 let cat, state={queue:'5v5',role:'damage',side:'any',rank:'gold',map:'kings-row',platform:'pc',region:'americas',...read('hs-settings',{})}, pool=read('hs-pool',[]),notes=read('hs-notes',{}),sessions=read('hs-sessions',{}),recent=read('hs-recent',[]),stats=null,tierStats=null,mode='All',view='pick';
+let ballot=[];
 let practiceMains=read('hs-practice-mains',{});
 let profile=loadProfile();
 let counterPanel,banPanel,counterLookup,tankView,perkPanel,freshnessPanel,climb;
@@ -178,7 +180,7 @@ function syncMatchPanels(focused){
   const {plan}=planFor(ctx);
   live.innerHTML='<b>'+esc(plan.label)+'</b> · '+esc(plan.you)+(ctx.allies.length?'<small>'+esc(plan.warning)+'</small>':'');
  }
- if(ctx.allies.length&&!ctx.enemies.length&&document.body.classList.contains('in-game')){
+ if($('#fast-swaps').dataset.tuned!=='yes'&&ctx.allies.length&&!ctx.enemies.length&&document.body.classList.contains('in-game')){
   const strip=$('#fast-swaps');
   strip.innerHTML=switchStrip(ctx);
   strip.hidden=false;
@@ -212,7 +214,9 @@ function renderProfilePicks(ctx=boardContext()){
    <img src="${p.hero.image}" alt=""><strong>${esc(p.hero.name)}</strong>
    <small>${p.hero.key===ctx.current?'Playing · ':''}${Math.round(p.mine.winrate)}% in ${p.mine.games} games<br>${ordinal(p.contextRank)} ${scope}</small></button>${p.hero.key===ctx.current?'':passButton(p.hero)}</div>`).join('')}</div>`;
 }
+$("#after-game").onclick=()=>{switchView("climb");$("#climb-view").scrollIntoView({block:"start"})};
 function resetMatch(){
+ ballot=[];
  variant=0;replace=null;previousSetup='';
  passedHeroes=[];savePasses();
  banPanel.reset();
@@ -332,9 +336,22 @@ function renderVotes(){
  const measured=state.queue==='5v5'&&state.platform==='pc';
  $('#vote-info').textContent=title(state.rank)+' · '+roleNames[state.role]+' · Select your favorites. Saved on this PC. '+(measured?'Season 6 map WR shown. Ranked by the average of map and tier WR. Sample sizes unavailable.':'Tactical map fit only. No verified map rates for this format. In 6v6, pooled rank results adjust the order.');
  $('#favorites').innerHTML=palette(choices,'data-favorite',keys);
- $('#vote-results').innerHTML=keys.length?'<h3>Vote priority · Best favorite on each map</h3><div>'+votes(state,cat,keys).map(({map,key,rate,fit},i)=>
-  `<button type="button" data-vote-map="${map.key}" style="background-image:linear-gradient(90deg,#0b101cf5,#0b101cb8),url('${map.image}')"><img src="${hero(key).image}" alt=""><span>${i+1}. ${esc(map.name)}<small>${esc(hero(key).name)} · ${rate!==null?rate.toFixed(1)+'% map WR':fit.reason.split(' · ')[0]}</small></span></button>`).join('')+'</div><p>Choose a map to use it in Hero Select. Unrated maps without a tactical match are omitted.</p>':'<p>Click a hero to see the strongest map votes.</p>';
+ $('#ballot').innerHTML='<b>Compare up to 3 maps</b> '+ballot.map(k=>'<button data-ballot="'+k+'">'+esc(cat.maps.find(m=>m.key===k).name)+' ×</button>').join('')+(ballot.length<3?'<select aria-label="Add vote map"><option value="">Add map…</option>'+cat.maps.filter(m=>!ballot.includes(m.key)).map(m=>'<option value="'+m.key+'">'+esc(m.name)+'</option>').join('')+'</select>':'');
+ const eligible=keys.filter(k=>!banPanel.getBanned().includes(k));
+ const skill=read('hs-skill',{});
+ const logs=read('hs-climb-v1',{})?.entries;
+ const history=Array.isArray(logs)?logs.filter(e=>e.season===seasonId&&e.queue===state.queue&&e.role===state.role):[];
+ const ranked=eligible.length?votes(state,cat,eligible,skill).filter(v=>!ballot.length||ballot.includes(v.map.key)):[];
+ $('#vote-info').textContent+=' Comfort adjusts order. Banned heroes excluded. Your W–L–D is for context only.';
+ for(const v of ranked){
+  const games=history.filter(e=>e.map===v.map.key);
+  v.record=games.length?' · You '+['win','loss','draw'].map(r=>games.filter(e=>e.result===r).length).join('–'):'';
+ }
+ $('#vote-results').innerHTML=ranked.length?'<h3>Vote priority · Best favorite on each map</h3><div>'+ranked.map(({map,key,rate,fit,backup,record},i)=>
+  `<button type="button" data-vote-map="${map.key}" style="background-image:linear-gradient(90deg,#0b101cf5,#0b101cb8),url('${map.image}')"><img src="${hero(key).image}" alt=""><span>${i+1}. ${esc(map.name)}<small>${esc(hero(key).name)} · ${rate!==null?rate.toFixed(1)+'% map WR':fit.reason.split(' · ')[0]}${backup?' · Alt '+esc(hero(backup).name):''}${record}</small></span></button>`).join('')+'</div><p>Choose a map to use it in Hero Select. Unrated maps without a tactical match are omitted.</p>':keys.length?'<p>No eligible favorites with coverage here. Check bans or select more heroes.</p>':'<p>Click a hero to see the strongest map votes.</p>';
 }
+$('#ballot').onchange=e=>{if(e.target.value)ballot.push(e.target.value);renderVotes()};
+$('#ballot').onclick=e=>{if(e.target.dataset.ballot){ballot=ballot.filter(k=>k!==e.target.dataset.ballot);renderVotes()}};
 $('#vote-open').onclick=()=>{renderVotes();voteDialog.showModal()};
 $('#favorites').onclick=e=>{
  const b=e.target.closest('[data-favorite]');
@@ -353,6 +370,7 @@ $('#vote-results').onclick=e=>{
 };
 function selectMap(key){
  state.map=key;
+ if(!['hybrid','escort'].includes(map().gamemodes[0]))state.side='any';
  recent=[key,...recent.filter(k=>k!==key)].slice(0,4);
  write('hs-recent',recent);persist();loadStats();
 }

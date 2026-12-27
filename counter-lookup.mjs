@@ -1,4 +1,4 @@
-import {dataForQueue,scoreMatchup,blendMapWinRate,recommend} from './recommend.mjs?v=41';
+import {dataForQueue,scoreMatchup,blendMapWinRate,recommend} from './recommend.mjs?v=44';
 import {queueRules} from './queues.mjs';
 import {patchSummary,hudsonTactic} from './season.mjs?v=37';
 import {escape} from './recommend-ui.mjs?v=42';

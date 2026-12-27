@@ -1,8 +1,8 @@
 import {lineup,mapOptions} from './lineups.mjs?v=41';
 import {roleNames} from './queues.mjs';
 import {escape,passButton,passedStatus} from './recommend-ui.mjs?v=42';
-import {recommend,DATA_SOURCES} from './recommend.mjs?v=41';
-import {getSidePlan} from './counter-lookup.mjs?v=42';
+import {recommend,DATA_SOURCES} from './recommend.mjs?v=44';
+import {getSidePlan} from './counter-lookup.mjs?v=44';
 import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=40';
 
 export function planFor({state,catalog,banned,allies,variant,current,replace,enemies,passed=[]}){
@@ -65,7 +65,7 @@ export function teamBoard(context){
  }).join('')}</div></div>`).join('')}</div></div>${advice}${passed.length?`<div class="passed-recommendations">${passedStatus(passed.map(key=>catalog.heroes.find(hero=>hero.key===key)))}</div>`:''}`;
 }
 
-export function votes(state,catalog,keys){
+export function votes(state,catalog,keys,comfort={}){
  const tier=state.queue==='5v5'&&state.platform==='pc'?DATA_SOURCES.owtics.regions[state.region]?.[state.rank]:null;
  return catalog.maps.map(map=>{
   const setup={...state,map:map.key,side:'any'};
@@ -78,9 +78,11 @@ export function votes(state,catalog,keys){
    const base=tier?.all?.rows.find(r=>r[0]===key)?.[1];
    // Blend toward the all-map rate because the public map samples have no counts.
    const measured=Number.isFinite(rate)&&Number.isFinite(base);
-   return {key,rate:measured?rate:null,fit,score:measured ? .5*rate+.5*base:(tier?-1:fit?.score??-1)};
+   const baseScore=measured ? .5*rate+.5*base:(tier?-1:fit?.score??-1);
+   const adjustment=comfort[key]>=1&&comfort[key]<=5?(comfort[key]-3)*(measured ? .6 : .04):0;
+   return {key,rate:measured?rate:null,fit,score:baseScore<0?-1:Math.max(0,baseScore+adjustment)};
   }).sort((a,b)=>b.score-a.score);
-  return {map,...ranked[0]};
+  return {map,...ranked[0],backup:ranked[1]?.score>=0?ranked[1].key:null};
  }).filter(v=>v.score>=0).sort((a,b)=>b.score-a.score);
 }
 export function sixCards(state,roster,blocked,pool,all,saveButton,variant,allies,enemies){

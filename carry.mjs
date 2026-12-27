@@ -1,6 +1,6 @@
 import {sixRecord} from './lineups.mjs?v=41';
 import {queueRules,roleNames} from './queues.mjs';
-import {recommend} from './recommend.mjs?v=41';
+import {recommend} from './recommend.mjs?v=44';
 import {escape} from './recommend-ui.mjs?v=42';
 
 const carryGuides={
