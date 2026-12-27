@@ -1,9 +1,11 @@
+import {pastSwitches} from './review.mjs?v=48';
+import {stableChoice,fightRead} from './fight-read.mjs?v=48';
 import {bookHTML} from "./playbook.mjs?v=47";
-import {competitiveOrder,execution} from './competition.mjs?v=47';
+import {competitiveOrder,execution,seasonGames,readLocal} from './competition.mjs?v=47';
 import {renderPairs,signalCheck} from './pair-view.mjs?v=47';
 import {createFight,tune,capabilities} from './fight.mjs?v=47';
 import {sixRecord,mapOptions} from './lineups.mjs?v=20261227164912';
-import {recommend,compareHero} from './recommend.mjs?v=47';
+import {recommend} from './recommend.mjs?v=47';
 import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=47';
 import {metricBoxes,evidence,passButton} from './recommend-ui.mjs?v=47';
 import {hudsonTactic} from './season.mjs?v=45';
@@ -233,15 +235,16 @@ export function createCounterPanel({
   const check=signalCheck(target,context.priority);
   const cover=capabilities(getAllies(),enemies,context).find(j=>j.relevant&&j.providers.length&&j.key==='air');
   if(action!=='consider'&&cover&&enemies.some(k=>k==='pharah'||k==='echo')&&own.key==='torbjorn')reason=hero(cover.providers[0]).name+' can contest air. Cover your supports and watch the flank.';
-  if(enemies.length&&action==='consider'&&check.label==='Signals agree'&&comparison.delta>=.26&&shared.length>=2&&alternative.good.length>=2&&!context.ultimate)headline='Consider '+alternative.hero.name+' · Strong swap';
+  const grade=action==='limited'||action==='unknown'||check.label!=='Signals agree'?'Uncertain':
+   action!=='consider'?'Stay':comparison.close||comparison.delta<.26||shared.length<2||check.count<2||context.ultimate?'Close alternatives':'Clear upgrade';
   if(enemies.length&&action!=='consider'&&(pick.bad.length||context.problem))headline='Stay on '+own.name+' · Adjust';
 
   const factors=[action==='consider'?execution(target.hero.key).level+' · '+execution(target.hero.key).task:'',context.priority?'Focus '+hero(context.priority).name:'',...(target.reasons||[]),context.ultimate?'Ult ready · weigh using it first':''].filter(Boolean);
   if(!enemies.length&&(context.problem||context.phase||context.zone))reason='Tactical options below · add an enemy for a matchup check.';
   const poolNote=(usingPool&&enemies.length?' · Practice pool':'')+(pick.six?' · Pooled 6v6':pick.tactical?' · Guide only':'');
   const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}</p>`:'';
-  const badge=enemies.length?`<button class="check-badge" data-check type="button">${check.label}${check.conflict?' · '+escape(hero(check.conflict).name):''} ↗</button>`:'';
-  const message=`${action==="consider"?"Playing "+own.name+". ":""}${headline}. ${reason}${enemies.length?' Spotted '+enemies.map(key=>hero(key).name).join(', ')+'.':''}`;
+  const badge=enemies.length?`<button class="check-badge" data-check type="button">${grade} · ${check.label}${check.conflict?' · '+escape(hero(check.conflict).name):''} ↗</button>`:'';
+  const message=`${action==="consider"?"Playing "+own.name+". ":""}${headline}. ${enemies.length?grade+'. ':''}${reason}${enemies.length?' Spotted '+enemies.map(key=>hero(key).name).join(', ')+'.':''}`;
   const status=$('#match-verdict');
   if(status.textContent!==message)status.textContent=message;
   const swap=enemies.length&&action==='consider'?alternative.hero:null;
@@ -414,6 +417,8 @@ export function createCounterPanel({
  $('#pair-stats').onclick=()=>{
   const candidates=[...document.querySelectorAll('#current-fit [data-play], #fast-swaps:not([hidden]) [data-play]')].map(b=>b.dataset.play);
   $('#pair-table').innerHTML=renderPairs({hero,own:getCurrent(),candidates,enemies:comp.filter(Boolean),allies:getAllies(),focus:context.priority});
+  $('#pair-table').insertAdjacentHTML('beforeend',pastSwitches(seasonGames(getState()),getCurrent(),candidates,comp.filter(Boolean),k=>hero(k).name)+
+   '<p>Clear upgrade requires agreement, at least two shared ratings and a large score gap. Close alternatives means the lead is narrow or provisional. Uncertain means missing or conflicting evidence. Next fight cues are tactical suggestions. Switch reports do not affect scores.</p>');
   $('#matchup-dialog').showModal();
  };
  desk.onclick=event=>{
@@ -538,7 +543,7 @@ export function createCounterPanel({
   const restartPlace=$('#restart-place');
   if(restart.parentElement!==restartPlace)restartPlace.append(restart);
  }
- let context={};
+ let context={},lastChoice;
  function guide(){
   const state=getState(),own=getCurrent(),enemies=comp.filter(Boolean);
   const map=catalog.maps.find(m=>m.key===state.map);
@@ -654,7 +659,10 @@ export function createCounterPanel({
   const picksForVerdict=availablePicks.filter(p=>p.hero.key===own?.key||!own||!enemies.length||
    p.pairs.some(next=>currentPick?.pairs.some(old=>old.enemy===next.enemy&&old.enemy!==own.key&&
     next.enemy!==p.hero.key&&Number.isFinite(next.signal)&&Number.isFinite(old.signal)&&next.signal-old.signal>=.12)));
-  const comparison=compareHero({...result,picks:picksForVerdict},own?.key);
+  const scope=JSON.stringify([state.queue,state.role,state.map,state.side,state.rank,state.region,state.platform,context,teammates,banned,getPassed(),usingPool,saved,state.minimum,readLocal('hs-ready')]);
+  const {verdict:comparison,close,memory}=stableChoice({...result,picks:picksForVerdict},own?.key,enemies,scope,lastChoice);
+  lastChoice=memory;
+  comparison.close=close;
   renderFit(result,own,comparison,enemies,usingPool);
   $('#counter-context').textContent=enemies.length?'Swap options':'';
   $('#switch-verdict').hidden=!!own||!enemies.length;
@@ -695,7 +703,7 @@ export function createCounterPanel({
    </article>`).join(''):'<div class="counter-empty"><strong>No qualifying swap with these filters.</strong></div>';
   if($('#enemy-dialog').open)renderPicker();
   onContextChange(focusedMatch);
-  const tactic=context.problem?.[2]||context.phase?.[2];
+  const tactic=fightRead(enemies,context,state.role,k=>hero(k).name);
   if(tactic&&own){
    $('#live-plan').innerHTML='<b>Next fight</b> · '+escape(tactic);
   }
@@ -767,6 +775,12 @@ export function createCounterPanel({
   if(key&&(getBanned().includes(key)||getAllies().includes(key)||!catalog.heroes.some(h=>h.key===key&&h.role===role)))return;
   const previous=getCurrent();
   const field=storageKey('first-'+role);
+  const log=storageKey('switch-'+role);
+  try{
+   if(!key||!previous)sessionStorage.removeItem(log);
+   else if(previous!==key)sessionStorage.setItem(log,JSON.stringify({from:previous,to:key,
+    map:getState().map,side:getState().side,enemies:comp.filter(Boolean),focus:context.priority||null,issue:context.problem?.[0]}));
+  }catch{}
   try{
    if(!key)sessionStorage.removeItem(field);
    else if(!previous||(!comp.some(Boolean)&&!read(field,null)))sessionStorage.setItem(field,JSON.stringify(key));
@@ -891,7 +905,7 @@ export function createCounterPanel({
   $('#book-content').innerHTML=bookHTML(catalog.maps.find(m=>m.key===state.map),state.side,own,context,comp.filter(Boolean));
   $('#book-dialog').showModal();
  };
- $('#new-fight').onclick=()=>fight.newFight();
+ $('#new-fight').onclick=()=>{lastChoice=null;fight.newFight()};
  $('#previous-round').onclick=e=>{
   const k=e.target.closest('[data-last]')?.dataset.last;
   if(k)chooseQuickEnemy(k,null);
@@ -905,7 +919,7 @@ export function createCounterPanel({
   setDeskMode('enemy');
  };
  function newMatch(){
-  try{for(const role of ['damage','support','tank'])sessionStorage.removeItem(storageKey('first-'+role))}catch{}
+  try{for(const role of ['damage','support','tank']){sessionStorage.removeItem(storageKey('first-'+role));sessionStorage.removeItem(storageKey('switch-'+role))}}catch{}
   try{sessionStorage.removeItem(storageKey('last-round'))}catch{}
   fight.reset();
   compact=true;
@@ -957,5 +971,5 @@ export function createCounterPanel({
  return {render,resumeFocus,newMatch,showEnemies:()=>{
   if(deskMode!=='enemy')setDeskMode('enemy');
   if(desktop?.matches)$('#fight-check').scrollIntoView({block:'nearest'});
- },setTeammate,setCurrent,getCurrent,getFirst:()=>read(storageKey('first-'+getState().role),null),getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
+ },setTeammate,setCurrent,getCurrent,getSwitch:()=>read(storageKey("switch-"+getState().role),null),getFirst:()=>read(storageKey('first-'+getState().role),null),getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
 }

@@ -172,3 +172,11 @@ The Map meta tab shows seasonal ranked picks for the selected map and a separate
 Populate `dist/owcs-observations.json` only with audited map records. Each entry in `maps` links to a schedule `series` ID and a catalog `map` key. Keep one record per played map, with `mapNumber` and a source permalink or VOD timestamp for auditing. List the two teams in schedule order. Each team's `heroes` contains every observed distinct hero used during that map. Set `complete` only when both teams' swaps are covered. The hero denominator is two team-maps per complete map. Each team's `perks` lists individual verified selections as objects with `hero`, `tier` (2 or 3), and `name`. Record a selection once per occurrence. Missing or unreadable choices stay out of the perk denominator. Current-season stats only join observations against the current-season series IDs. Do not import aggregate counts that lack dates, match IDs, or map attribution into this view.
 
 Run `python tests/pro-meta.browser.py SITE_URL` to check the production data and a separate simulated match with known hero and perk counts.
+
+### Match decisions and switch review
+
+The next-fight line recognizes six tactical pairings. Focus takes priority, then the selected problem. These are manual cues, with no live detection or inferred cooldowns. An eligible swap can keep the lead within 0.04 score units as enemies are added. The normal swap threshold still applies. Removing a hero or changing context triggers a fresh comparison. The verdict badge opens observed pair evidence and matching personal switch reports.
+
+Climb records the opening hero, latest switch, enemies at that switch, and last observed lineup separately. A switch rating and specific opponent are optional. Edit a game and choose Skip to remove a rating. Reports stay in browser storage and never boost a hero's score. Weekly priorities require five decisive logs with the same issue or enemy in seven days and more losses than wins. Season summaries group by role and queue. Save times approximate sessions with a one-hour gap.
+
+Run node --test tests/*.test.mjs and python tests/fight-review.browser.py http://localhost:4344 against a server hosting dist. Browser scenarios use simulated inputs.

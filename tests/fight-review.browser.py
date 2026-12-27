@@ -1,0 +1,51 @@
+"""Simulated decisions in isolated browser storage."""
+import sys
+from playwright.sync_api import sync_playwright,expect
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ for queue in ('5v5','6v6-role','6v6-open'):
+  t=b.new_page(viewport=dict(width=1366,height=720))
+  t.set_default_timeout(9000)
+  errors=[]
+  t.on('pageerror',lambda e:errors.append(str(e)))
+  t.goto(sys.argv[1],wait_until='domcontentloaded')
+  f=t.locator
+  t.select_option('#queue',queue)
+  t.select_option('#current-hero','torbjorn')
+  t.click('#respawn')
+  t.click('[data-desk-hero=pharah]')
+  expect(f('#live-plan')).to_contain_text('Pharah')
+  t.click('[data-desk-hero=mercy]')
+  expect(f('#live-plan')).to_contain_text('Air pocket')
+  expect(f('#live-plan')).to_be_in_viewport(ratio=1)
+  expect(f('[data-check]')).to_contain_text(' · ')
+  t.select_option('#current-hero','soldier-76')
+  t.click('#enemy-slots .filled:has-text("Mercy")')
+  t.click('[data-desk-hero=ana]')
+  expect(f('#live-plan')).not_to_contain_text('Air pocket')
+  t.click('[data-desk-hero=genji]')
+  t.click('#priority button:has-text("Genji")')
+  expect(f('#live-plan')).to_contain_text('Nano Blade risk')
+  t.click('#after-game')
+  def field(k):return f('#climb-form [name='+k+']')
+  expect(field('before')).to_have_value('torbjorn')
+  expect(field('opponent').locator('option[value=mercy]')).to_contain_text('spotted')
+  field('opponent').select_option('pharah')
+  field('answer').select_option('yes')
+  field('result').select_option('loss')
+  field('progress').fill('50')
+  t.click('#climb-form [type=submit]')
+  expect(f('#weekly-review')).to_contain_text('1/1 solved')
+  t.reload(wait_until='domcontentloaded')
+  t.click('[data-tab=climb]')
+  t.click('[data-climb-edit]')
+  expect(field('answer')).to_have_value('yes')
+  expect(field('opponent')).to_have_value('pharah')
+  field('answer').select_option('partial')
+  t.click('#climb-form [type=submit]')
+  expect(f('#weekly-review')).to_contain_text('0/1 solved · 1 partial')
+  g=t.evaluate("JSON.parse(localStorage.getItem('hs-climb-v1')).entries[0]")
+  assert 'ana' in g['enemies'] and 'ana' not in g['switchLog']['enemies']
+  assert not errors,errors
+  print(queue,'pair, correction, priority, switch snapshot and edited outcome passed',flush=True)
+  t.close()
