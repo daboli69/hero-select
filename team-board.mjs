@@ -1,8 +1,9 @@
+import {competitiveOrder} from './competition.mjs?v=47';
 import {lineup,mapOptions} from './lineups.mjs?v=20261227164912';
 import {roleNames} from './queues.mjs';
-import {escape,passButton,passedStatus} from './recommend-ui.mjs?v=20261227164912';
-import {recommend,DATA_SOURCES} from './recommend.mjs?v=20261227164912';
-import {getSidePlan} from './counter-lookup.mjs?v=20261227164912';
+import {escape,passButton,passedStatus} from './recommend-ui.mjs?v=47';
+import {recommend,DATA_SOURCES} from './recommend.mjs?v=47';
+import {getSidePlan} from './counter-lookup.mjs?v=47';
 import {coach,personalPairs,fitsStyle} from './team-fit.mjs?v=20261227164912';
 
 export function planFor({state,catalog,banned,allies,variant,current,replace,enemies,passed=[]}){
@@ -21,7 +22,7 @@ export function teamBoard(context){
  if(enemies.length){
   const results=recommend({state,heroes:catalog.heroes,allies,banned,comp:enemies,
    pool:context.onlyPool,sidePlan:h=>getSidePlan(h,state.side,map.gamemodes[0])});
-  picks=results.picks.filter(p=>p.hero.key!==current&&!passed.includes(p.hero.key)).slice(0,3);
+  picks=competitiveOrder(results.picks,current,state).filter(p=>p.hero.key!==current&&!passed.includes(p.hero.key)).slice(0,3);
  }else if(allies.length)picks=teamSwitches(context);
  const pairs=key=>personalPairs(state,key,allies,entries).map(x=>name(x.ally)+' · '+x.wins+' wins in '+x.n+' games').join(' / ');
  const actual=current&&pairs(current);
@@ -86,7 +87,7 @@ export function votes(state,catalog,keys,comfort={}){
  }).filter(v=>v.score>=0).sort((a,b)=>b.score-a.score);
 }
 export function sixCards(state,roster,blocked,pool,all,saveButton,variant,allies,enemies){
- const picks=mapOptions(state,roster,blocked,pool,variant,allies,enemies);
+ const picks=competitiveOrder(mapOptions(state,roster,blocked,pool,variant,allies,enemies),null,state);
  return {count:picks.length,html:picks.slice(0,all?picks.length:6).map(({hero,record,reason})=>`
   <article class="six-card">
    <img src="${hero.image}" alt="">
@@ -112,7 +113,7 @@ export function teamSwitches({state,catalog,banned,allies,current,variant=0,only
     return {...p,sidePlan:side,score:side ? .9*p.score+.1*side.fit : p.score};
    }).sort((a,b)=>b.score-a.score);
  }
- return options.filter(p=>p.hero.key!==current&&!passed.includes(p.hero.key)).slice(0,3).map(p=>{
+ return competitiveOrder(options,current,state).filter(p=>p.hero.key!==current&&!passed.includes(p.hero.key)).slice(0,3).map(p=>{
   const fit=p.fitGuide||p.fit;
   const gap=fit?.covered[0];
   const ally=catalog.heroes.find(h=>h.key===gap?.ally);

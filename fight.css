@@ -79,3 +79,76 @@
 #pair-table small{display:block;color:#bbcce3;margin:3px 0}
 #pair-table .plus{color:#91efd2}
 #pair-table .minus{color:#ffad83}
+#break-tools,#capabilities,#previous-round{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 6px;font-size:.81rem;color:#bacce0}
+#break-tools button,#previous-round button{background:#21324a;border:1px solid #455e7e;border-radius:5px;padding:5px 10px;color:#e5f1ff}
+#break-tools button:hover,#previous-round button:hover{border-color:#ffa367}
+#previous-round button:disabled{opacity:.5}
+#capabilities{margin:6px 0;gap:4px}
+#capabilities span{background:#233045;padding:3px 5px;border-radius:4px}
+#capabilities .covered{color:#95efd3}
+#capabilities .needed{color:#ffb785;background:#432c24}
+#skill-list{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.skill-row{display:flex;gap:6px;align-items:center;background:#141e2c;padding:5px;border-radius:5px}
+.skill-row b{margin-right:auto}
+#skill-list .skill-row select{margin:0}
+#ready-only,#easy-swaps{width:auto;height:auto;vertical-align:middle}
+#respawn{color:#90efdb;border-color:#429587}
+#respawn[aria-pressed=true]{background:#225244}
+@media(min-width:920px){
+ body.has-current #live-match #live-controls{gap:8px}
+ body.has-current #live-match #fight-actions{gap:4px}
+ #live-match #fight-actions button{padding:4px 7px}
+ body.respawning #live-match :is(.quick-enemy-entry,#profile-picks,#focus-team-place,#match-focus-toggle,#desk-context,.enemy-key,#recent-enemies){display:none}
+ body.respawning #live-match .quick-enemy:focus-within .quick-enemy-entry,body.respawning #live-match .quick-enemy:has(#quick-edit-actions:not([hidden])) .quick-enemy-entry{display:flex}
+ body.respawning #live-match #fight-check .desk-role button{height:clamp(42px,6.1vh,70px);max-height:none}
+ body.respawning #live-match #fight-check .desk-role img{object-fit:cover;object-position:50% 33%}
+ body.respawning #live-match .portrait-name{font-size:.72rem}
+ body.respawning #live-match .decision-desk{display:flex;flex-direction:column}
+ body.respawning #break-tools{order:5;margin-top:6px}
+ body.respawning #live-match #current-fit .fit-hero strong{font-size:clamp(1.7rem,2.4vw,2.7rem)}
+ body.respawning #live-match #current-fit{min-height:144px}
+ body.respawning #live-match .fit-hero p{font-size:1rem}
+ body.respawning #live-match #live-plan{font-size:1.03rem}
+}
+@media(min-width:920px) and (max-width:1190px){
+ #live-match #desk-context{display:none}
+ body.has-current #live-match #live-controls{flex-wrap:wrap}
+}
+body.respawning.typing-hero #live-match .quick-enemy-entry{display:flex}
+#game-issues{display:flex;flex-wrap:wrap;grid-column:1/-1;gap:6px;border:0;padding:8px 0;width:100%}
+#game-issues label{display:flex;flex-direction:row;gap:6px;align-items:center;padding:7px 10px;border:1px solid #455874;border-radius:5px;cursor:pointer}
+#game-issues input{width:16px;min-height:16px;height:16px;accent-color:var(--orange)}
+#game-issues label:has(:checked){border-color:var(--orange);color:#ffc59d}
+#review-patterns,#climb-heroes{line-height:1.55;margin:15px 0}
+#current-fit .check-badge{display:inline-block;width:auto;min-height:22px;padding:1px 0;color:#bcdcff;font-size:.8rem;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
+.coverage-plan{padding:16px;background:#192435;border:1px solid #445675;border-radius:9px;margin:12px 0 22px;line-height:1.55}
+.coverage-plan article{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid #364760}
+.coverage-plan b{color:#99edd8}
+.coverage-plan img{width:54px;border-radius:8px}
+.coverage-plan button{margin-left:auto}
+.coverage-plan details{margin-top:10px;color:#c9d9ec}
+.book-banner{background-size:cover;background-position:center;padding:22px;border-radius:8px}
+.book-banner b,.route-guide b{color:#ffb37d}
+.route-guide{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.route-guide div{background:#111b28;padding:14px;border-radius:7px;border-top:2px solid #87e3d1}
+.route-guide p{margin-bottom:0}
+@media(min-width:920px){
+ #break-tools{margin:5px 0 0}
+ #break-tools button{min-height:28px;flex:1}
+ body.respawning #live-match .quick-enemy-entry{display:none}
+ body.respawning #live-match #break-tools{margin-top:5px}
+ body.respawning #live-match .torb-turret:not([open]) span{display:none}
+ body.respawning #live-match #live-plan small{display:none}
+ body.respawning #live-match .swap-team{display:none}
+ body.respawning #live-match #fast-swaps .swap-list button{min-height:44px;padding-block:3px}
+ body.respawning #live-match #fight-check .desk-role button{height:clamp(41px,5.8vh,69px)}
+}
+@media(min-width:920px) and (max-height:820px){
+ body.in-game #live-match .torb-turret:not([open]) span:last-child{display:none}
+ body.in-game #live-match #current-fit{padding-block:7px;row-gap:4px}
+ body.in-game #live-match #live-plan{margin-block:4px;padding-block:5px}
+ body.in-game #live-match #fast-swaps{margin-top:4px}
+ body.in-game #live-match #fight-check .perk-panel{padding-top:3px}
+ body.in-game #live-match #fight-check #break-tools button{padding:3px}
+ body.in-game #live-match #fight-check .desk-role button{height:clamp(36px,5.3vh,42px)}
+}

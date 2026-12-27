@@ -1,12 +1,14 @@
-import {renderPairs} from './pair-view.mjs?v=20261227164912';
-import {createFight,tune} from './fight.mjs?v=44';
+import {bookHTML} from "./playbook.mjs?v=47";
+import {competitiveOrder,execution} from './competition.mjs?v=47';
+import {renderPairs,signalCheck} from './pair-view.mjs?v=47';
+import {createFight,tune,capabilities} from './fight.mjs?v=47';
 import {sixRecord,mapOptions} from './lineups.mjs?v=20261227164912';
-import {recommend,compareHero} from './recommend.mjs?v=20261227164912';
-import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=20261227164912';
-import {metricBoxes,evidence,passButton} from './recommend-ui.mjs?v=20261227164912';
+import {recommend,compareHero} from './recommend.mjs?v=47';
+import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=47';
+import {metricBoxes,evidence,passButton} from './recommend-ui.mjs?v=47';
 import {hudsonTactic} from './season.mjs?v=45';
 import {queueRules,slotLabel} from './queues.mjs';
-import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=20261227164912';
+import {torbContext,turretTip} from './torb.mjs?v=47';
 import counterpickData from './counterpick-data.mjs?v=20261227164912';
 // Curated ability interactions. These weights express tactical judgment, not measured odds.
 export const SLOT_ROLES=['tank','damage','damage','support','support'];
@@ -227,22 +229,27 @@ export function createCounterPanel({
   if(enemies.length&&action==='consider'&&context.problem&&alternative.reasons.includes(context.problem[1])&&!pick.reasons.includes(context.problem[1])){
    reason='Helps with '+context.problem[1].toLowerCase()+' against this lineup.';
   }
-  if(enemies.length&&action==='consider'&&comparison.delta>=.26&&shared.length>=2&&alternative.good.length>=2&&!context.ultimate)headline='Consider '+alternative.hero.name+' · Strong swap';
-  if(enemies.length&&action!=='consider'&&(pick.bad.length||context.problem))headline='Stay on '+own.name+' · Adjust';
   const target=action==='consider'?alternative:pick;
-  const factors=[context.priority?'Focus '+hero(context.priority).name:'',...(target.reasons||[]),context.ultimate?'Ult ready · weigh using it first':''].filter(Boolean);
+  const check=signalCheck(target,context.priority);
+  const cover=capabilities(getAllies(),enemies,context).find(j=>j.relevant&&j.providers.length&&j.key==='air');
+  if(action!=='consider'&&cover&&enemies.some(k=>k==='pharah'||k==='echo')&&own.key==='torbjorn')reason=hero(cover.providers[0]).name+' can contest air. Cover your supports and watch the flank.';
+  if(enemies.length&&action==='consider'&&check.label==='Signals agree'&&comparison.delta>=.26&&shared.length>=2&&alternative.good.length>=2&&!context.ultimate)headline='Consider '+alternative.hero.name+' · Strong swap';
+  if(enemies.length&&action!=='consider'&&(pick.bad.length||context.problem))headline='Stay on '+own.name+' · Adjust';
+
+  const factors=[action==='consider'?execution(target.hero.key).level+' · '+execution(target.hero.key).task:'',context.priority?'Focus '+hero(context.priority).name:'',...(target.reasons||[]),context.ultimate?'Ult ready · weigh using it first':''].filter(Boolean);
   if(!enemies.length&&(context.problem||context.phase||context.zone))reason='Tactical options below · add an enemy for a matchup check.';
   const poolNote=(usingPool&&enemies.length?' · Practice pool':'')+(pick.six?' · Pooled 6v6':pick.tactical?' · Guide only':'');
   const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}</p>`:'';
+  const badge=enemies.length?`<button class="check-badge" data-check type="button">${check.label}${check.conflict?' · '+escape(hero(check.conflict).name):''} ↗</button>`:'';
   const message=`${action==="consider"?"Playing "+own.name+". ":""}${headline}. ${reason}${enemies.length?' Spotted '+enemies.map(key=>hero(key).name).join(', ')+'.':''}`;
   const status=$('#match-verdict');
   if(status.textContent!==message)status.textContent=message;
   const swap=enemies.length&&action==='consider'?alternative.hero:null;
   const team=swap?teamReason(alternative):'';
   const decision=!enemies.length?'ready':swap?'swap':'stay';
-  const nextMarkup=`<div class="fit-hero" data-decision="${decision}"><img src="${(swap||own).image}" alt=""><div><strong>${escape(headline)}</strong><p>${escape(reason)}</p>${team?`<p class="verdict-team">${escape(team)}</p>`:''}${coverage}${factors.length?`<p class="factors">${escape(factors.join(' · '))}</p>`:''}</div></div>
+  const nextMarkup=`<div class="fit-hero" data-decision="${decision}"><img src="${(swap||own).image}" alt=""><div><strong>${escape(headline)}</strong><p>${escape(reason)}</p>${team?`<p class="verdict-team">${escape(team)}</p>`:''}${coverage}${badge}${factors.length?`<p class="factors">${escape(factors.join(' · '))}</p>`:''}</div></div>
    ${swap?`<div class="verdict-actions"><button class="accept-swap" type="button" data-play="${swap.key}">I switched to ${escape(swap.name)}</button>${passButton(swap)}</div>`:''}
-   ${metricBoxes(action==='consider'?alternative:pick)}${turretTip(getState(),own.key)}${evidence(action==='consider'?alternative:pick,result.sourceDates)}`;
+   ${metricBoxes(action==='consider'?alternative:pick)}${!context.phase||context.phase[0]==='A · Hotel'?turretTip(getState(),own.key):''}${evidence(action==='consider'?alternative:pick,result.sourceDates)}`;
   if(fitMarkup===nextMarkup)return;
   fitMarkup=nextMarkup;
 
@@ -401,6 +408,9 @@ export function createCounterPanel({
   desk.setAttribute?.('aria-label',deskMode==='ally'?'Click portraits to add or remove teammates':'Click portraits to add or remove enemies');
   render();
  }
+ $('#current-fit').addEventListener?.('click',e=>{
+  if(e.target.closest('[data-check]'))$('#pair-stats').click();
+ });
  $('#pair-stats').onclick=()=>{
   const candidates=[...document.querySelectorAll('#current-fit [data-play], #fast-swaps:not([hidden]) [data-play]')].map(b=>b.dataset.play);
   $('#pair-table').innerHTML=renderPairs({hero,own:getCurrent(),candidates,enemies:comp.filter(Boolean),allies:getAllies(),focus:context.priority});
@@ -484,6 +494,7 @@ export function createCounterPanel({
  }
  function setMatchFocus(enabled){
   focusedMatch=enabled;
+  if(!enabled)respawn(false);
   document.body.classList.toggle('match-focused',enabled);
   const toggle=$('#match-focus-toggle');
   toggle.setAttribute('aria-pressed',String(enabled));
@@ -537,6 +548,7 @@ export function createCounterPanel({
   $('#guide-note').textContent=map.name+' · '+roleName(state.role)+' · Spotted first. Favorable guide matchups ranked for this map. Click an enemy to toggle it.';
   $('#guide-list').innerHTML=list.map(h=>{
    const r=recommend({state,heroes:roster,comp:[h.key],banned:blocked,pool:$('#counter-only-pool').checked?[...rolePool,own]:null,sidePlan:c=>getSidePlan(c,context.sided?state.side:'any',map.gamemodes[0])});
+   r.picks=competitiveOrder(r.picks,own,state);
    tune(r,{...context,problem:null,ultimate:false});
    const picks=r.picks.filter(p=>p.good.length).slice(0,3);
    return `<div><button data-scout="${h.key}" aria-pressed="${enemies.includes(h.key)}" ${enemies.includes(h.key)||quickCandidate(h,directTankSlot(h.key))?'':'disabled'}><img src="${h.image}" alt="">${escape(h.name)}</button>${picks.map(p=>`<span><img src="${p.hero.image}" alt="">${escape(p.hero.name)}</span>`).join('')||'No rated edge'}</div>`;
@@ -601,6 +613,21 @@ export function createCounterPanel({
   renderQuickSearch();
   const mapType=catalog.maps.find(map=>map.key===state.map)?.gamemodes[0];
   context=fight.update(state,enemies,own?.key);
+  context.allies=teammates;
+  const lineup=[...teammates,...(own?[own.key]:[])];
+  const jobs=capabilities(lineup,enemies,context);
+  const caps=$('#capabilities');
+  caps.hidden=!teammates.length;
+  caps.innerHTML='<b>Team · '+lineup.length+'/'+rules().size+'</b>'+jobs.map(j=>{
+   const n=j.providers.length;
+   const info=n?j.providers.map(k=>hero(k).name).join(', '):'No known provider';
+   return `<span title="${escape(info)}" class="${n?'covered':j.relevant?'needed':''}">${j.label} ${n||'–'}</span>`;
+  }).join('');
+  const last=read(storageKey('last-round'),{});
+  const ghosts=last.map===state.map?(last.enemies||[]).filter(k=>hero(k)&&!comp.includes(k)&&!banned.includes(k)):[];
+  $('#previous-round').hidden=!ghosts.length||deskMode==='ally';
+  $('#previous-round').innerHTML='Last round · confirm '+ghosts.map(k=>`<button data-last="${k}" ${quickCandidate(hero(k),null)?'':'disabled'}>${escape(hero(k).name)}</button>`).join('');
+  $('#break-tools').hidden=!own;
   const opening=!own&&!enemies.length&&!teammates.length&&desktop?.matches;
   const sideBox=$('#match-side').parentElement;
   if(sideBox)sideBox.hidden=!context.sided;
@@ -618,14 +645,15 @@ export function createCounterPanel({
     if(fit){p.score=fit.score*.25;p.tactical=true;result.picks.push(p)}
    }
   }
+  result.picks=competitiveOrder(result.picks,own?.key,state);
   tune(result,context);
   const saved=getPool();
-  const isTorb=own?.key==='torbjorn'&&torbContext(state);
-  const usingPool=!!own&&saved.some(key=>hero(key)?.role===state.role);
+  const usingPool=$('#counter-only-pool').checked;
   const currentPick=result.all.find(p=>p.hero.key===own?.key);
   const availablePicks=result.picks.filter(p=>p.hero.key===own?.key||!getPassed().includes(p.hero.key));
-  const picksForVerdict=availablePicks.filter(p=>p.hero.key===own?.key||
-   (isTorb?(!usingPool||saved.includes(p.hero.key))&&torbSwapAllowed(currentPick,p):!usingPool||saved.includes(p.hero.key)));
+  const picksForVerdict=availablePicks.filter(p=>p.hero.key===own?.key||!own||!enemies.length||
+   p.pairs.some(next=>currentPick?.pairs.some(old=>old.enemy===next.enemy&&old.enemy!==own.key&&
+    next.enemy!==p.hero.key&&Number.isFinite(next.signal)&&Number.isFinite(old.signal)&&next.signal-old.signal>=.12)));
   const comparison=compareHero({...result,picks:picksForVerdict},own?.key);
   renderFit(result,own,comparison,enemies,usingPool);
   $('#counter-context').textContent=enemies.length?'Swap options':'';
@@ -647,14 +675,14 @@ export function createCounterPanel({
    const primary=$('#current-fit .accept-swap')?.dataset?.play;
    const available=picks.filter(p=>p.hero.key!==primary);
    const edges=available.filter(p=>p.good.length&&p.matchScore>0);
-   const options=(edges.length&&!active&&!usingPool?edges:available).slice(0,3);
-   const title=active?'Tactical options':usingPool?'Pool first':edges.length?'Counter picks':'Alternatives · no clear edge';
+   const options=available.slice(0,3);
+   const title=active?'Tactical options':usingPool?'Practice pool':edges.length?'Counter picks':'Alternatives · no clear edge';
    strip.innerHTML=options.length?`<div class="swap-title"><strong>${title}</strong><span>${roleName(state.role)} · General guide</span></div>
     <div class="swap-list">${options.map(p=>`<div class="pick-actions"><button type="button" data-play="${p.hero.key}">
      <img src="${p.hero.image}" alt=""><strong>${escape(p.hero.name)}</strong>
-     <small>${usingPool?(saved.includes(p.hero.key)?'Pool · ':'Outside pool · '):''}${escape([...(p.reasons||[]),enemies.length?enemyNotes(p):''].filter(Boolean).join(' · ')||'Map fit')}${teamReason(p)?`<span class="swap-team">${escape(teamReason(p))}</span>`:''}</small>
+     <small>${usingPool?(saved.includes(p.hero.key)?'Pool · ':'Outside pool · '):''}${escape([...(p.reasons||[]),enemies.length?enemyNotes(p):'',execution(p.hero.key).task].filter(Boolean).join(' · ')||'Map fit')}${teamReason(p)?`<span class="swap-team">${escape(teamReason(p))}</span>`:''}</small>
     </button>${passButton(p.hero)}</div>`).join('')}</div>`:
-    '<small>No other qualifying picks. Check role, pool or rank filters.</small>';
+    '<small>No eligible alternatives. Check Comfort, Pass or rank filters.</small>';
   }
   if(!focusedMatch)$('#counter-results').innerHTML=!enemies.length?'':picks.length?picks.slice(0,3).map((p,i)=>`
    <article class="counter-card ${i===0?'best':''}">
@@ -737,6 +765,13 @@ export function createCounterPanel({
  function setCurrent(key){
   const role=getState().role;
   if(key&&(getBanned().includes(key)||getAllies().includes(key)||!catalog.heroes.some(h=>h.key===key&&h.role===role)))return;
+  const previous=getCurrent();
+  const field=storageKey('first-'+role);
+  try{
+   if(!key)sessionStorage.removeItem(field);
+   else if(!previous||(!comp.some(Boolean)&&!read(field,null)))sessionStorage.setItem(field,JSON.stringify(key));
+   else if(!read(field,null))sessionStorage.setItem(field,JSON.stringify(previous));
+  }catch{}
   current[role]=key||null;save();resumeFocus();render();
  }
  $('#enemy-start').onclick=()=>open('enemy',quickSlot);
@@ -756,6 +791,7 @@ export function createCounterPanel({
  };
  $('#recent-enemies').onclick=e=>{const b=e.target.closest('[data-repeat]');if(b)chooseQuickEnemy(b.dataset.repeat)};
  quickSearch.oninput=renderQuickSearch;
+ quickSearch.addEventListener?.('blur',()=>document.body.classList.remove('typing-hero'));
  quickSearch.onkeydown=event=>{
   if(event.isComposing)return;
   const total=Math.min(6,quickMatches.length);
@@ -830,7 +866,47 @@ export function createCounterPanel({
   $('#enemy-start').focus({preventScroll:true});
   revealVerdict();
  };
+ function respawn(enabled){
+  document.body.classList.toggle('respawning',enabled);
+  $('#respawn').setAttribute('aria-pressed',String(enabled));
+  $('#respawn').textContent=enabled?'Exit respawn':'Respawn';
+ }
+ $('#respawn').onclick=()=>{
+  const enter=!document.body.classList.contains('respawning');
+  if(enter&&!focusedMatch)setMatchFocus(true);
+  respawn(enter);
+  if(!enter){setMatchFocus(false);render()}
+  window.scrollTo(0,0);
+ };
+ $('#fullscreen').onclick=async()=>{
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen();
+   else await document.documentElement.requestFullscreen();
+  }catch{$('#fullscreen').textContent='Use F11'}
+ };
+ document.addEventListener('fullscreenchange',()=>{$('#fullscreen').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+ $('#playbook').onclick=()=>{
+  const state=getState(),own=hero(getCurrent());
+  if(!own)return;
+  $('#book-content').innerHTML=bookHTML(catalog.maps.find(m=>m.key===state.map),state.side,own,context,comp.filter(Boolean));
+  $('#book-dialog').showModal();
+ };
+ $('#new-fight').onclick=()=>fight.newFight();
+ $('#previous-round').onclick=e=>{
+  const k=e.target.closest('[data-last]')?.dataset.last;
+  if(k)chooseQuickEnemy(k,null);
+ };
+ $('#new-round').onclick=()=>{
+  const {side,map}=getState();
+  try{sessionStorage.setItem(storageKey('last-round'),JSON.stringify({map,enemies:comp.filter(Boolean)}))}catch{}
+  comp=rules().roles.map(()=>null);previousEnemies=null;clearQuickSearch();
+  fight.reset();save();
+  if(context.sided&&side!=='any')onSideChange(side==='defense'?'offense':'defense');
+  setDeskMode('enemy');
+ };
  function newMatch(){
+  try{for(const role of ['damage','support','tank'])sessionStorage.removeItem(storageKey('first-'+role))}catch{}
+  try{sessionStorage.removeItem(storageKey('last-round'))}catch{}
   fight.reset();
   compact=true;
   document.body.classList.toggle('in-game',true);
@@ -861,7 +937,7 @@ export function createCounterPanel({
    if(choice){e.preventDefault();choice.click()}return;
   }
   if(e.key.toLowerCase()==='h'){e.preventDefault();$('#current-hero').focus();return}
-  if(e.key.toLowerCase()==='e'){e.preventDefault();if(deskMode!=='enemy')setDeskMode('enemy');quickSearch.focus()}
+  if(e.key.toLowerCase()==='e'){e.preventDefault();if(deskMode!=='enemy')setDeskMode('enemy');document.body.classList.add('typing-hero');quickSearch.focus()}
   else if(e.key.toLowerCase()==='t'&&getCurrent()&&desktop?.matches){e.preventDefault();setDeskMode(deskMode==='ally'?'enemy':'ally');(cursor??portraits[0])?.focus({preventScroll:true})}
   else if(e.key.toLowerCase()==='a'){e.preventDefault();open('ally')}
   else if(/^[1-6]$/.test(e.key)&&Number(e.key)<=rules().size){e.preventDefault();editQuickSlot(Number(e.key)-1)}
@@ -881,5 +957,5 @@ export function createCounterPanel({
  return {render,resumeFocus,newMatch,showEnemies:()=>{
   if(deskMode!=='enemy')setDeskMode('enemy');
   if(desktop?.matches)$('#fight-check').scrollIntoView({block:'nearest'});
- },setTeammate,setCurrent,getCurrent,getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
+ },setTeammate,setCurrent,getCurrent,getFirst:()=>read(storageKey('first-'+getState().role),null),getAllies,restore,exitFocus:()=>{if(focusedMatch)setMatchFocus(false)},getEnemyCount:()=>comp.filter(Boolean).length,getEnemies:()=>comp.filter(Boolean)};
 }

@@ -1,7 +1,7 @@
 import pairs from './pair-data.mjs?v=20261227164912';
 import five from './ranked-five.mjs?v=20261227164912';
 import six from './ranked-six.mjs?v=20261227164912';
-import {dataForQueue} from './recommend.mjs?v=20261227164912';
+import {dataForQueue} from './recommend.mjs?v=47';
 import banRates from './banrate-data.mjs?v=20261227164912';
 import {seasonId} from './season-scope.mjs';
 const stamp=iso=>(Date.now()-Date.parse(iso)>48*3600000?'Older snapshot · ':'')+new Date(iso).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
