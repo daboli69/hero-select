@@ -1,25 +1,27 @@
+import {coverageView} from './coverage.mjs?v=47';
+import {eligible,competitiveOrder} from './competition.mjs?v=47';
 import {seasonId} from './season-scope.mjs';
-import {createProMeta} from './pro-meta.mjs?v=20261227164912';
-import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=20261227164912';
+import {createProMeta} from './pro-meta.mjs?v=47';
+import {teamBoard,sixCards,planFor,votes,switchStrip} from './team-board.mjs?v=47';
 import {teamPlan,mapOptions} from './lineups.mjs?v=20261227164912';
 import {createTankView} from './tank.mjs?v=20261227164912';
 import {fetchProfile,loadProfile,saveProfile,personalPicks,topHeroes,profileRank,displayTag,ProfileError} from './profile.mjs?v=36';
 import {queueRules,queues,roleNames} from './queues.mjs';
 import {season,renderSeason} from './season.mjs?v=45';
-import {createPerkPanel} from './perks.mjs?v=20261227164912';
-import {renderCarry} from './carry.mjs?v=20261227164912';
-import {createCounterLookup} from './counter-lookup.mjs?v=20261227164912';
-import {createBanPanel} from './bans.mjs?v=20261227164912';
-import {recommend} from './recommend.mjs?v=20261227164912';
-import {preMatchCard,passButton,passedStatus} from './recommend-ui.mjs?v=20261227164912';
+import {createPerkPanel} from './perks.mjs?v=47';
+import {renderCarry} from './carry.mjs?v=47';
+import {createCounterLookup} from './counter-lookup.mjs?v=47';
+import {createBanPanel} from './bans.mjs?v=47';
+import {recommend} from './recommend.mjs?v=47';
+import {preMatchCard,passButton,passedStatus} from './recommend-ui.mjs?v=47';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=20261227164912';
-import {createFreshness} from './freshness.mjs?v=20261227164912';
-import {createClimb} from './climb.mjs?v=20261227164912';
+import {createCounterPanel} from './counters.mjs?v=47';
+import {createFreshness} from './freshness.mjs?v=47';
+import {createClimb} from './climb.mjs?v=47';
 import {climbTrack} from './climb-model.mjs?v=26';
-import {practiceBackups} from './practice-backups.mjs?v=20261227164912';
-import {torbBackups,torbContext} from './torb.mjs?v=20261227164912';
-import {evidence} from './recommend-ui.mjs?v=20261227164912';
+import {practiceBackups} from './practice-backups.mjs?v=47';
+import {torbBackups,torbContext} from './torb.mjs?v=47';
+import {evidence} from './recommend-ui.mjs?v=47';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -124,7 +126,7 @@ function renderPicks(){
   return;
  }
  const blend=recommend({state,heroes:cat.heroes,allies,mapStats:stats,tierStats,pool:$('#only-pool').checked?pool:null,banned:banPanel?.getBanned()||[]});
-const filtered=blend.picks.filter(p=>!passedHeroes.includes(p.hero.key));
+const filtered=competitiveOrder(blend.picks,null,state).filter(p=>!passedHeroes.includes(p.hero.key));
 $('#data-status').textContent=blend.all.some(p=>p.primaryMap)?
  `Season 6 · ${title(state.rank)} · OWTICS map import ${blend.sourceDates.owticsMap.slice(0,10)}`:
  'No verified Season 6 rates for this selection. Choose your hero and add enemies for general counter advice.';
@@ -133,7 +135,7 @@ toggle.hidden=filtered.length<=defaultMapPickCount;
 toggle.setAttribute('aria-expanded',String(!toggle.hidden&&showAllMapPicks));
 toggle.textContent=showAllMapPicks?`Show top ${defaultMapPickCount}`:`Show all ${filtered.length} picks`;
 const visible=showAllMapPicks?filtered:filtered.slice(0,defaultMapPickCount);
-$('#top-picks').innerHTML=visible.length?visible.map((p,i)=>preMatchCard(p,i,saveButton,blend.sourceDates,state.queue)).join(''):!blend.all.some(p=>p.primaryMap)?'':`<div class="empty-state"><h3>No hero meets the current filters</h3>${$('#only-pool').checked?'Add more heroes to your pool or disable My pool only.':'Try lowering the minimum tier win rate in Match preferences. Missing data is never treated as a winning record.'}</div>`;
+$('#top-picks').innerHTML=visible.length?visible.map((p,i)=>preMatchCard(p,i,saveButton,blend.sourceDates,state.queue)).join(''):!blend.all.some(p=>p.primaryMap)?'':`<div class="empty-state"><h3>No hero meets the current filters</h3>${$('#only-pool').checked?'Add more heroes to your pool or disable My pool only.':'Check competitive status in Comfort or the tier preference. Missing data is never treated as a winning record.'}</div>`;
 $('#ranking').innerHTML=blend.all.map((p,i)=>`<tr class="${p.qualifies?'':'below-threshold'}"><td>${i+1}</td><td><div class="table-hero"><img src="${p.hero.image}" alt="" loading="lazy">${esc(p.hero.name)}</div>${!p.qualifies?'<small>Below minimum or missing evidence</small>':''}</td><td class="table-win">${Number.isFinite(p.primaryMap?.rate)?pct(p.primaryMap.rate):'—'}</td><td>${Number.isFinite(p.primaryTier?.rate)?pct(p.primaryTier.rate):'—'}</td><td>${saveButton(p.hero.key)}</td></tr>`).join('');
 }
 function toggleMapPicks(){
@@ -158,11 +160,11 @@ function renderBackupPractice(){
  const context={state,heroes:cat.heroes,pool,allies:counterPanel?.getAllies(),banned:banPanel?.getBanned(),mapStats:stats,tierStats};
  const backups=main.key==='torbjorn'&&torbContext(state)?torbBackups(context):
   practiceBackups({...context,main,roster:cat.enemyHeroes,spotted:counterPanel?.getEnemies()});
- panel.innerHTML=`<h2>${esc(main.name)} backups to practice</h2><p>${title(state.rank)} · ${esc(queueRules(state.queue).label)} · ${esc(map().name)}</p>
+ panel.innerHTML=coverageView(state,cat,main,counterPanel?.getEnemies()||[],pool,context.banned)+`<h2>${esc(main.name)} · matchup drills</h2><p>${title(state.rank)} · ${esc(queueRules(state.queue).label)} · ${esc(map().name)}</p>
   ${backups.length?backups.map(({pick,label,pairs,when,drill,review,sourceDates})=>`<article class="practice-backup"><h3>${esc(pick.hero.name)} · ${label}</h3>
    <p>${esc(when)}</p><p><strong>Drill</strong> ${esc(drill??drills[pick.hero.subrole]??drills.specialist)}</p><p><strong>Replay check</strong> ${esc(review)}</p>
-   <p class="fineprint">${pool.includes(pick.hero.key)?'Saved match backup':'Practice candidate'} · Higher matchup rating than ${esc(main.name)} into ${pairs.map(pair=>esc(cat.enemyHeroes.find(enemy=>enemy.key===pair.enemy)?.name??pair.enemy)).join(' and ')}.</p>
-   <button class="outline-button" type="button" data-save="${pick.hero.key}">${pool.includes(pick.hero.key)?'Remove from match backups':'Use as a match backup'}</button>${evidence(pick,sourceDates)}</article>`).join(''):'<p>No backup has enough matchup and map evidence for these filters. You can still save any hero from Quick pick.</p>'}`;
+   <p class="fineprint">${pool.includes(pick.hero.key)?'Saved for practice':'Practice candidate'} · Higher matchup rating than ${esc(main.name)} into ${pairs.map(pair=>esc(cat.enemyHeroes.find(enemy=>enemy.key===pair.enemy)?.name??pair.enemy)).join(' and ')}.</p>
+   <button class="outline-button" type="button" data-save="${pick.hero.key}">${pool.includes(pick.hero.key)?'Remove from practice':'Save for practice'}</button>${evidence(pick,sourceDates)}</article>`).join(''):'<p>No backup has enough matchup and map evidence for these filters. You can still save any hero from Quick pick.</p>'}`;
 }
 // Rebuild the pre-match board only when its inputs change.
 let previousSetup='',hadEnemies=false;
@@ -188,7 +190,7 @@ function syncMatchPanels(focused){
  renderProfilePicks(ctx);
  if(focused)return;
  const setup=JSON.stringify([state,counterPanel?.getCurrent(),counterPanel?.getAllies(),
-  banPanel.getBanned(),banPanel.getProtected(),ctx.enemies,ctx.onlyPool,passedHeroes,pool,$('#only-pool').checked]);
+  banPanel.getBanned(),banPanel.getProtected(),ctx.enemies,ctx.onlyPool,passedHeroes,pool,read('hs-ready',{}),$('#only-pool').checked]);
  const hasEnemies=!!counterPanel?.getEnemyCount();
  if(previousSetup!==setup)renderPicks();
  if(previousSetup!==setup||hadEnemies!==hasEnemies)banPanel.render();
@@ -205,7 +207,7 @@ const ordinal=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function renderProfilePicks(ctx=boardContext()){
  const box=$('#profile-picks');
  if(!box)return;
- const picks=profile?personalPicks(profile,contextOrder(ctx),{exclude:[...ctx.allies,...ctx.banned,...ctx.passed.filter(key=>key!==ctx.current)]}):[];
+ const picks=profile?personalPicks(profile,contextOrder(ctx).filter(p=>p.hero.key===ctx.current||eligible(p.hero.key)),{exclude:[...ctx.allies,...ctx.banned,...ctx.passed.filter(key=>key!==ctx.current)]}):[];
  box.hidden=!picks.length;
  if(!picks.length){box.innerHTML='';return}
  const scope=ctx.enemies.length?'vs these enemies':ctx.allies.length?'with this team':'on this map';
@@ -255,7 +257,7 @@ function switchView(next){
   if(active)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  }
- if(view==='pick'&&banPanel)drawBoard($('#team-board'));
+ if(view==='pick'&&banPanel){counterPanel?.render();drawBoard($('#team-board'))}
  if(view==='practice'){renderPractice();renderBackupPractice()}
  if(view==='climb')climb?.render();
  if(view==='carry')renderCarryView();
@@ -267,7 +269,7 @@ function switchView(next){
 function renderMaps(){const q=$('#map-search').value.toLowerCase().replace(/[’']/g,'');const maps=cat.maps.filter(m=>(mode==='All'||m.gamemodes.includes(mode))&&m.name.toLowerCase().replace(/[’']/g,'').includes(q));$('#map-options').innerHTML=maps.length?maps.map(m=>`<button class="map-option ${m.key===state.map?'current':''}" data-map="${m.key}" style="background-image:url('${m.image}')"><span>${esc(m.name)}</span></button>`).join(''):'<p>No maps match your search.</p>';$('#recent-maps').innerHTML=recent.slice(0,4).filter(k=>cat.maps.some(m=>m.key===k)).map(k=>`<button class="recent-chip" data-map="${k}">◷ ${esc(cat.maps.find(m=>m.key===k).name)}</button>`).join('');$$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode))}
 function openMaps(){mode='All';$('#map-search').value='';renderMaps();$('#map-dialog').showModal();$('#map-search').focus()}
 async function init(){cat=await (await fetch('catalog.json?v=26')).json();state.role=Object.hasOwn(roleNames,state.role)?state.role:'damage';state.queue=Object.hasOwn(queues,state.queue)?state.queue:'5v5';if(!cat.maps.some(m=>m.key===state.map))state.map='kings-row';if(!cat.ranks.includes(state.rank))state.rank='gold';if(!['pc','console'].includes(state.platform))state.platform='pc';if(!['americas','europe','asia'].includes(state.region))state.region='americas';pool=Array.isArray(pool)?pool.filter(k=>hero(k)):[];restorePasses();tankView=createTankView({root:$('#tank-view'),heroes:cat.heroes,getState:()=>state,mapName:()=>map().name,seed:()=>({allies:counterPanel?.getAllies()||[],enemies:counterPanel?.getEnemies()||[]})});counterLookup=createCounterLookup({roster:cat.enemyHeroes,getRank:()=>state.rank,maps:cat.maps,getContext:()=>state,onSideChange:setMatchSide,getMatch:()=>({current:counterPanel?.getCurrent(),allies:counterPanel?.getAllies(),banned:banPanel?.getBanned(),mapStats:stats,tierStats})});banPanel=createBanPanel({catalog:cat,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getCurrent:()=>counterPanel?.getCurrent()||null,getEnemyCount:()=>counterPanel?.getEnemyCount()||0,getAllies:()=>counterPanel?.getAllies()||[],getVariant:()=>variant,getReplacement:()=>replace,onChange:()=>render()});counterPanel=createCounterPanel({catalog:cat,getPassed:()=>passedHeroes,getBanned:()=>banPanel.getBanned(),getProtected:()=>banPanel.getProtected(),onContextChange:syncMatchPanels,onNewMatch:resetMatch,getState:()=>state,getStats:()=>stats,getTierStats:()=>tierStats,getPool:()=>pool,onSideChange:setMatchSide,onSave:k=>{if(pool.includes(k)){pool=pool.filter(x=>x!==k);toast(hero(k).name+' removed from pool')}else{pool.push(k);toast(hero(k).name+' added to practice pool')}write('hs-pool',pool);render()}});$('#rank').innerHTML=cat.ranks.map(r=>`<option value="${r}">${title(r)}</option>`).join('');$('#map-filters').innerHTML=['All',...new Set(cat.maps.flatMap(m=>m.gamemodes))].map(m=>`<button data-mode="${m}">${title(m)}</button>`).join('');
-climb=createClimb({root:$('#climb-view'),catalog:cat,getContext:()=>({...state,hero:counterPanel.getCurrent(),allies:counterPanel.getAllies()})});
+climb=createClimb({root:$('#climb-view'),catalog:cat,getContext:()=>({...state,hero:counterPanel.getCurrent(),first:counterPanel.getFirst(),allies:counterPanel.getAllies()})});
 const pairDialog=$('#pair-dialog');
 document.addEventListener('click',event=>{
  const pass=event.target.closest('[data-pass-hero]');

@@ -1,3 +1,4 @@
+import {readLocal} from './competition.mjs?v=47';
 // Tactical capabilities only. No measured phase or checkpoint win rates.
 const traits={
  reach:'dva winston doomfist wrecking-ball hazard genji echo pharah venture widowmaker sojourn freja hanzo kiriko juno lucio baptiste jetpack-cat',
@@ -13,7 +14,7 @@ const traits={
  tank:'zarya sigma orisa bastion reaper mei symmetra echo ana zenyatta baptiste',
  break:'winston dva hazard ramattra echo pharah symmetra mei tracer lucio kiriko juno'
 };
-const fits=(key,trait)=>traits[trait]?.split(' ').includes(key);
+export const fits=(key,trait)=>traits[trait]?.split(' ').includes(key);
 export const problems=[
  ['air','Flyers','Take covered angles and pressure the flyer when it leaves cover.'],
  ['range','Sniped','Cross out of sight, then pressure the sniper from a second angle.','reach'],
@@ -52,15 +53,35 @@ export function situation(map,side){
  ];
  return {mode,phases,zones:zones[map?.key]||[],sided:!stages[mode]};
 }
+const jobs=[
+ ['air','Anti-air',['pharah','echo','jetpack-cat']],
+ ['peel','Peel',['tracer','sombra','genji','doomfist','winston','wrecking-ball','venture']],
+ ['range','Range',['widowmaker','ashe','hanzo']],
+ ['reach','Height',[]],['corner','Close',[]],['rotate','Mobility',[]]
+];
+export function capabilities(team,enemies,ctx={}){
+ return jobs.map(([key,label,threats])=>({
+  key,label,providers:team.filter(h=>fits(h,key)),
+  relevant:enemies.some(h=>threats.includes(h))||[ctx.phase?.[1],ctx.zone?.[1],ctx.problem?.[0]].includes(key)
+ }));
+}
+export function teamAdjustment(others,enemies,candidate,ctx={}){
+ if(!others.length)return {bonus:0};
+ const needs=capabilities(others,enemies,ctx).filter(x=>x.relevant&&fits(candidate,x.key));
+ const gap=needs.find(x=>!x.providers.length);
+ return gap?{bonus:Math.min(.09,.035*others.length),reason:'Adds '+gap.label.toLowerCase()}:{bonus:0};
+}
 export function tune(result,ctx){
  const {problem,phase,zone,comfort,priority,ultimate}=ctx;
  for(const p of result.all){
   const k=p.hero.key;
-  p.reasons=[];
+  p.reasons??=[];
   if(!Number.isFinite(p.score))continue;
   for(const [trait,label,weight] of [[problem?.[3]||problem?.[0],problem?.[1],.19],[phase?.[1],phase?.[0],.08],[zone?.[1],zone?.[0],.07]]){
    if(trait&&fits(k,trait)){p.score+=weight;p.reasons.push(label)}
   }
+  const gap=teamAdjustment(ctx.allies||[],result.enemies||[],k,ctx);
+  if(gap.reason){p.score+=gap.bonus;p.reasons.push(gap.reason)}
   const skill=Number(comfort?.[k]);
   if(skill>=1&&skill<=5){p.score+=(skill-3)*.05;p.reasons.push('Comfort '+skill+'/5')}
   const pair=p.pairs.find(x=>x.enemy===priority);
@@ -85,6 +106,7 @@ export function createFight({render,catalog,hero,choose,resetEnemies,quickSearch
   const spec=situation(map,state.side);
   const id=[state.queue,state.map].join('/');
   if(memory.id!==id)memory={id};
+  if(memory.side!==state.side){memory={id,side:state.side}}
   if(!enemies.includes(memory.priority))delete memory.priority;
   if(memory.own!==own){memory.own=own;delete memory.ultimate}
   try{sessionStorage.setItem('hs-fight',JSON.stringify(memory))}catch{}
@@ -117,12 +139,24 @@ export function createFight({render,catalog,hero,choose,resetEnemies,quickSearch
   if(b.id==='fight-help')$('#key-dialog').showModal();
   if(b.id==='voice-open')$('#voice-dialog').showModal();
   if(b.id==='comfort-open'){
+   const ready=readLocal('hs-ready');
+   $('#ready-only').checked=!!ready.strict;
+   $('#easy-swaps').checked=!!ready.ease;
    const skills=preferences();
-   $('#skill-list').innerHTML=catalog.heroes.map(h=>`<label><img alt="" src="${h.image}">${h.name}<select data-skill="${h.key}">${['—',1,2,3,4,5].map((v,i)=>`<option value="${i}" ${+skills[h.key]===i?'selected':''}>${v}</option>`).join('')}</select></label>`).join('');
+   $('#skill-list').innerHTML=catalog.heroes.map(h=>`<div class="skill-row"><img alt="" src="${h.image}"><b>${h.name}</b><select aria-label="Comfort ${h.name}" data-skill="${h.key}">${['—',1,2,3,4,5].map((v,i)=>`<option value="${i}" ${+skills[h.key]===i?'selected':''}>${v}</option>`).join('')}</select><select aria-label="Competitive status ${h.name}" data-ready="${h.key}">${['Unrated','Main','Comfortable','Learning'].map(v=>`<option ${ready[h.key]===v?'selected':''}>${v}</option>`).join('')}</select></div>`).join('');
    $('#skill-dialog').showModal();
   }
  }
+ function saveReady(k,v){
+  const ready=readLocal('hs-ready');
+  ready[k]=v;
+  try{localStorage.setItem('hs-ready',JSON.stringify(ready))}catch{}
+  render();
+ }
+ $('#easy-swaps').onchange=e=>saveReady('ease',e.target.checked);
+ $('#ready-only').onchange=e=>saveReady('strict',e.target.checked);
  $('#skill-list').onchange=e=>{
+  if(e.target.dataset.ready)return saveReady(e.target.dataset.ready,e.target.value);
   const skill=preferences();
   skill[e.target.dataset.skill]=Number(e.target.value);
   try{localStorage.setItem('hs-skill',JSON.stringify(skill))}catch{}
@@ -148,5 +182,8 @@ export function createFight({render,catalog,hero,choose,resetEnemies,quickSearch
   start.disabled=true;status.textContent='Listening…';
   try{mic.start()}catch{start.disabled=false;status.textContent='Microphone unavailable.'}
  };
- return {update,focus,reset};
+ return {update,focus,reset,newFight(){
+  delete memory.problem;delete memory.priority;delete memory.ultimate;
+  render();
+ }};
 }

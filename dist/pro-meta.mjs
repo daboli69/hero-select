@@ -1,9 +1,9 @@
 import {rankedContext,mapDifference} from './rank-context.mjs?v=20261227164912';
-import {dataForQueue} from './recommend.mjs?v=20261227164912';
+import {dataForQueue} from './recommend.mjs?v=47';
 import {mapOptions} from './lineups.mjs?v=20261227164912';
 import {queueRules,roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=20261227164912';
-import {suggestedPerks} from './perks.mjs?v=20261227164912';
+import {escape} from './recommend-ui.mjs?v=47';
+import {suggestedPerks} from './perks.mjs?v=47';
 
 export const seriesSource='https://esports.overwatch.com/en-us/schedule';
 

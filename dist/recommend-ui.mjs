@@ -1,3 +1,4 @@
+import {execution} from './competition.mjs?v=47';
 import {mapDifference} from './rank-context.mjs?v=20261227164912';
 import six from './ranked-six.mjs?v=20261227164912';
 import {patchSummary} from './season.mjs?v=45';
@@ -6,13 +7,15 @@ const pct=v=>Number.isFinite(v)?v.toFixed(1)+'%':'—';
 export function evidence(p,dates={}){
  const map=pct(p.primaryMap?.rate),tier=pct(p.primaryTier?.rate);
  const rates=p.primaryMap||p.primaryTier
-  ?`<p>Season 6 · OWTICS · Map imported ${dates.owticsMap?.slice(0,10)??dates.owtics?.slice(0,10)} UTC · Tier imported ${dates.owtics?.slice(0,10)} UTC</p><p>Map WR ${map} · Tier WR ${tier} · Minimum tier WR ${p.minimum}%</p>`
+  ?`<p>Season 6 · OWTICS · Map imported ${dates.owticsMap?.slice(0,10)??dates.owtics?.slice(0,10)} UTC · Tier imported ${dates.owtics?.slice(0,10)} UTC</p><p>Map WR ${map} · Tier WR ${tier} · ${p.graduated?'Soft adjustment below 48%':'Minimum tier WR '+p.minimum+'%'}</p>`
   :p.six?`<p>Counterwatch · Season 6 · ${pct(p.six.rate)} ranked 6v6 WR since ${six.startsOn} · ≈${Math.round(p.six.sample)} weighted matches across both queues and all maps.</p>`
   :'<p>Season 6 rates unavailable. No earlier rates substituted.</p>';
  const pairs=p.pairs.map(q=>`<li>${escape(q.enemy)} · ${q.signal===null?'No guide':q.signal>.08?'Favorable':q.signal<-.08?'Difficult':'Even'}</li>`).join('');
  const allies=p.allyPairs.map(q=>escape(q.ally)).join(', ');
  return `<details class="blend-evidence"><summary>Why this pick</summary>${rates}
   ${Number.isFinite(p.mapLift)?`<p>Map difference · ${mapDifference(p.mapRate,p.tierRate)} at this rank. Map sample size unavailable.</p>`:''}
+  ${p.personal?.n?`<p>Personal · ${p.personal.w} wins in ${p.personal.n} decisive games without swaps. ${p.personal.n<10?'No score adjustment before 10 games.':'Small adjustment toward your recent results.'}</p>`:''}
+  ${p.hero?`<p>Execution estimate · ${execution(p.hero.key).level} · ${execution(p.hero.key).task}. ${execution(p.hero.key).drill}</p>`:''}
   ${p.rankContext?`<p>${escape(p.rankContext)}. Comparison only, excluded from ranking.</p>`:''}
   ${p.mapPlan?`<p>Map tactic · ${escape(p.mapPlan)}</p>`:""}
   ${pairs?`<p>General CounterPickGG advice · No seasonal matchup statistics</p><ul>${pairs}</ul>`:''}

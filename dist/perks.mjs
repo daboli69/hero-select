@@ -1,5 +1,5 @@
 import perkData from './perk-data.mjs?v=20261227164912';
-import {escape} from './recommend-ui.mjs?v=20261227164912';
+import {escape} from './recommend-ui.mjs?v=47';
 
 // Practical defaults by active kit. Never read unscoped tournament pick counts.
 const preferred={

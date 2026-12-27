@@ -73,12 +73,15 @@ export function recommend({state,heroes,comp=[],priority=null,allies=[],mapStats
   const fitGuide=(data===DATA_SOURCES||data===SIX_PLAYER_SOURCES)?teamFit(teammates,selected,k,undefined,state.queue):null;
   const teamWeight=selected.length ? .14 : state.queue==='5v5' ? .45 : .24;
   const base=individual===null?null:individual+(fitGuide?.edge??0)*teamWeight;
-  const score=plan&&base!==null ? .9*base+.1*plan.fit : base;
+  const rawScore=plan&&base!==null ? .9*base+.1*plan.fit : base;
+  const graduated=minimum===48&&data===DATA_SOURCES;
+  const penalty=graduated&&Number.isFinite(tierRate)?Math.min(.12,Math.max(0,48-tierRate)*.014):0;
+  const score=rawScore===null?null:rawScore-penalty;
   const mapEvidence=[ofMap,owMap,cwMap?{source:'Counterwatch',rate:cwMap.rate,sample:cwMap.sample}:null].filter(Boolean);
   const tierEvidence=[ofTier,owTier,cwTier?{source:'Counterwatch',rate:cwTier.rate,sample:cwTier.sample}:null].filter(Boolean);
   const sources=[...new Set([...mapEvidence,...tierEvidence].map(x=>x.source).concat(pairs.some(p=>p.cp!==null)?['CounterPickGG']:[],pairs.some(p=>p.cwScore!==null)?['Counterwatch']:[]))];
-  const qualifies=Number.isFinite(tierRate)&&tierRate>=minimum&&Number.isFinite(mapRate);
-  return {hero,rankContext:rankedContext(state,k),fitGuide,six,mapPlan:fit?.reason,tactical,qualifies,minimum,tierRate,mapRate,officialTier,officialMap,preScore,score,sidePlan:plan,matchScore,pairs,allyPairs,allyKnown,allyScore,knownCount:known.length,good:pairs.filter(p=>p.signal>.08).sort((a,b)=>b.signal-a.signal),bad:pairs.filter(p=>p.signal<-.08).sort((a,b)=>a.signal-b.signal),mapEvidence,tierEvidence,sources,mapLift:Number.isFinite(mapRate)&&Number.isFinite(tierRate)?mapRate-tierRate:null,primaryMap:ofMap??owMap??mapEvidence[0]??null,primaryTier:ofTier??owTier??tierEvidence[0]??null,scopeNotes:[queueRules(state.queue).official&&state.platform!=='pc'?'OWTICS excluded: platform scope not published.':null,ow?.all?.tier==='GRANDMASTER_AND_CHAMPION'?'OWTICS groups Grandmaster with Champion.':null,data.community.scope].filter(Boolean)};
+  const qualifies=Number.isFinite(tierRate)&&(graduated||tierRate>=minimum)&&Number.isFinite(mapRate);
+  return {hero,penalty,graduated,rankContext:rankedContext(state,k),fitGuide,six,mapPlan:fit?.reason,tactical,qualifies,minimum,tierRate,mapRate,officialTier,officialMap,preScore,score,sidePlan:plan,matchScore,pairs,allyPairs,allyKnown,allyScore,knownCount:known.length,good:pairs.filter(p=>p.signal>.08).sort((a,b)=>b.signal-a.signal),bad:pairs.filter(p=>p.signal<-.08).sort((a,b)=>a.signal-b.signal),mapEvidence,tierEvidence,sources,mapLift:Number.isFinite(mapRate)&&Number.isFinite(tierRate)?mapRate-tierRate:null,primaryMap:ofMap??owMap??mapEvidence[0]??null,primaryTier:ofTier??owTier??tierEvidence[0]??null,scopeNotes:[queueRules(state.queue).official&&state.platform!=='pc'?'OWTICS excluded: platform scope not published.':null,ow?.all?.tier==='GRANDMASTER_AND_CHAMPION'?'OWTICS groups Grandmaster with Champion.':null,data.community.scope].filter(Boolean)};
  });
  result.sort((a,b)=>(b.score??-Infinity)-(a.score??-Infinity)||(b.tierRate??-Infinity)-(a.tierRate??-Infinity)||a.hero.name.localeCompare(b.hero.name));
  return {picks:result.filter(p=>p.qualifies||p.tactical),all:result,enemies:selected,missing:result.every(p=>p.preScore===null),sourceDates:{owtics:data.owtics.retrievedAt,owticsMap:ow?.[state.map]?.retrievedAt??data.owtics.retrievedAt,community:cw?.generatedAt,counterpick:data.counterpick.retrievedAt,synergy:cw?.synergyDate}};

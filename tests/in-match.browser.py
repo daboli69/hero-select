@@ -238,12 +238,9 @@ def verify():
             search.fill('winston')
             familiar.locator('[data-quick-enemy="winston"]').tap()
             fit = familiar.locator('#current-fit')
-            expect(fit).to_contain_text('Practice pool')
-            if queue == '5v5':
-                expect(fit.locator('strong').first).to_have_text('Consider Mei')
-                expect(familiar.locator('#counter-results h3').first).to_have_text('Torbjörn')
-            else:
-                assert fit.locator('strong').first.inner_text() in {'Consider Mei','Consider Ashe','Stay on Cassidy'}
+            expect(fit).not_to_contain_text('Practice pool')
+            expect(fit).to_contain_text('Winston')
+            expect(familiar.locator('#counter-results h3').first).to_be_visible()
             assert not familiar.locator('#counter-only-pool').is_checked()
             familiar.locator('#enemy-slots .filled').filter(has_text='Winston').tap()
             search.fill('hudson')

@@ -1,6 +1,6 @@
 import data from './pair-data.mjs?v=20261227164912';
 import {seasonId} from './season-scope.mjs';
-import {escape} from './recommend-ui.mjs?v=20261227164912';
+import {escape} from './recommend-ui.mjs?v=47';
 
 export function observation(key,field,other){
  if(data.season!==seasonId||key===other)return null;
@@ -26,5 +26,19 @@ export function renderPairs({hero,own,candidates,enemies,allies,focus}){
  if(!keys.length)return '<p>Choose a hero or allow more recommendations to compare.</p>';
  return `<table><thead><tr><th>Season 6</th>${heading}</tr></thead><tbody>${rows('opponents',[...enemies].sort((a,b)=>Number(b===focus)-Number(a===focus)))}${rows('teammates',allies)}</tbody></table>
  <p>Each cell shows the change from that hero’s own baseline in percentage points, then win rate and approximate weighted games. A dash means no qualifying record.</p>
- <p>OWTICS publishes selected pairs. Rank, map, side, region and queue are unspecified. These comparisons don’t change the verdict or predict the effect of swapping.</p>`;
+ <p>The verdict badge compares its named hero’s CounterPickGG guide with observed pair differences of at least 2 points and 200 weighted games. Mixed means at least one conflict. Agreement is directional and may cover only part of the lineup. Limited means insufficient overlap, including a missing focus matchup.</p><p>OWTICS publishes selected pairs. Rank, map, side, region and queue are unspecified. These comparisons don’t change the verdict or predict the effect of swapping.</p>`;
+}
+
+// Directional cross-check only. No score changes or inferred swap benefit.
+export function signalCheck(pick,focus=null){
+ const usable=pick.pairs.filter(p=>p.enemy!==pick.hero.key&&Number.isFinite(p.signal));
+ const checks=usable.flatMap(p=>{
+  const x=observation(pick.hero.key,'opponents',p.enemy);
+  if(!x||Math.abs(x.change)<2||Math.abs(p.signal)<.12)return [];
+  return [{key:p.enemy,agree:Math.sign(x.change)===Math.sign(p.signal)}];
+ });
+ const conflict=checks.find(x=>!x.agree);
+ const enough=checks.length>0&&(!focus||checks.some(x=>x.key===focus));
+ return {label:conflict?'Mixed evidence':enough?'Signals agree':'Limited evidence',
+  conflict:conflict?.key,count:checks.length,total:pick.pairs.length};
 }

@@ -124,10 +124,11 @@ the default tier used for the audit.
 
 ### Practical swaps and Cassidy confirmation
 
-When you have saved heroes for your selected role, the first stay-or-swap
-verdict checks those heroes. The full swap list is still available below.
-Use the scoreboard simulation with the seeded practice pool by adding
-`--practical` to the command above.
+**Respawn** hides secondary controls while keeping enemy portraits, the decision, and alternatives in place. **New fight** clears temporary problems, priority and ultimate. **New round** also resets the objective, flips attack or defense if selected, and leaves previous opponents unconfirmed until clicked. **Positioning** offers tactical landmarks to test, without claiming that specific sightlines have been verified.
+
+**Comfort** stores a 1–5 rating and a separate competitive status. Main and Comfortable heroes get a bonus. Learning heroes remain available for practice. The optional strict checkbox limits live recommendations to Main and Comfortable. Saving a practice hero alone never restricts a verdict. The default 5v5 tier preference softly penalizes results below 48%. The 50% and 52% settings are strict.
+
+Personal form uses at most 40 current-season decisive games per hero, role and queue, excluding swaps. After 10 games the bonus is 0.42 times the win fraction above 50% after adding 24 neutral results, capped at ±0.055. Tags and last-selected side are descriptive. Team counts reflect known heroes only. Evidence badges compare guide direction to seasonal pair records with 200 or more weighted games and a two-point difference. They do not estimate a swap’s causal benefit.
 
 Cassidy's browser drill can shortlist one sensitivity for a separate
 Practice Range check. Record four matched blocks per day and run two days
@@ -141,8 +142,7 @@ three of the four pairs, and no daily drop in first-shot hits.
 Choose a base hero in **Practice pool** to find backups for that hero in your selected role. Recommendations use the selected queue, rank, map, and the available seasonal rates and general tactical advice. Your practice hero and data rank are remembered for the selected role or ladder. The Platinum 5v5 Torbjörn preset retains its specific practice cues. In the PC Americas King’s Row
 bundled data, Ashe covered Pharah and Echo, and Symmetra covered the Sigma scenario.
 Seasonal rates, map, bans, teammates, and the practice pool can affect results.
-The match card considers a saved backup only when it has a rated edge against
-a spotted enemy that is a weak matchup for Torbjörn.
+Practice order chooses up to three complementary heroes. Each must cover at least one previously unmet need.
 
 The King’s Row Point A defense callout is a provisional Hotel flank placement.
 The comparison is the inside point-side doorway versus the objective-side wall
