@@ -67,3 +67,15 @@
  body:not(.has-current):not(.has-enemies) #live-match #fight-check:has(#opening:not([hidden])){grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important}
 }
 @media(max-width:919px){#situation,#priority,#after-game{display:none}}
+#desk-roster #pair-stats{color:#92e7d3;border:1px solid #3f887c;background:#15333b;padding:5px 10px;min-height:30px}
+#pair-stats:not([hidden])+#desk-hint{display:none}
+#matchup-dialog{width:min(960px,95vw)}
+#pair-table{overflow:auto}
+#pair-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#pair-table :is(th,td){text-align:center;padding:9px 6px;border:1px solid #39475c;background:#152031;white-space:nowrap}
+#pair-table th:first-child{text-align:left}
+#pair-table :is(thead th,th:first-child){background:#213046}
+#pair-table img{width:29px;border-radius:4px;vertical-align:middle;margin-right:6px}
+#pair-table small{display:block;color:#bbcce3;margin:3px 0}
+#pair-table .plus{color:#91efd2}
+#pair-table .minus{color:#ffad83}

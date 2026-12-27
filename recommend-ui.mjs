@@ -1,5 +1,5 @@
-import {mapDifference} from './rank-context.mjs?v=45';
-import six from './ranked-six.mjs?v=45';
+import {mapDifference} from './rank-context.mjs?v=20261227164912';
+import six from './ranked-six.mjs?v=20261227164912';
 import {patchSummary} from './season.mjs?v=45';
 export const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=v=>Number.isFinite(v)?v.toFixed(1)+'%':'—';

@@ -1,5 +1,5 @@
 import {seasonId} from './season-scope.mjs';
-import guide from './counterpick-data.mjs?v=45';
+import guide from './counterpick-data.mjs?v=20261227164912';
 
 // Tactical tags describe jobs, never observed co-pick or win probabilities.
 const styles={

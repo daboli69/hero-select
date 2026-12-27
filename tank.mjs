@@ -1,6 +1,6 @@
-import guide from './counterpick-data.mjs?v=45';
-import {composition,fitsStyle} from './team-fit.mjs?v=45';
-import {mapPlans,styleTanks} from './lineups.mjs?v=45';
+import guide from './counterpick-data.mjs?v=20261227164912';
+import {composition,fitsStyle} from './team-fit.mjs?v=20261227164912';
+import {mapPlans,styleTanks} from './lineups.mjs?v=20261227164912';
 
 // Pairings that work because of how the kits interact. These are not co-pick or win statistics.
 const links={
