@@ -1,4 +1,4 @@
-import {fits} from './fight.mjs?v=47';
+import {fits} from './fight.mjs?v=49';
 import {compareHero} from './recommend.mjs?v=47';
 
 // Plans describe opportunities, never assume abilities are available.
@@ -24,6 +24,13 @@ const solo={
  lucio:()=> 'Give ground on speed. Punish Lúcio if he overextends.'
 };
 export function fightRead(enemies,ctx,role,name){
+ const line=threatRead(enemies,ctx,role,name);
+ const phase=ctx.phase;
+ if(phase?.[1]==='touch')return phase[2];
+ if(phase?.[3]&&!ctx.problem&&!ctx.priority&&enemies.length===1)return name(enemies[0])+' · '+phase[2];
+ return phase?.[3]&&enemies.length?phase[3]+' · '+line:line;
+}
+function threatRead(enemies,ctx,role,name){
  const {priority,problem,own,allies=[]}=ctx;
  const need=problem?.[0];
  const matches=duos.filter(([a,b,needs])=>enemies.includes(a)&&enemies.includes(b)&&
@@ -35,7 +42,14 @@ export function fightRead(enemies,ctx,role,name){
   const peel=a==='winston'&&allies.includes('ana')&&fits(own,'peel');
   return name(a)+' + '+name(b)+' · '+label+' · '+(peel?'Peel for Ana when Genji dashes in.':tip(own,role));
  }
- if(!priority&&problem)return problem[2];
+ if(!priority&&problem){
+  const ally=allies.find(k=>fits(k,'air'));
+  if(need==='air'&&ally&&!fits(own,'air'))return name(ally)+' can contest air. Protect their angle from flankers.';
+  if(need==='peel'&&own==='torbjorn')return 'Aim the turret across your supports’ escape route. Turn on the diver.';
+  if(need==='tank'&&enemies.includes('ana'))return 'Cut Ana’s sightline before committing damage to the tank.';
+  if(need==='burst'&&enemies.includes('kiriko'))return 'Force Suzu first. Collapse on the next exposed target.';
+  return problem[2];
+ }
  const key=priority||enemies.find(k=>solo[k])||enemies[0];
  if(!key)return ctx.phase?.[2];
  return solo[key]?.(own)??(name(key)+' · '+(role==='support'?'Keep cover and help the teammate they push.':role==='tank'?'Deny their angle when your team crosses.':'Ping and pressure them when they leave cover.'));
@@ -50,6 +64,14 @@ export function stableChoice(result,own,enemies,scope,last){
  if(prior&&verdict.best.score-prior.score<=.04){
   const kept=compareHero({...result,picks:[prior]},own);
   if(kept.action==='consider')verdict=kept;
+ }
+ // Compare the same eligible picks without the temporary ultimate credit.
+ const current=verdict.current;
+ if(current?.ultCost&&!swap&&enemies.length){
+  const base={...current,score:current.score-current.ultCost};
+  const picks=result.picks.map(p=>p===current?base:p).sort((a,b)=>b.score-a.score);
+  const later=compareHero({all:[base],picks},own);
+  if(later.action==='consider')verdict.later=later.best.hero;
  }
  const close=swap&&(verdict.delta<.16||result.picks.some(p=>p!==verdict.best&&p.hero.key!==own&&Math.abs(p.score-verdict.best.score)<=.04));
  return {verdict,close,memory:swap&&enemies.length?{scope,enemies:[...enemies],key:verdict.best.hero.key}:null};

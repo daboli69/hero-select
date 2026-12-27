@@ -1,6 +1,6 @@
 import {execution,readLocal,seasonGames,issues} from './competition.mjs?v=47';
 import {dataForQueue,scoreMatchup} from './recommend.mjs?v=47';
-import {fits} from './fight.mjs?v=47';
+import {fits} from './fight.mjs?v=49';
 import {seasonId} from './season-scope.mjs';
 import bans from './banrate-data.mjs?v=20261227164912';
 import {escape} from './recommend-ui.mjs?v=47';
