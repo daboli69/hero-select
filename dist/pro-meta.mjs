@@ -1,9 +1,9 @@
-import {rankedContext,mapDifference} from './rank-context.mjs?v=45';
-import {dataForQueue} from './recommend.mjs?v=45';
-import {mapOptions} from './lineups.mjs?v=45';
+import {rankedContext,mapDifference} from './rank-context.mjs?v=20261227164912';
+import {dataForQueue} from './recommend.mjs?v=20261227164912';
+import {mapOptions} from './lineups.mjs?v=20261227164912';
 import {queueRules,roleNames} from './queues.mjs';
-import {escape} from './recommend-ui.mjs?v=45';
-import {suggestedPerks} from './perks.mjs?v=45';
+import {escape} from './recommend-ui.mjs?v=20261227164912';
+import {suggestedPerks} from './perks.mjs?v=20261227164912';
 
 export const seriesSource='https://esports.overwatch.com/en-us/schedule';
 
@@ -91,7 +91,7 @@ export function createProMeta({root,catalog,getState,getCurrent,saveButton,setMa
    if(!response.ok)throw new Error('Public snapshot unavailable');
    return response.json();
   };
-  pending=Promise.all([get('owcs-series.json?v=45'),get('owcs-observations.json?v=38')]).then(([schedule,observations])=>{
+  pending=Promise.all([get('owcs-series.json?v=20261227164912'),get('owcs-observations.json?v=38')]).then(([schedule,observations])=>{
    snapshot={...schedule,observations:observations.maps};
   }).catch(()=>{snapshot=false}).finally(()=>{pending=null;render()});
  }

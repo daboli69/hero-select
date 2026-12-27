@@ -1,7 +1,7 @@
-import {dataForQueue,scoreMatchup,blendMapWinRate,recommend} from './recommend.mjs?v=45';
+import {dataForQueue,scoreMatchup,blendMapWinRate,recommend} from './recommend.mjs?v=20261227164912';
 import {queueRules} from './queues.mjs';
 import {patchSummary,hudsonTactic} from './season.mjs?v=45';
-import {escape} from './recommend-ui.mjs?v=45';
+import {escape} from './recommend-ui.mjs?v=20261227164912';
 
 const roleNames={tank:'Tank',damage:'DPS',support:'Support'};
 const normalize=value=>value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');

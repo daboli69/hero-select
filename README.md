@@ -19,7 +19,7 @@ In 5v5, dedicated solo-tank lineups pair DPS and supports around the tank's enga
 
 6v6 map picks prioritize positions in the two tactical plans. Ban suggestions prioritize map threats outside the planned lineup. Both use a small tier adjustment. No measured current-season 6v6 map, ban or pair rates were available. Only ranked hero observations with at least 80 weighted matches contribute. The displayed rate is weighted wins divided by weighted matches. For ranking, the deviation from 50% is shrunk toward even with 200 neutral matches and capped at ±10 percentage points. In-match 6v6 counter scoring uses 75% general matchup guidance and 25% map and tier fit before side adjustments. These editorial weights have no measured effect on wins.
 
-Run `python scripts/import-ranked-six.py` for a manual refresh of the Counterwatch segment starting December 9 UTC. Inspect the snapshot metadata and rerun the tests before publishing. Changing the season requires checking the new segment boundaries first.
+Run `python scripts/import-ranked-six.py` for a manual refresh of the Counterwatch latest open Season 6 balance segment. Inspect the snapshot metadata and rerun the tests before publishing. Changing the season requires checking the new segment boundaries first.
 
 ## Personalizing the lineup
 
@@ -93,6 +93,10 @@ The clock measures scripted entry and finding the answer. The simulated
 deadlines are 8 seconds for single-enemy and correction scenarios and 20
 seconds for the gradual lineup scenario.
 
+### Compare matchups
+
+Enter a teammate or enemy and open **Compare matchups** above the portrait grid. Each column uses the selected hero’s own OWTICS pair baseline. The table follows visible swap options and prioritizes the focused opponent. Each cell shows the observed win rate difference in percentage points, the rate itself and approximate weighted games. OWTICS returns selected pairings without rank, map, queue, side or region filters. Missing records and samples below 200 show a dash. These results do not alter the verdict.
+
 ### Matchup evidence audit
 
 - Counterwatch's dated Gold 5v5 and 6v6 slices publish opponent IDs, sample
@@ -157,9 +161,9 @@ attribute an outcome to a hero in a swapped game.
 
 ### Season 6 source check
 
-The December 12 UTC import includes 744 exact map tables, 24 tier tables and 24 all-map tier ban tables. The OWTICS filter identifies season 26, display season 6, launch split, ID `U2Vhc29uOlMyNk0w`. The importer and browser reject other or missing IDs. The source exposes neither a match count nor the exact observation cutoff. Fetch timestamps are visible under Data & method.
+A daily ChatGPT scheduled task runs outside the browser at approximately 10:30 UTC. Run `python scripts/refresh.py` in a clean checkout with Python 3, curl and Node 24. It stages a temporary release, checks source coverage and season IDs, runs the Node suite, then copies validated files and updated asset references into dist. The scheduled task runs browser checks before publishing and verifies GitHub Pages afterwards. Review new seasons and balance notes separately.
 
-Published snapshots require a manual update. Use a fresh HERO_STATS_CACHE directory to fetch new map records. Run `python scripts/import-blend-data.py season-only` and `scripts/import-ban-rates.py`, then verify with `node --test tests/*.test.mjs` and `python tests/season.browser.py SITE_URL`. Recheck the upstream ID and split before publishing a season rollover. OverFast, legacy snapshots and rolling Counterwatch extracts are excluded from the app's active data sources.
+OWTICS supplies 744 map, 24 tier and 24 ban tables. When a map query fails, the importer tries hero detail pages with matching tier, season and region. It retains the original import date unless every previously recorded hero is covered. More than 25% retained maps stops the release. Season ID `U2Vhc29uOlMyNk0w` covers the Season 6 launch split. The two Counterwatch snapshots must use the latest open ranked balance window. CounterPickGG supplies general tactical ratings only. OWCS series are checked without inferring missing map picks or perks.
 
 ## Map meta and OWCS
 

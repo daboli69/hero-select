@@ -1,12 +1,12 @@
-import {rankedContext} from './rank-context.mjs?v=45';
-import {teamFit} from './team-fit.mjs?v=45';
-import {mapOptions,sixRecord} from './lineups.mjs?v=45';
-import raw from './owtics-data.mjs?v=45';
+import {rankedContext} from './rank-context.mjs?v=20261227164912';
+import {teamFit} from './team-fit.mjs?v=20261227164912';
+import {mapOptions,sixRecord} from './lineups.mjs?v=20261227164912';
+import raw from './owtics-data.mjs?v=20261227164912';
 import {verifiedRegions} from './season-scope.mjs';
 const owtics={...raw,regions:verifiedRegions(raw.regions)};
 const community={ranks:{},scope:'Season 6 only · Rolling Counterwatch samples excluded.'};
 import {queueRules} from './queues.mjs';
-import counterpick from './counterpick-data.mjs?v=45';
+import counterpick from './counterpick-data.mjs?v=20261227164912';
 const clamp=(x,a=-1,b=1)=>Math.min(b,Math.max(a,x));
 const weighted=items=>{const present=items.filter(x=>Number.isFinite(x.value)&&x.weight>0);return present.length?present.reduce((s,x)=>s+x.value*x.weight,0)/present.reduce((s,x)=>s+x.weight,0):null};
 export function blendMapWinRate(official,community){

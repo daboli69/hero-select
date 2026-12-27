@@ -1,4 +1,4 @@
-import five from './ranked-five.mjs?v=45';
+import five from './ranked-five.mjs?v=20261227164912';
 export function rankedContext(state,key){
  if(state.queue!=='5v5'||state.platform!=='pc'||five.statCategory!=='5V5'||five.gameType!=='Ranked'||
     five.season.seasonYear!==2026||five.season.seasonNumber!==6||five.endsOn!==null)return '';

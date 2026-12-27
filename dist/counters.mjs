@@ -1,12 +1,13 @@
+import {renderPairs} from './pair-view.mjs?v=20261227164912';
 import {createFight,tune} from './fight.mjs?v=44';
-import {sixRecord,mapOptions} from './lineups.mjs?v=45';
-import {recommend,compareHero} from './recommend.mjs?v=45';
-import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=45';
-import {metricBoxes,evidence,passButton} from './recommend-ui.mjs?v=45';
+import {sixRecord,mapOptions} from './lineups.mjs?v=20261227164912';
+import {recommend,compareHero} from './recommend.mjs?v=20261227164912';
+import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=20261227164912';
+import {metricBoxes,evidence,passButton} from './recommend-ui.mjs?v=20261227164912';
 import {hudsonTactic} from './season.mjs?v=45';
 import {queueRules,slotLabel} from './queues.mjs';
-import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=45';
-import counterpickData from './counterpick-data.mjs?v=45';
+import {torbContext,torbSwapAllowed,turretTip} from './torb.mjs?v=20261227164912';
+import counterpickData from './counterpick-data.mjs?v=20261227164912';
 // Curated ability interactions. These weights express tactical judgment, not measured odds.
 export const SLOT_ROLES=['tank','damage','damage','support','support'];
 export const SLOT_NAMES=['Tank','DPS 1','DPS 2','Support 1','Support 2'];
@@ -302,7 +303,7 @@ export function createCounterPanel({
  }));
  // One portrait grid serves both teams. The mode decides which side a click edits.
  let deskMode='enemy';
- desk.innerHTML=`<div class="desk-mode"><strong id="desk-hint">Click the enemy causing trouble</strong>
+ desk.innerHTML=`<div class="desk-mode"><button class="outline-button" id="pair-stats" hidden>Compare matchups ↗</button><strong id="desk-hint">Click the enemy causing trouble</strong>
   <div class="desk-switch" role="group" aria-label="Portrait clicks edit">
    <button type="button" data-desk-mode="enemy" aria-pressed="true">Enemies</button>
    <button type="button" data-desk-mode="ally" aria-pressed="false">Teammates <span id="desk-ally-count"></span><kbd class="team-key">T</kbd></button>
@@ -400,6 +401,11 @@ export function createCounterPanel({
   desk.setAttribute?.('aria-label',deskMode==='ally'?'Click portraits to add or remove teammates':'Click portraits to add or remove enemies');
   render();
  }
+ $('#pair-stats').onclick=()=>{
+  const candidates=[...document.querySelectorAll('#current-fit [data-play], #fast-swaps:not([hidden]) [data-play]')].map(b=>b.dataset.play);
+  $('#pair-table').innerHTML=renderPairs({hero,own:getCurrent(),candidates,enemies:comp.filter(Boolean),allies:getAllies(),focus:context.priority});
+  $('#matchup-dialog').showModal();
+ };
  desk.onclick=event=>{
   const mode=event.target.closest('[data-desk-mode]');
   if(mode){setDeskMode(mode.dataset.deskMode);return}
@@ -566,6 +572,7 @@ export function createCounterPanel({
   if(allies.some(key=>banned.includes(key))){allies=allies.filter(key=>!banned.includes(key));save()}
   if(banned.includes(current[state.role])){current[state.role]=null;save()}
   const enemies=comp.filter(Boolean),teammates=getAllies(),own=hero(getCurrent());
+  $('#pair-stats').hidden=!(enemies.length||teammates.length);
   $('#desk-ally-count').textContent=teammates.length?'('+teammates.length+')':'';
   $('#desk-team-line').textContent=teammates.length?'With '+teammates.map(key=>hero(key).name).join(', '):'';
   $('#desk-team-line').hidden=!teammates.length;

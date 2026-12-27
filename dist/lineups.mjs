@@ -1,5 +1,5 @@
-import {teamFit,teamStyle,soloTankPlans,fivePair} from './team-fit.mjs?v=45';
-import ranked from './ranked-six.mjs?v=45';
+import {teamFit,teamStyle,soloTankPlans,fivePair} from './team-fit.mjs?v=20261227164912';
+import ranked from './ranked-six.mjs?v=20261227164912';
 import {queueRules} from './queues.mjs';
 
 // Map plans are editorial, never measured pair or map win rates.

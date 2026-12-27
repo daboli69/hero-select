@@ -14,9 +14,14 @@ with sync_playwright() as pw:
     page.goto(sys.argv[1])
     f=page.locator
     expect(f('#data-status')).to_contain_text('Season 6')
+    page.evaluate("""()=>{window.publishedModule=name=>{
+      const url=performance.getEntriesByType('resource').find(r=>r.name.includes('/'+name+'.mjs?'))?.name;
+      if(!url)throw Error('Missing live module '+name);
+      return import(url);
+    }}""")
     checks=page.evaluate("""async ()=>{
-      const ow=(await import('./owtics-data.mjs?v=45')).default;
-      const bans=(await import('./banrate-data.mjs?v=45')).default;
+      const ow=(await publishedModule('owtics-data')).default;
+      const bans=(await publishedModule('banrate-data')).default;
       const slices=Object.values(ow.regions).flatMap(r=>Object.values(r).flatMap(t=>Object.values(t)));
       const tiers=Object.values(bans.regions).flatMap(r=>Object.values(r));
       const region=ow.regions.americas.platinum;
@@ -24,8 +29,8 @@ with sync_playwright() as pw:
        ...['kings-row','all'].map(k=>region[k].rows.find(r=>r[0]==='torbjorn')[1].toFixed(1)+'%')];
     }""")
     dates=page.evaluate("""async ()=>{
-      const ow=(await import('./owtics-data.mjs?v=45')).default;
-      const six=(await import('./ranked-six.mjs?v=45')).default;
+      const ow=(await publishedModule('owtics-data')).default;
+      const six=(await publishedModule('ranked-six')).default;
       return [ow.retrievedAt.slice(0,10), six.generatedAt.slice(0,10),
         ow.regions.americas.bronze.colosseo.retrievedAt?.slice(0,10)];
     }""")
