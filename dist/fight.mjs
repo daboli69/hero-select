@@ -33,6 +33,29 @@ const stages={
  flashpoint:[['Rotate','rotate','Leave together and take the short route to next point.'],['Set up','hold','Hold the forward entrance with an exit to point.'],['Retake','break','Regroup at one entrance before splitting angles.'],['Last touch','touch','Choose a toucher and cover their approach.']],
  clash:[['Neutral','rotate','Take the nearest safe corner.'],['Advance','break','Wait for regroup before pushing up.'],['Recover','hold','Hold the next entrance.'],['Final','touch','Rotate touches.']]
 };
+// Named landmarks and rotation cues are tactical, not checkpoint statistics.
+const landmarks={
+ 'kings-row':[
+  ['Hotel','Clear Hotel before crossing statue.','Watch Hotel exit from statue cover.'],
+  ['Streets','Clear the pub corner before escorting.','Fall back through streets one bend at a time.'],
+  ['Foundry','Clear the catwalk before the final turn.','Hold the catwalk with a drop to cart.']],
+ numbani:[
+  ['Plaza','Clear the balcony before stepping on A.','Cover the upper entrance from the balcony.'],
+  ['Streets','Check the upper windows before rounding the bus.','Hold above the street and watch the side stairs.'],
+  ['Final','Clear the ledge before the last bend.','Keep a drop route to cart from the ledge.']],
+ 'watchpoint-gibraltar':[
+  ['Bridge','Clear the bridge before escorting under it.','Hold bridge and watch the upper flank.'],
+  ['Hangar','Contest the shuttle before pushing through.','Watch the shuttle access route from above.'],
+  ['Launch','Clear the last balcony before the turn.','Hold the balcony with a route to cart.']],
+ hollywood:[
+  ['Café','Clear café before crossing onto A.','Watch café exit from point cover.'],
+  ['Westerns','Take the lift to contest the rooftops.','Hold the roofs and watch the lift.'],
+  ['Studio','Clear the catwalk on entry.','Hold above the studio entrance.']],
+ dorado:[
+  ['Market','Clear the arch before entering market.','Watch the flank above market.'],
+  ['Courtyard','Contest the balcony before escorting.','Deny the stairs up to the balcony.'],
+  ['Plant','Clear high ground inside the plant.','Hold the catwalk with a drop to cart.']]
+};
 const zones={
  'lijiang-tower':[['Garden','rotate'],['Control Center','corner'],['Night Market','corner']],
  ilios:[['Ruins','range'],['Well','rotate'],['Lighthouse','corner']],
@@ -51,6 +74,11 @@ export function situation(map,side){
   [names[2],def?'hold':attack?'corner':null,def?'Deny the last turn and keep a path to touch.':attack?'Stage close to the last turn and push together.':'Save a cooldown for the last turn.'],
   ['Overtime','touch',def?'Deny access to cart from cover.':'Rotate cart touches and keep cover close.']
  ];
+ if((def||attack)&&!stages[mode])landmarks[map?.key]?.forEach(([label,atk,defend],i)=>{
+  phases[i][0]='ABC'[i]+' · '+label;
+  phases[i][2]=def?defend:atk;
+  phases[i][3]=label;
+ });
  return {mode,phases,zones:zones[map?.key]||[],sided:!stages[mode]};
 }
 const jobs=[
@@ -71,6 +99,13 @@ export function teamAdjustment(others,enemies,candidate,ctx={}){
  const gap=needs.find(x=>!x.providers.length);
  return gap?{bonus:Math.min(.09,.035*others.length),reason:'Adds '+gap.label.toLowerCase()}:{bonus:0};
 }
+export function ultCost(ctx){
+ if(!ctx.ultimate)return 0;
+ const ready=ctx.ultimate!=='near';
+ if(ctx.problem?.[0]==='touch')return 0;
+ if(ctx.phase?.[1]==='touch')return ready ? .18 : 0;
+ return ready ? .14 : .08;
+}
 export function tune(result,ctx){
  const {problem,phase,zone,comfort,priority,ultimate}=ctx;
  for(const p of result.all){
@@ -86,7 +121,10 @@ export function tune(result,ctx){
   if(skill>=1&&skill<=5){p.score+=(skill-3)*.05;p.reasons.push('Comfort '+skill+'/5')}
   const pair=p.pairs.find(x=>x.enemy===priority);
   if(pair?.signal>0)p.good.sort((a,b)=>Number(b===pair)-Number(a===pair));
-  if(k===ctx.own&&ultimate)p.score+=.14;
+  if(k===ctx.own&&ultimate){
+   p.ultCost=ultCost(ctx);
+   p.score+=p.ultCost;
+  }
  }
  result.picks.sort((a,b)=>b.score-a.score);
 }
@@ -115,7 +153,7 @@ export function createFight({render,catalog,hero,choose,resetEnemies,quickSearch
   const select=(items,key,title)=>`<select aria-label="${title}" data-choice="${key}"><option value="">${title}</option>${items.map(([label],i)=>`<option value="${i}" ${memory[key]===String(i)?'selected':''}>${label}</option>`).join('')}</select>`;
   const markup=`<div class="phase-row"><b>${spec.mode||'Map'}</b>${spec.zones.length?select(spec.zones,'zone','Submap'):''}${controls(spec.phases,'phase')}</div>
    <div class="problems">${controls(problems.map(p=>[p[1]]),'problem')}</div>
-   <div class="phase-row">${own?press('ultimate','ready','Ult ready',!!memory.ultimate):''}<button id="quick-guide">Counter sheet</button><button id="comfort-open">Comfort</button><button id="voice-open">Voice</button><button id="fight-help">Keys & tips</button></div>`;
+   <div class="phase-row">${own?press('near','near','Ult 80–99%',memory.ultimate==='near')+press('ultimate','ready','Ult ready',memory.ultimate==='ready'):''}<button id="quick-guide">Counter sheet</button><button id="comfort-open">Comfort</button><button id="voice-open">Voice</button><button id="fight-help">Keys & tips</button></div>`;
   const keep=document.activeElement;
   if(root._html!==markup){
    root.innerHTML=root._html=markup;
@@ -133,7 +171,8 @@ export function createFight({render,catalog,hero,choose,resetEnemies,quickSearch
   const b=e.target.closest('button');
   if(!b)return;
   const {tune:key,value}=b.dataset;
-  if(key){memory[key]=memory[key]===value?null:value;render()}
+  if(key==='near'){memory.ultimate=memory.ultimate==='near'?null:'near';render()}
+  else if(key){memory[key]=memory[key]===value?null:value;render()}
   if(b.id==='clear-line')resetEnemies();
   if(b.id==='quick-guide')choose();
   if(b.id==='fight-help')$('#key-dialog').showModal();

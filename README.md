@@ -180,3 +180,11 @@ The next-fight line recognizes six tactical pairings. Focus takes priority, then
 Climb records the opening hero, latest switch, enemies at that switch, and last observed lineup separately. A switch rating and specific opponent are optional. Edit a game and choose Skip to remove a rating. Reports stay in browser storage and never boost a hero's score. Weekly priorities require five decisive logs with the same issue or enemy in seven days and more losses than wins. Season summaries group by role and queue. Save times approximate sessions with a one-hour gap.
 
 Run node --test tests/*.test.mjs and python tests/fight-review.browser.py http://localhost:4344 against a server hosting dist. Browser scenarios use simulated inputs.
+
+### Swap timing and checkpoint cues
+
+Select Ult 80–99% or Ult ready in the match panel. Click again to clear. The current hero gets 0.08 or 0.14 tactical score credit respectively. Last-touch phases use 0 or 0.18, and Need to stall removes both. These are judgment calls, not measured win probabilities. If charge changes a swap into a stay, the normal fight verdict names the alternative to reassess. New fight, hero changes and round resets clear charge.
+
+King’s Row, Dorado, Numbani, Hollywood and Watchpoint Gibraltar have side-specific landmark cues. The live switch summary needs five ratings for exactly the same switch and focused or sole opponent in the same season, queue and role. It pools maps and counts only Yes as solved. It does not alter rankings.
+
+The staged refresh checks individual CounterPickGG rows and columns for coverage loss above 20% and flags missing heroes. Run python tests/swap-cost.browser.py with the site URL for simulated desktop checks.

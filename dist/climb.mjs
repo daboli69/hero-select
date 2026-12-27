@@ -1,4 +1,4 @@
-import {answers,review} from './review.mjs?v=48';
+import {answers,review} from './review.mjs?v=49';
 import {seasonGames,issues,summarize,heroHistory} from './competition.mjs?v=47';
 import {seasonId} from './season-scope.mjs';
 import {climbEstimate,climbTrack,rankLabel,rankPoints,results,tiers,validRank} from './climb-model.mjs?v=26';

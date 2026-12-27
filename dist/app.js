@@ -1,4 +1,4 @@
-import {coverageView} from './coverage.mjs?v=47';
+import {coverageView} from './coverage.mjs?v=49';
 import {eligible,competitiveOrder} from './competition.mjs?v=47';
 import {seasonId} from './season-scope.mjs';
 import {createProMeta} from './pro-meta.mjs?v=47';
@@ -15,9 +15,9 @@ import {createBanPanel} from './bans.mjs?v=47';
 import {recommend} from './recommend.mjs?v=47';
 import {preMatchCard,passButton,passedStatus} from './recommend-ui.mjs?v=47';
 import {renderSources} from './sources.mjs?v=33';
-import {createCounterPanel} from './counters.mjs?v=48';
+import {createCounterPanel} from './counters.mjs?v=49';
 import {createFreshness} from './freshness.mjs?v=47';
-import {createClimb} from './climb.mjs?v=48';
+import {createClimb} from './climb.mjs?v=49';
 import {climbTrack} from './climb-model.mjs?v=26';
 import {practiceBackups} from './practice-backups.mjs?v=47';
 import {torbBackups,torbContext} from './torb.mjs?v=47';

@@ -64,6 +64,20 @@ def validate(folder, previous):
     require(set(read(folder,'perk-data')['heroes'])==heroes,'Missing perks')
     guide=read(folder,'counterpick-data')['ratings']
     require(len(guide)>=len(heroes)-1 and sum(map(len,guide.values()))>=2400,'Incomplete guide')
+    previous_guide=read(previous,'counterpick-data')['ratings']
+    for enemy, row in guide.items():
+        require(enemy in heroes and row and all(k in heroes and type(v) in (int,float) and 1<=v<=9
+                                                for k,v in row.items()),f'Invalid counter guide row for {enemy}')
+    for enemy, row in previous_guide.items():
+        if enemy in heroes:
+            require(len(set(guide.get(enemy,{})) & set(row))>=.8*len(row),
+                    f'Lost over 20% of existing counters against {enemy}')
+    for hero in heroes:
+        before=sum(hero in row for row in previous_guide.values())
+        after=sum(hero in row for row in guide.values())
+        require(after>=.8*before,f'Lost over 20% of existing matchups for {hero}')
+        if not after or hero not in guide:
+            print(f'Guide coverage missing for {hero}')
     series=json.loads((folder/'owcs-series.json').read_text())['series']
     require(len(series)>=len(json.loads((previous/'owcs-series.json').read_text())['series']),'Lost series')
     print(f'Validated {len(maps)*3*len(ranks)} maps including {retained} retained tables')

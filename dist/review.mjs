@@ -1,4 +1,4 @@
-import {fits} from './fight.mjs?v=47';
+import {fits} from './fight.mjs?v=49';
 import {issues,eligible,readLocal} from './competition.mjs?v=47';
 import {dataForQueue} from './recommend.mjs?v=47';
 import {escape} from './recommend-ui.mjs?v=47';
@@ -89,4 +89,12 @@ export function pastSwitches(games,own,candidates,enemies,name){
   return escape(name(own))+' → '+escape(name(to))+' vs '+escape(name(target))+': '+group.filter(s=>s.answer==='yes').length+'/'+group.length+' solved';
  });
  return lines.length?'<p>Your switch reports · same season, role and queue · all maps<br>'+lines.join('<br>')+'</p>':'';
+}
+
+// Show descriptive evidence only for the exact switch and one unambiguous enemy.
+export function personalNote(games,from,to,enemy){
+ if(!enemy||!to)return '';
+ const rows=games.map(g=>g.switchLog).filter(s=>s?.from===from&&s.to===to&&s.target===enemy&&Object.hasOwn(answers,s.answer));
+ if(rows.length<5)return '';
+ return 'You solved '+rows.filter(s=>s.answer==='yes').length+'/'+rows.length;
 }

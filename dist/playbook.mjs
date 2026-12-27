@@ -1,5 +1,5 @@
 import {routes} from './lineups.mjs?v=20261227164912';
-import {situation,fits} from './fight.mjs?v=47';
+import {situation,fits} from './fight.mjs?v=49';
 import {escape} from './recommend-ui.mjs?v=47';
 
 // Landmarks are callouts for scouting. No exact sightline claims.

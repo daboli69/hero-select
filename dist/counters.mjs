@@ -1,9 +1,9 @@
-import {pastSwitches} from './review.mjs?v=48';
-import {stableChoice,fightRead} from './fight-read.mjs?v=48';
-import {bookHTML} from "./playbook.mjs?v=47";
+import {pastSwitches,personalNote} from './review.mjs?v=49';
+import {stableChoice,fightRead} from './fight-read.mjs?v=49';
+import {bookHTML} from "./playbook.mjs?v=49";
 import {competitiveOrder,execution,seasonGames,readLocal} from './competition.mjs?v=47';
 import {renderPairs,signalCheck} from './pair-view.mjs?v=47';
-import {createFight,tune,capabilities} from './fight.mjs?v=47';
+import {createFight,tune,capabilities} from './fight.mjs?v=49';
 import {sixRecord,mapOptions} from './lineups.mjs?v=20261227164912';
 import {recommend} from './recommend.mjs?v=47';
 import {findLookupHeroes,getSidePlan,lineupNames} from './counter-lookup.mjs?v=47';
@@ -235,14 +235,24 @@ export function createCounterPanel({
   const check=signalCheck(target,context.priority);
   const cover=capabilities(getAllies(),enemies,context).find(j=>j.relevant&&j.providers.length&&j.key==='air');
   if(action!=='consider'&&cover&&enemies.some(k=>k==='pharah'||k==='echo')&&own.key==='torbjorn')reason=hero(cover.providers[0]).name+' can contest air. Cover your supports and watch the flank.';
+  const last=context.phase?.[1]==='touch'||context.problem?.[0]==='touch';
+  const charge=context.ultimate==='near'?'Ult 80–99%':'Ult ready';
+  const later=comparison.later;
+  if(enemies.length&&context.ultimate){
+   if(action==='consider')reason=(last?'Swap only if you can get back. ':charge+' · ')+reason;
+   else if(later&&!last)reason=charge+' · Look for value, then reassess '+later.name+'.';
+   else if(last)reason='Keep a touch available. '+(context.ultimate==='ready'?'Use ult if it secures the fight.':'Don’t wait for ult.');
+  }else if(last&&action==='consider')reason='Only if you can get back. '+reason;
   const grade=action==='limited'||action==='unknown'||check.label!=='Signals agree'?'Uncertain':
-   action!=='consider'?'Stay':comparison.close||comparison.delta<.26||shared.length<2||check.count<2||context.ultimate?'Close alternatives':'Clear upgrade';
+   action!=='consider'?'Stay':comparison.close||comparison.delta<.26||shared.length<2||check.count<2||context.ultimate||last?'Close alternatives':'Clear upgrade';
   if(enemies.length&&action!=='consider'&&(pick.bad.length||context.problem))headline='Stay on '+own.name+' · Adjust';
 
-  const factors=[action==='consider'?execution(target.hero.key).level+' · '+execution(target.hero.key).task:'',context.priority?'Focus '+hero(context.priority).name:'',...(target.reasons||[]),context.ultimate?'Ult ready · weigh using it first':''].filter(Boolean);
+  const factors=[action==='consider'?execution(target.hero.key).level+' · '+execution(target.hero.key).task:'',context.priority?'Focus '+hero(context.priority).name:'',...(target.reasons||[]),context.ultimate?charge:''].filter(Boolean);
   if(!enemies.length&&(context.problem||context.phase||context.zone))reason='Tactical options below · add an enemy for a matchup check.';
   const poolNote=(usingPool&&enemies.length?' · Practice pool':'')+(pick.six?' · Pooled 6v6':pick.tactical?' · Guide only':'');
-  const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}</p>`:'';
+  const marked=context.priority||(enemies.length===1?enemies[0]:null);
+  const note=marked&&action==='consider'?personalNote(seasonGames(getState()),own.key,alternative.hero.key,marked):'';
+  const coverage=enemies.length?`<p>${rated.length} of ${enemies.length} enemies rated for ${escape(own.name)}${poolNote}${note?' · '+escape(note)+' vs '+escape(hero(marked).name):''}</p>`:'';
   const badge=enemies.length?`<button class="check-badge" data-check type="button">${grade} · ${check.label}${check.conflict?' · '+escape(hero(check.conflict).name):''} ↗</button>`:'';
   const message=`${action==="consider"?"Playing "+own.name+". ":""}${headline}. ${enemies.length?grade+'. ':''}${reason}${enemies.length?' Spotted '+enemies.map(key=>hero(key).name).join(', ')+'.':''}`;
   const status=$('#match-verdict');
@@ -418,7 +428,7 @@ export function createCounterPanel({
   const candidates=[...document.querySelectorAll('#current-fit [data-play], #fast-swaps:not([hidden]) [data-play]')].map(b=>b.dataset.play);
   $('#pair-table').innerHTML=renderPairs({hero,own:getCurrent(),candidates,enemies:comp.filter(Boolean),allies:getAllies(),focus:context.priority});
   $('#pair-table').insertAdjacentHTML('beforeend',pastSwitches(seasonGames(getState()),getCurrent(),candidates,comp.filter(Boolean),k=>hero(k).name)+
-   '<p>Clear upgrade requires agreement, at least two shared ratings and a large score gap. Close alternatives means the lead is narrow or provisional. Uncertain means missing or conflicting evidence. Next fight cues are tactical suggestions. Switch reports do not affect scores.</p>');
+   '<p>Clear upgrade requires agreement, at least two shared ratings and a large score gap. Close alternatives means the lead is narrow or provisional. Uncertain means missing or conflicting evidence. Next fight cues are tactical suggestions. Your solved count uses Yes answers out of all ratings for this switch against the focused or only enemy, across maps. Reports do not affect scores. Ultimate charge is a manual estimate. In a last-touch phase, partial charge adds no stay bonus. Need to stall removes the bonus entirely.</p>');
   $('#matchup-dialog').showModal();
  };
  desk.onclick=event=>{
